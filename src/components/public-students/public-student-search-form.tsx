@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage, useTranslations } from "@/components/layout/language-provider";
+import { treatmentName } from "@/lib/language/treatments";
 import Link from "@/components/navigation/app-link";
 import { Search } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
@@ -34,6 +36,8 @@ export function PublicStudentSearchForm({
   className,
   trailingAction,
 }: PublicStudentSearchFormProps) {
+  const t = useTranslations();
+  const language = useLanguage();
   const hasSelection = selectedTreatmentSlug || selectedCitySlug;
   const [invalidFilter, setInvalidFilter] = useTransientMessage(10_000);
 
@@ -51,12 +55,12 @@ export function PublicStudentSearchForm({
     <form
       action="/studenti"
       method="get"
-      aria-label="Caută studenți"
+      aria-label={t("Caută studenți", "Search for students", "Rechercher des étudiants")}
       onInvalid={handleInvalid}
       className={cn("public-search-form grid gap-4 rounded-2xl border bg-card p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center", className)}
     >
       <div>
-        <Label className="sr-only" htmlFor="student-search-treatment">Tratament</Label>
+        <Label className="sr-only" htmlFor="student-search-treatment">{t("Tratament", "Treatment", "Soin")}</Label>
         <Select
           name="tratament"
           required
@@ -70,12 +74,12 @@ export function PublicStudentSearchForm({
             aria-invalid={invalidFilter === "tratament" || undefined}
             className="w-full"
           >
-            <SelectValue placeholder="Alege tratamentul" />
+            <SelectValue placeholder={t("Alege tratamentul", "Choose a treatment", "Choisissez un soin")} />
           </SelectTrigger>
           <SelectContent>
             {treatments.map((treatment) => (
               <SelectItem key={treatment.slug} value={treatment.slug}>
-                {treatment.name}
+                {treatmentName(treatment, language)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -83,7 +87,7 @@ export function PublicStudentSearchForm({
       </div>
 
       <div>
-        <Label className="sr-only" htmlFor="student-search-city">Oraș</Label>
+        <Label className="sr-only" htmlFor="student-search-city">{t("Oraș", "City", "Ville")}</Label>
         <Select
           name="oras"
           required
@@ -97,7 +101,7 @@ export function PublicStudentSearchForm({
             aria-invalid={invalidFilter === "oras" || undefined}
             className="w-full"
           >
-            <SelectValue placeholder="Alege orașul" />
+            <SelectValue placeholder={t("Alege orașul", "Choose a city", "Choisissez une ville")} />
           </SelectTrigger>
           <SelectContent>
             {cities.map((city) => (
@@ -116,19 +120,19 @@ export function PublicStudentSearchForm({
         >
           <span className="inline-flex items-center gap-1.5">
             <Search aria-hidden="true" className="max-[381px]:hidden" />
-            <span>Caută</span>
+            <span>{t("Caută", "Search", "Rechercher")}</span>
           </span>
         </Button>
         {hasSelection ? (
           <Button asChild variant="outline">
-            <Link href="/studenti">Resetează</Link>
+            <Link href="/studenti">{t("Resetează", "Reset", "Réinitialiser")}</Link>
           </Button>
         ) : null}
         {trailingAction}
       </div>
       {invalidFilter ? (
         <p role="alert" className="text-sm text-destructive md:col-span-full">
-          {invalidFilter === "tratament" ? "Alege tratamentul." : "Alege orașul."}
+          {invalidFilter === "tratament" ? t("Alege tratamentul.", "Choose a treatment.", "Choisissez un soin.") : t("Alege orașul.", "Choose a city.", "Choisissez une ville.")}
         </p>
       ) : null}
     </form>

@@ -1,7 +1,9 @@
 import Link from "@/components/navigation/app-link";
 import { privacyNoticePath } from "@/lib/account/policy-confirmations";
+import { getTranslations } from "@/lib/language/server";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getTranslations();
   return (
     <footer className="site-footer">
       <div className="site-footer-bottom">
@@ -15,9 +17,9 @@ export function SiteFooter() {
           </a>
         </address>
         <Link href={privacyNoticePath} className="underline underline-offset-4">
-          Informare despre datele personale
+          {t("Informare despre datele personale", "Privacy notice", "Notice de confidentialité")}
         </Link>
-        <span>Platformă de conectare, nu furnizor de servicii medicale.</span>
+        <span>{t("Platformă de conectare, nu furnizor de servicii medicale.", "A platform that connects patients and students. It does not provide medical services.", "Une plateforme de mise en relation qui ne fournit pas de soins médicaux.")}</span>
       </div>
     </footer>
   );

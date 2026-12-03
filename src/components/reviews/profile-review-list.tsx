@@ -1,3 +1,4 @@
+import { getTranslations } from "@/lib/language/server";
 import Link from "@/components/navigation/app-link";
 
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
@@ -10,22 +11,23 @@ const reviewDateFormatter = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
 });
 
-export function ProfileReviewList({
+export async function ProfileReviewList({
   data,
-  title = "Recenzii",
+  title,
   showDescription = true,
 }: {
   data: ProfileReviewData;
   title?: string;
   showDescription?: boolean;
 }) {
+  const t = await getTranslations();
   return (
     <section id="recenzii" aria-labelledby="profile-reviews-title" className="scroll-mt-24 space-y-3">
       <div className="card-adjacent">
-        <h2 id="profile-reviews-title" className="text-2xl font-semibold tracking-tight">{title}</h2>
+        <h2 id="profile-reviews-title" className="text-2xl font-semibold tracking-tight">{title ?? t("Recenzii", "Reviews", "Avis")}</h2>
         {showDescription ? (
           <p className="mt-1 text-sm text-muted-foreground">
-            Sunt afișate numai recenziile verificate, publicate după ce au răspuns ambele persoane.
+            {t("Sunt afișate numai recenziile verificate, publicate după ce au răspuns ambele persoane.", "Verified reviews appear once both people have submitted theirs.", "Les avis vérifiés sont publiés une fois que les deux personnes ont répondu.")}
           </p>
         ) : null}
       </div>
@@ -47,7 +49,7 @@ export function ProfileReviewList({
                           {review.reviewerLabel}
                         </Link>
                       ) : <p className="min-w-0 break-words font-semibold">{review.reviewerLabel}</p>}
-                      <span className="shrink-0 tracking-wider text-orange-500" aria-label={`${review.rating} din 5 stele`}>
+                      <span className="shrink-0 tracking-wider text-orange-500" aria-label={t(`${review.rating} din 5 stele`, `${review.rating} out of 5 stars`, `${review.rating} étoiles sur 5`)}>
                         {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}
                       </span>
                     </div>
@@ -59,14 +61,14 @@ export function ProfileReviewList({
                 {review.comment ? (
                   <ExpandableReviewComment comment={review.comment} />
                 ) : (
-                  <p className="text-sm text-muted-foreground">Rating fără comentariu.</p>
+                  <p className="text-sm text-muted-foreground">{t("Rating fără comentariu.", "Rating without a comment.", "Note sans commentaire.")}</p>
                 )}
               </CardContent>
             </Card>
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Nu există încă recenzii publicate.</p>
+        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t("Nu există încă recenzii publicate.", "No reviews have been published yet.", "Aucun avis n’a encore été publié.")}</p>
       )}
     </section>
   );

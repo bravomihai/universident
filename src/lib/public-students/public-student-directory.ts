@@ -37,7 +37,7 @@ export type PublicStudentDirectoryCardData = {
   imageUrl: string | null;
   bio: string | null;
   cities: string[];
-  treatments: string[];
+  treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating: RatingSummaryValue;
   completedAppointmentsCount: number | null;
@@ -103,7 +103,7 @@ export async function listPublicStudentDirectory({
         },
         studentTreatments: {
           where: { deletedAt: null, treatment: { isActive: true } },
-          select: { treatment: { select: { name: true } } },
+          select: { treatment: { select: { name: true, slug: true } } },
         },
       },
     }) : [];
@@ -121,7 +121,7 @@ export async function listPublicStudentDirectory({
         imageUrl: studentProfileImageUrl(profile.profileImage),
         bio: detail.bio?.trim() || null,
         cities: [...cities].sort((a, b) => a.localeCompare(b, "ro")),
-        treatments: detail.studentTreatments.map(({ treatment }) => treatment.name).sort((a, b) => a.localeCompare(b, "ro")),
+        treatments: detail.studentTreatments.map(({ treatment }) => treatment).sort((a, b) => a.name.localeCompare(b.name, "ro")),
         refreshedAt: profile.lastRefreshedAt?.toISOString() ?? null,
         rating: ratings.get(profile.user.id) ?? emptyPublicStudentRating,
         completedAppointmentsCount: profile.showCompletedAppointmentsCount ? profile._count.appointments : null,

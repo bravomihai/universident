@@ -9,6 +9,9 @@ import { BrandFaviconLinks } from "@/components/layout/brand-favicon-links";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeFavicon } from "@/components/theme/theme-favicon";
 import { ChatNotificationsProvider } from "@/components/chat/chat-notifications-provider";
+import { LanguageProvider } from "@/components/layout/language-provider";
+import { getLanguage } from "@/lib/language/server";
+import { translator } from "@/lib/language/language";
 
 import "./globals.css";
 import "./site-theme.css";
@@ -36,14 +39,17 @@ export const metadata: Metadata = {
     "Universident conectează pacienții cu studenți la medicină dentară, pentru tratamente sub supervizare.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = await getLanguage();
+  const t = translator(language);
+
   return (
     <html
-      lang="ro"
+      lang={language}
       suppressHydrationWarning
       className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -51,21 +57,25 @@ export default function RootLayout({
         <BrandFaviconLinks />
       </head>
       <body className="universident-app flex min-h-full flex-col">
-        <a className="skip-to-content" href="#main-content">Mergi la conținut</a>
+        <a className="skip-to-content" href="#main-content">
+          {t("Mergi la conținut", "Skip to content", "Aller au contenu")}
+        </a>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <NavigationProvider>
-            <ThemeFavicon />
-            <ChatNotificationsProvider>
-              <SiteHeader />
-              {children}
-              <SiteFooter />
-            </ChatNotificationsProvider>
-          </NavigationProvider>
+          <LanguageProvider language={language}>
+            <NavigationProvider>
+              <ThemeFavicon />
+              <ChatNotificationsProvider>
+                <SiteHeader />
+                {children}
+                <SiteFooter />
+              </ChatNotificationsProvider>
+            </NavigationProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/language/language";
+
 export const studentDirectorySortOptions = {
   recent: "Actualizate recent",
   rating: "Cel mai bine evaluați",
@@ -24,11 +26,18 @@ function quantityLabel(count: number, singular: string, plural: string) {
   return count + separator + plural;
 }
 
-export function completedAppointmentCountLabel(count: number) {
+export function completedAppointmentCountLabel(count: number, language: Language = "ro") {
+  if (language === "en") return `${count} completed appointment${count === 1 ? "" : "s"}`;
+  if (language === "fr") return `${count} rendez-vous terminé${count === 1 ? "" : "s"}`;
   return quantityLabel(count, "programare finalizată", "programări finalizate");
 }
 
-export function publicStudentCountLabel(count: number, results = false) {
+export function publicStudentCountLabel(count: number, results = false, language: Language = "ro") {
+  if (language === "en") return `${count} student${count === 1 ? "" : "s"}${results ? " found" : ""}`;
+  if (language === "fr") {
+    const pluralSuffix = count === 1 ? "" : "s";
+    return `${count} étudiant${pluralSuffix}${results ? ` trouvé${pluralSuffix}` : ""}`;
+  }
   return results
     ? quantityLabel(count, "student găsit", "studenți găsiți")
     : quantityLabel(count, "student", "studenți");

@@ -17,6 +17,9 @@ import { StructuredData } from "@/components/seo/structured-data";
 import { studentProfileStructuredData } from "@/lib/seo/structured-data";
 import { studentStudyDescription } from "@/lib/seo/public-answers";
 import { isPublicDeployment } from "@/lib/seo/config";
+import { getLanguage } from "@/lib/language/server";
+import { translator } from "@/lib/language/language";
+import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
 
 type PublicStudentProfilePageProps = {
   params: Promise<{ studentSlug: string }>;
@@ -32,14 +35,6 @@ function singleSlugQueryValue(value: string | string[] | undefined) {
   return slug.length <= 120 && catalogSlugPattern.test(slug) ? slug : "";
 }
 
-function treatmentDescription(
-  treatment: NonNullable<
-    Awaited<ReturnType<typeof getPublicStudentProfile>>
-  >["treatments"][number],
-) {
-  return treatment.studentDescription ?? treatment.catalogDescription;
-}
-
 export async function generateMetadata({
   params,
 }: PublicStudentProfilePageProps): Promise<Metadata> {
@@ -51,6 +46,8 @@ export default async function PublicStudentProfilePage({
   params,
   searchParams,
 }: PublicStudentProfilePageProps) {
+  const language = await getLanguage();
+  const t = translator(language);
   const [{ studentSlug }, query] = await Promise.all([params, searchParams]);
   const profile = await getPublicStudentProfile(studentSlug);
 
@@ -93,7 +90,9 @@ export default async function PublicStudentProfilePage({
             <p className="flex items-start gap-2 text-muted-foreground">
               <GraduationCap className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <span>
-                {studentStudyDescription(profile.university, profile.studyYear)}
+                {t(studentStudyDescription(profile.university, profile.studyYear),
+                  `Dental student, year ${profile.studyYear} at ${profile.university}.`,
+                  `Étudiant en médecine dentaire, année ${profile.studyYear} à ${profile.university}.`)}
               </span>
             </p>
             <RatingStars {...profile.reviewData.summary} completedAppointmentsCount={profile.completedAppointmentsCount} />
@@ -109,7 +108,7 @@ export default async function PublicStudentProfilePage({
         {profile.bio ? (
           <section aria-labelledby="public-profile-bio" className="max-w-3xl space-y-3">
             <h2 id="public-profile-bio" className="card-adjacent text-2xl font-semibold tracking-tight">
-              Despre student
+              {t("Despre student", "About the student", "À propos de l’étudiant")}
             </h2>
             <Card size="sm">
               <CardContent>
@@ -125,11 +124,12 @@ export default async function PublicStudentProfilePage({
 
         <section id="tratamente" aria-labelledby="public-profile-treatments" className="scroll-mt-24 space-y-5">
           <h2 id="public-profile-treatments" className="card-adjacent text-2xl font-semibold tracking-tight">
-            Tratamente și locații
+            {t("Tratamente și locații", "Treatments and locations", "Soins et lieux de pratique")}
           </h2>
 
           <div className="grid gap-5 lg:grid-cols-2">
             {orderedTreatments.map((treatment) => {
+              const name = treatmentName(treatment, language);
               const isHighlighted = treatment.slug === highlightedTreatment?.slug;
 
               return (
@@ -140,10 +140,10 @@ export default async function PublicStudentProfilePage({
                   <CardHeader>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-lg font-semibold">{treatment.name}</h3>
+                        <h3 className="text-lg font-semibold">{name}</h3>
                         {isHighlighted ? (
                           <p className="mt-1 text-xs font-medium text-primary">
-                            Tratamentul din căutarea ta
+                            {t("Tratamentul din căutarea ta", "Treatment from your search", "Soin de votre recherche")}
                           </p>
                         ) : null}
                       </div>
@@ -155,7 +155,7 @@ export default async function PublicStudentProfilePage({
                   </CardHeader>
                   <CardContent className="space-y-5">
                     <p className="text-sm text-muted-foreground">
-                      {treatmentDescription(treatment)}
+                      {treatmentDescription(treatment, language)}
                     </p>
 
                     <ul className="space-y-3">
@@ -164,9 +164,10 @@ export default async function PublicStudentProfilePage({
                           <PublicStudentLocationCard
                             studentSlug={profile.publicSlug}
                             treatmentSlug={treatment.slug}
-                            treatmentName={treatment.name}
+                            treatmentName={name}
                             location={location}
                             university={profile.university}
+                            language={language}
                           />
                         </li>
                       ))}
@@ -178,7 +179,7 @@ export default async function PublicStudentProfilePage({
           </div>
           {orderedTreatments.length === 0 ? (
             <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-              Nu există momentan tratamente cu ore libere în următoarele 60 de zile.
+              {t("Nu există momentan tratamente cu ore libere în următoarele 60 de zile.", "No treatments have available times in the next 60 days.", "Aucun soin n’a de créneau disponible dans les 60 prochains jours.")}
             </p>
           ) : null}
         </section>

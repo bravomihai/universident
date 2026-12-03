@@ -4,10 +4,11 @@ import { RatingStars, type RatingSummaryValue } from "@/components/reviews/ratin
 import { clickableCardIndicatorClassName } from "@/components/ui/clickable-card-styles";
 import { completedAppointmentCountLabel } from "@/lib/public-students/public-student-directory-order";
 import { cn } from "@/lib/utils";
+import { getLanguage } from "@/lib/language/server";
 
 import styles from "./public-student-card-layout.module.css";
 
-export function PublicStudentCardFooter({
+export async function PublicStudentCardFooter({
   lead,
   rating,
   completedAppointmentsCount,
@@ -20,6 +21,7 @@ export function PublicStudentCardFooter({
   className?: string;
   arrowClassName?: string;
 }) {
+  const language = await getLanguage();
   return (
     <div className={cn(styles.footer, className)}>
       {lead ? <div className={styles.lead}>{lead}</div> : null}
@@ -29,7 +31,7 @@ export function PublicStudentCardFooter({
         </div>
       ) : null}
       {completedAppointmentsCount != null ? (
-        <p className={styles.count}>{completedAppointmentCountLabel(completedAppointmentsCount)}</p>
+        <p className={styles.count}>{completedAppointmentCountLabel(completedAppointmentsCount, language)}</p>
       ) : null}
       <span className={cn(styles.arrow, clickableCardIndicatorClassName, arrowClassName)} aria-hidden="true">&gt;</span>
     </div>

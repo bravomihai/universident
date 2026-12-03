@@ -1,3 +1,4 @@
+import { getTranslations } from "@/lib/language/server";
 import { privateRobots } from "@/lib/seo/metadata";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -14,6 +15,7 @@ export const metadata: Metadata = { robots: privateRobots,
 };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const t = await getTranslations();
   const returnTo = safeChatReturnTo((await searchParams).next);
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -27,8 +29,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
 
   return (
     <AuthFormCard
-      title="Autentificare"
-      description="Introdu datele contului tău Universident."
+      title={t("Autentificare", "Sign in", "Connexion")}
+      description={t("Introdu datele contului tău Universident.", "Enter your Universident account details.", "Saisissez les identifiants de votre compte Universident.")}
     >
       <SignInForm returnTo={returnTo} />
     </AuthFormCard>

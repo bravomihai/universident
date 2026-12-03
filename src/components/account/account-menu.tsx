@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 
 import { ProfileIcon } from "@/components/icons/profile-icon";
 import { headerNeutralControlClassName } from "@/components/layout/header-action-styles";
+import { useTranslations } from "@/components/layout/language-provider";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -46,6 +47,7 @@ export function AccountMenuIdentity({
 }
 
 export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProps, "showStudentNavigation">) {
+    const t = useTranslations();
     const router = useRouter();
 
     const [isPending, setIsPending] = useState(false);
@@ -59,14 +61,14 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
             const { error } = await authClient.signOut();
 
             if (error) {
-                setErrorMessage("Deconectarea nu a reușit.");
+                setErrorMessage(t("Deconectarea nu a reușit.", "Could not sign out.", "Impossible de se déconnecter."));
                 return;
             }
 
             router.replace("/");
             router.refresh();
         } catch {
-            setErrorMessage("A apărut o eroare de conexiune.");
+            setErrorMessage(t("A apărut o eroare de conexiune.", "A connection error occurred.", "Une erreur de connexion est survenue."));
         } finally {
             setIsPending(false);
         }
@@ -77,26 +79,26 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
             <DropdownMenuItem asChild>
                 <Link href="/cont">
                     <UserRound />
-                    Contul meu
+                    {t("Contul meu", "My account", "Mon compte")}
                 </Link>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild>
                 <Link href="/cont/programari">
                     <CalendarDays />
-                    Programările mele
+                    {t("Programările mele", "My appointments", "Mes rendez-vous")}
                 </Link>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild>
-                <Link href="/cont/mesaje"><MessageCircle />Mesaje</Link>
+                <Link href="/cont/mesaje"><MessageCircle />{t("Mesaje", "Messages", "Messages")}</Link>
             </DropdownMenuItem>
 
             {!showStudentNavigation ? (
                 <DropdownMenuItem asChild>
                     <Link href="/cont/profil-pacient">
                         <UserRound />
-                        Profil pacient
+                        {t("Profil pacient", "Patient profile", "Profil patient")}
                     </Link>
                 </DropdownMenuItem>
             ) : null}
@@ -106,14 +108,14 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
                     <DropdownMenuItem asChild>
                         <Link href="/cont/profil-student">
                             <GraduationCap />
-                            Profil profesional
+                            {t("Profil profesional", "Professional profile", "Profil professionnel")}
                         </Link>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem asChild>
                         <Link href="/cont/calendar">
                             <CalendarDays />
-                            Calendar
+                            {t("Calendar", "Calendar", "Calendrier")}
                         </Link>
                     </DropdownMenuItem>
                 </>
@@ -130,7 +132,9 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
                 }}
             >
                 <LogOut />
-                {isPending ? "Se deconectează..." : "Deconectare"}
+                {isPending
+                    ? t("Se deconectează...", "Signing out...", "Déconnexion en cours…")
+                    : t("Deconectare", "Sign out", "Se déconnecter")}
             </DropdownMenuItem>
 
             {errorMessage ? (
@@ -147,6 +151,7 @@ export function AccountMenu({
     roleLabel,
     showStudentNavigation,
 }: AccountMenuProps) {
+    const t = useTranslations();
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
@@ -170,7 +175,7 @@ export function AccountMenu({
                         headerNeutralControlClassName,
                         "hidden min-w-11 max-w-full shrink px-2 min-[340px]:inline-flex sm:min-w-0 sm:gap-2 sm:px-3",
                     )}
-                    aria-label={`Deschide meniul contului pentru ${name}`}
+                    aria-label={t(`Deschide meniul contului pentru ${name}`, `Open account menu for ${name}`, `Ouvrir le menu du compte de ${name}`)}
                 >
                     <ProfileIcon className="size-5 shrink-0 text-foreground" />
 

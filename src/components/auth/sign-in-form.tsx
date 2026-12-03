@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
@@ -11,6 +12,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 
 export function SignInForm({ returnTo }: { returnTo?: string | null }) {
+  const t = useTranslations();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
@@ -48,7 +50,7 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
           return;
         }
 
-        setErrorMessage("Emailul sau parola sunt incorecte.");
+        setErrorMessage(t("Emailul sau parola sunt incorecte.", "The email address or password is incorrect.", "L’adresse e-mail ou le mot de passe est incorrect."));
         return;
       }
 
@@ -56,7 +58,7 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
       router.refresh();
     } catch {
       setErrorMessage(
-        "A apărut o eroare de conexiune. Încearcă din nou.",
+        t("A apărut o eroare de conexiune. Încearcă din nou.", "A connection error occurred. Try again.", "Une erreur de connexion est survenue. Réessayez."),
       );
     } finally {
       setIsPending(false);
@@ -65,7 +67,7 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
-      <AuthFormField htmlFor="email" label="Adresă de email">
+      <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
         <Input
           id="email"
           name="email"
@@ -75,7 +77,7 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
         />
       </AuthFormField>
 
-      <AuthFormField htmlFor="password" label="Parolă">
+      <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
         <PasswordInput
           id="password"
           name="password"
@@ -92,9 +94,9 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
 
       <PendingSubmitButton
         isPending={isPending}
-        pendingText="Se autentifică..."
+        pendingText={t("Se autentifică...", "Signing in…", "Connexion en cours…")}
       >
-        Autentificare
+        {t("Autentificare", "Sign in", "Se connecter")}
       </PendingSubmitButton>
 
       <div
@@ -105,12 +107,12 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
           className="shrink-0 text-center text-sm text-muted-foreground"
           data-auth-secondary-action
         >
-          Ai uitat parola?{" "}
+          {t("Ai uitat parola?", "Forgot your password?", "Mot de passe oublié ?")}{" "}
           <Link
             href="/parola-uitata"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Resetează parola
+            {t("Resetează parola", "Reset password", "Réinitialiser le mot de passe")}
           </Link>
         </p>
 
@@ -118,12 +120,12 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
           className="shrink-0 text-center text-sm text-muted-foreground"
           data-auth-secondary-action
         >
-          Nu ai încă un cont?{" "}
+          {t("Nu ai încă un cont?", "Don’t have an account?", "Vous n’avez pas encore de compte ?")}{" "}
           <Link
             href="/inregistrare"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Creează unul
+            {t("Creează unul", "Create one", "Créer un compte")}
           </Link>
         </p>
       </div>

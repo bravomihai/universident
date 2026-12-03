@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
 
@@ -20,6 +21,7 @@ type SignUpFormProps = {
 export function SignUpForm({
   accountType = "patient",
 }: SignUpFormProps) {
+  const t = useTranslations();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
@@ -75,7 +77,7 @@ export function SignUpForm({
 
       if (error) {
         setErrorMessage(
-          "Contul nu a putut fi creat. Verifică datele și încearcă din nou.",
+          t("Contul nu a putut fi creat. Verifică datele și încearcă din nou.", "Your account could not be created. Check your details and try again.", "Impossible de créer votre compte. Vérifiez vos informations et réessayez."),
         );
         return;
       }
@@ -93,7 +95,7 @@ export function SignUpForm({
       router.refresh();
     } catch {
       setErrorMessage(
-        "A apărut o eroare de conexiune. Încearcă din nou.",
+        t("A apărut o eroare de conexiune. Încearcă din nou.", "A connection error occurred. Try again.", "Une erreur de connexion est survenue. Réessayez."),
       );
     } finally {
       setIsPending(false);
@@ -104,13 +106,13 @@ export function SignUpForm({
     <AuthFormCard
       title={
         isStudent
-          ? "Creează un cont de student"
-          : "Creează un cont de pacient"
+          ? t("Creează un cont de student", "Create a student account", "Créer un compte étudiant")
+          : t("Creează un cont de pacient", "Create a patient account", "Créer un compte patient")
       }
       description={
         isStudent
-          ? "Completează datele pentru a crea un cont de student."
-          : "Completează datele pentru a crea un cont de pacient."
+          ? t("Completează datele pentru a crea un cont de student.", "Enter your details to create a student account.", "Saisissez vos informations pour créer un compte étudiant.")
+          : t("Completează datele pentru a crea un cont de pacient.", "Enter your details to create a patient account.", "Saisissez vos informations pour créer un compte patient.")
       }
     >
       <div className="space-y-4">
@@ -120,7 +122,7 @@ export function SignUpForm({
         />
 
         <form className="space-y-4" onSubmit={handleSubmit}>
-          <AuthFormField htmlFor="name" label="Nume">
+          <AuthFormField htmlFor="name" label={t("Nume", "Name", "Nom")}>
             <Input
               id="name"
               name="name"
@@ -129,7 +131,7 @@ export function SignUpForm({
             />
           </AuthFormField>
 
-          <AuthFormField htmlFor="email" label="Adresă de email">
+          <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
             <Input
               id="email"
               name="email"
@@ -139,7 +141,7 @@ export function SignUpForm({
             />
           </AuthFormField>
 
-          <AuthFormField htmlFor="password" label="Parolă">
+          <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
             <PasswordInput
               id="password"
               name="password"
@@ -152,7 +154,7 @@ export function SignUpForm({
 
           <AuthFormField
             htmlFor="confirm-password"
-            label="Confirmă parola"
+            label={t("Confirmă parola", "Confirm password", "Confirmez le mot de passe")}
           >
             <PasswordInput
               id="confirm-password"
@@ -170,11 +172,11 @@ export function SignUpForm({
 
           <div key={policy.version} className="space-y-2 rounded-xl border bg-muted/20 p-3 text-sm">
             {!isStudent ? (
-              <Link href={privacyNoticePath} target="_blank" className="font-medium underline underline-offset-4">Citește informarea despre datele personale</Link>
+              <Link href={privacyNoticePath} target="_blank" className="font-medium underline underline-offset-4">{t("Citește informarea despre datele personale", "Read the privacy notice", "Lire la notice de confidentialité")}</Link>
             ) : null}
             <label className="flex items-start gap-2">
               <input type="checkbox" name="confirmedPolicy" value={policy.version} required className="mt-1" />
-              <span>{policy.text}</span>
+              <span lang="ro">{policy.text}</span>
             </label>
           </div>
 
@@ -184,7 +186,7 @@ export function SignUpForm({
               role="alert"
               className="text-sm text-destructive"
             >
-              Parolele nu coincid.
+              {t("Parolele nu coincid.", "The passwords do not match.", "Les mots de passe ne correspondent pas.")}
             </p>
           ) : null}
 
@@ -196,11 +198,11 @@ export function SignUpForm({
 
           <PendingSubmitButton
             isPending={isPending}
-            pendingText="Se creează contul..."
+            pendingText={t("Se creează contul...", "Creating account…", "Création du compte…")}
           >
             {isStudent
-              ? "Creează cont de student"
-              : "Creează cont de pacient"}
+              ? t("Creează cont de student", "Create student account", "Créer un compte étudiant")
+              : t("Creează cont de pacient", "Create patient account", "Créer un compte patient")}
           </PendingSubmitButton>
         </form>
       </div>
