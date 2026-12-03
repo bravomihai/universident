@@ -1,3 +1,5 @@
+import { translator, type Language } from "../language/language";
+
 // Presentation state only. Destination pages still authorize every private read.
 const ORIGIN = "https://universident.invalid";
 const MAX_STEPS = 8;
@@ -72,36 +74,40 @@ export function nextNavigationEntry(href: string, previous: NavigationEntry | nu
   return { href: destination, trail: (mode === "replace" ? current.trail : [...current.trail, current.href]).slice(-MAX_STEPS) };
 }
 
-export function navigationBackLabel(href: string): string {
+export function navigationBackLabel(href: string, language: Language = "ro"): string {
   const path = internalUrl(href)?.pathname;
+  const t = translator(language);
+  const profile = t("Înapoi la profil", "Back to profile", "Retour au profil");
+  const messages = t("Înapoi la mesaje", "Back to messages", "Retour aux messages");
   const labels: Record<string, string> = {
-    "/": "Înapoi la pagina principală",
-    "/studenti": "Înapoi la rezultate",
-    "/echipa": "Înapoi la echipă",
-    "/cont": "Înapoi la cont",
-    "/cont/programari": "Înapoi la programări",
-    "/cont/arhivate": "Înapoi la programările arhivate",
-    "/cont/calendar": "Înapoi la calendar",
-    "/cont/mesaje": "Înapoi la mesaje",
-    "/cont/mesaje/despre-verificare": "Înapoi la verificarea mesajelor",
-    "/cont/profil-pacient": "Înapoi la profil",
-    "/cont/profil-student": "Înapoi la profil",
-    "/cont/tratamente": "Înapoi la tratamente",
-    "/cont/locatii": "Înapoi la locații",
-    "/cont/resurse-arhivate": "Înapoi la resursele arhivate",
-    "/cont/securitate": "Înapoi la securitatea contului",
+    "/": t("Înapoi la pagina principală", "Back to home", "Retour à l’accueil"),
+    "/studenti": t("Înapoi la rezultate", "Back to results", "Retour aux résultats"),
+    "/echipa": t("Înapoi la echipă", "Back to the team", "Retour à l’équipe"),
+    "/cont": t("Înapoi la cont", "Back to account", "Retour au compte"),
+    "/cont/programari": t("Înapoi la programări", "Back to appointments", "Retour aux rendez-vous"),
+    "/cont/arhivate": t("Înapoi la programările arhivate", "Back to archived appointments", "Retour aux rendez-vous archivés"),
+    "/cont/calendar": t("Înapoi la calendar", "Back to calendar", "Retour au calendrier"),
+    "/cont/mesaje": messages,
+    "/cont/mesaje/despre-verificare": t("Înapoi la verificarea mesajelor", "Back to message moderation", "Retour à la modération des messages"),
+    "/cont/profil-pacient": profile,
+    "/cont/profil-student": profile,
+    "/cont/tratamente": t("Înapoi la tratamente", "Back to treatments", "Retour aux traitements"),
+    "/cont/locatii": t("Înapoi la locații", "Back to locations", "Retour aux lieux de consultation"),
+    "/cont/resurse-arhivate": t("Înapoi la resursele arhivate", "Back to archived resources", "Retour aux ressources archivées"),
+    "/cont/securitate": t("Înapoi la securitatea contului", "Back to account security", "Retour à la sécurité du compte"),
   };
-  if (!path) return "Înapoi";
+  const back = t("Înapoi", "Back", "Retour");
+  if (!path) return back;
   if (labels[path]) return labels[path];
-  if (/^\/cont\/mesaje\/[^/]+$/.test(path)) return "Înapoi la mesaje";
-  if (/^\/cont\/programari\/[^/]+$/.test(path)) return "Înapoi la programare";
-  if (/^\/studenti\/[^/]+\/programare\//.test(path)) return "Înapoi la calendarul de programare";
-  if (/^\/(?:studenti|pacienti)\/[^/]+$/.test(path)) return "Înapoi la profil";
-  return "Înapoi";
+  if (/^\/cont\/mesaje\/[^/]+$/.test(path)) return messages;
+  if (/^\/cont\/programari\/[^/]+$/.test(path)) return t("Înapoi la programare", "Back to appointment", "Retour au rendez-vous");
+  if (/^\/studenti\/[^/]+\/programare\//.test(path)) return t("Înapoi la calendarul de programare", "Back to booking calendar", "Retour au calendrier de réservation");
+  if (/^\/(?:studenti|pacienti)\/[^/]+$/.test(path)) return profile;
+  return back;
 }
 
-export function contextualBackLink(entry: NavigationEntry | null) {
+export function contextualBackLink(entry: NavigationEntry | null, language?: Language) {
   const valid = entry ? readNavigationEntry(entry, entry.href) : null;
   const href = valid?.trail.at(-1) ?? "/";
-  return { href, label: navigationBackLabel(href) };
+  return { href, label: navigationBackLabel(href, language) };
 }
