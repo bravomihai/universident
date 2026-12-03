@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
+import { mock } from "node:test";
 import { Client } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
@@ -66,6 +67,7 @@ try {
     body: JSON.stringify({ email, password }),
   }));
   assert.equal((await signIn(patient.email, `${testPassword}-incorrect`)).status, 401);
+  const accountCookies = new Map<string, string>();
   for (const user of [patient, student]) {
     const login = await signIn(user.email, testPassword);
     assert.equal(login.status, 200, "existing credential accounts must still sign in");
@@ -135,6 +137,7 @@ try {
     assert.equal(laterLogin.status, 200);
     const freshCookie = laterLogin.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
     assert.equal((await chatUnread(new Request(chatRequest(), { headers: { cookie: freshCookie } }))).status, 200);
+    accountCookies.set(user.id, freshCookie);
   }
   console.log("PASS: credential sign-in, participant roles, origin checks and session invalidation.");
 
@@ -301,7 +304,140 @@ try {
       url: authOrigin + "/cont/programari",
     });
   }
-  console.log("PASS: isolated database tests — access, moderation, idempotency, read receipts, privacy, chat email delivery, appointment cancellation emails, closure and pagination.");
+
+  const { POST: dispatchEmails } = await import("../src/app/api/internal/chat-emails/route");
+  const runWorker = async () => {
+    const response = await dispatchEmails(new Request(`${authOrigin}/api/internal/chat-emails`, {
+      method: "POST", headers: { authorization: `Bearer ${process.env.CHAT_WORKER_SECRET}` },
+    }));
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+
+  const { POST: updateAppointment } = await import("../src/app/api/programari/[appointmentSlug]/actiuni/route");
+  const { DELETE: deleteAvailability } = await import("../src/app/api/disponibilitate-student/[slotId]/route");
+  const cancelledDirectly = await db.appointment.create({ data: {
+    ...appointmentData, routeSlug: "anulare-directa-test", status: "CONFIRMED", confirmedAt: new Date(),
+    scheduledStartsAt: start, scheduledEndsAt: new Date(start.getTime() + 1_800_000),
+  } });
+  const calendarStart = new Date(start.getTime() + 86_400_000);
+  const calendarSlot = await db.studentAvailabilitySlot.create({ data: {
+    studentProfileId: sp.id, studentLocationId: location.id, originalStartsAt: calendarStart,
+    startsAt: calendarStart, endsAt: new Date(calendarStart.getTime() + 4 * 3_600_000),
+  } });
+  const calendarOffering = await db.studentAvailabilitySlotOffering.create({ data: {
+    slotId: calendarSlot.id, studentProfileId: sp.id, studentTreatmentId: st.id,
+  } });
+  const cancelledFromCalendar = await db.appointment.create({ data: {
+    ...appointmentData, routeSlug: "anulare-calendar-test", status: "CONFIRMED", confirmedAt: new Date(),
+    studentAvailabilitySlotId: calendarSlot.id, studentAvailabilitySlotOfferingId: calendarOffering.id,
+    scheduledStartsAt: calendarStart, scheduledEndsAt: new Date(calendarStart.getTime() + 1_800_000),
+  } });
+  const reason = "Motiv fictiv de anulare pentru test.";
+  const studentHeaders = {
+    "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(student.id)!,
+  };
+  const directCancellation = await updateAppointment(new Request(`${authOrigin}/api/programari/${cancelledDirectly.routeSlug}/actiuni`, {
+    method: "POST", headers: studentHeaders,
+    body: JSON.stringify({ action: "CANCEL", expectedVersion: cancelledDirectly.version, reason }),
+  }), { params: Promise.resolve({ appointmentSlug: cancelledDirectly.routeSlug }) });
+  assert.equal(directCancellation.status, 200);
+  const calendarCancellation = await deleteAvailability(new Request(`${authOrigin}/api/disponibilitate-student/${calendarSlot.id}`, {
+    method: "DELETE", headers: studentHeaders,
+    body: JSON.stringify({ scope: "OCCURRENCE", expectedVersion: calendarSlot.version, appointmentReason: reason }),
+  }), { params: Promise.resolve({ slotId: calendarSlot.id }) });
+  assert.equal(calendarCancellation.status, 200);
+
+  const cancelledIds = [cancelledDirectly.id, cancelledFromCalendar.id];
+  const fetchCancellation = mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.equal(url, "https://api.resend.com/emails");
+    const body = JSON.parse(String(options.body));
+    assert.equal(body.to, patient.email);
+    assert.equal(body.subject, "Studentul a anulat programarea ta pe Universident");
+    for (const content of [body.text, body.html]) {
+      assert.ok(content.includes(authOrigin + "/cont/programari"));
+      assert.ok(!content.includes(reason));
+    }
+    return Response.json({ id: "fake-resend-student-cancellation-email" });
+  });
+  try {
+    assert.equal((await runWorker()).sent, 2);
+    assert.equal((await runWorker()).sent, 0, "student cancellation emails must not send twice");
+    assert.equal(fetchCancellation.mock.callCount(), cancelledIds.length);
+    assert.equal(await db.appointmentEmail.count({ where: {
+      appointmentId: { in: cancelledIds }, kind: "CANCELLED_BY_STUDENT", status: "SENT",
+    } }), cancelledIds.length);
+  } finally {
+    fetchCancellation.mock.restore();
+  }
+
+  const { POST: bookAppointment } = await import("../src/app/api/studenti/[studentSlug]/programari/route");
+  await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
+  const studentSlug = sp.publicSlug!;
+  const requestInput = {
+    slotId: slot.id,
+    offeringId: offering.id,
+    startsAt: start.toISOString(),
+    idempotencyKey: randomUUID(),
+    patientNote: "Notă fictivă pentru student",
+    dateOfBirth: null,
+  };
+  const submitRequest = async (input: typeof requestInput) => {
+    const response = await bookAppointment(new Request(`${authOrigin}/api/studenti/${studentSlug}/programari`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(patient.id)! },
+      body: JSON.stringify(input),
+    }), { params: Promise.resolve({ studentSlug }) });
+    const body = await response.json();
+    assert.equal(response.status, 201, JSON.stringify(body));
+    return body.appointment.routeSlug as string;
+  };
+  const routeSlug = await submitRequest(requestInput);
+  assert.equal(await submitRequest(requestInput), routeSlug);
+  const request = await db.appointment.findUniqueOrThrow({ where: { routeSlug } });
+  assert.equal(request.status, "PENDING");
+  const email = await db.appointmentEmail.findUniqueOrThrow({
+    where: { appointmentId_kind: { appointmentId: request.id, kind: "REQUEST_CREATED" } },
+  });
+  const fetchResend = mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.equal(url, "https://api.resend.com/emails");
+    assert.equal(new Headers(options.headers).get("Idempotency-Key"), `universident-appointment/${email.id}`);
+    const body = JSON.parse(String(options.body));
+    assert.equal(body.to, student.email);
+    assert.equal(body.subject, "Ai primit o cerere nouă de programare pe Universident");
+    for (const content of [body.text, body.html]) {
+      assert.ok(content.includes(authOrigin + "/cont/programari"));
+      for (const privateValue of [patient.name, patient.email, treatment.name, requestInput.patientNote]) {
+        assert.ok(!content.includes(privateValue));
+      }
+    }
+    return Response.json({ id: "fake-resend-request-email" });
+  });
+  try {
+    assert.equal((await runWorker()).sent, 1);
+    assert.equal((await runWorker()).sent, 0, "booking retries must not send duplicate emails");
+    assert.equal(fetchResend.mock.callCount(), 1);
+
+    const expiringSlug = await submitRequest({
+      ...requestInput,
+      startsAt: new Date(start.getTime() + 30 * 60_000).toISOString(),
+      idempotencyKey: randomUUID(),
+    });
+    const expiring = await db.appointment.findUniqueOrThrow({
+      where: { routeSlug: expiringSlug }, select: { id: true, pendingExpiresAt: true },
+    });
+    assert.ok(expiring.pendingExpiresAt);
+    assert.equal((await processAppointmentEmails(undefined, expiring.pendingExpiresAt)).sent, 0);
+    const skipped = await db.appointmentEmail.findUniqueOrThrow({
+      where: { appointmentId_kind: { appointmentId: expiring.id, kind: "REQUEST_CREATED" } },
+    });
+    assert.equal(skipped.status, "SKIPPED");
+    assert.equal(fetchResend.mock.callCount(), 1, "expired requests must not reach Resend");
+  } finally {
+    fetchResend.mock.restore();
+  }
+
+  console.log("PASS: isolated database tests — access, moderation, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
   if (process.env.CHAT_KEEP_TEST_DB === "1") {
     const config = Object.fromEntries(["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "CHAT_WORKER_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY"].map((key) => [key, process.env[key] ?? ""]));
     config.CHAT_TEST_PASSWORD = testPassword;

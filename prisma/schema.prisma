@@ -365,6 +365,8 @@ enum AppointmentEmailKind {
   STUDENT_REVIEW
   PATIENT_REVIEW
   CANCELLED_BY_PATIENT
+  REQUEST_CREATED
+  CANCELLED_BY_STUDENT
 }
 
 enum AppointmentEmailStatus {

@@ -194,10 +194,11 @@ async function resolveActiveAppointments(
   }
   for (const appointment of appointments) {
     const pending = appointment.status === AppointmentStatus.PENDING;
+    const status = pending ? AppointmentStatus.REJECTED : AppointmentStatus.CANCELLED_BY_STUDENT;
     await transaction.appointment.update({
       where: { id: appointment.id, version: appointment.version },
       data: {
-        status: pending ? AppointmentStatus.REJECTED : AppointmentStatus.CANCELLED_BY_STUDENT,
+        status,
         statusReason: reason,
         statusReasonCode: pending ? "AVAILABILITY_CHANGED" : "STUDENT_AVAILABILITY_CHANGED",
         statusChangedAt: now,
@@ -211,17 +212,13 @@ async function resolveActiveAppointments(
       data: {
         appointmentId: appointment.id,
         recipientUserId: appointment.patientProfile.userId,
-        eventType: pending
-          ? AppointmentStatus.REJECTED
-          : AppointmentStatus.CANCELLED_BY_STUDENT,
+        eventType: status,
         createdAt: now,
       },
     });
-    if (pending) {
-      await queueAppointmentEmails(transaction, appointment.id, [
-        { kind: "REJECTED", dueAt: now },
-      ]);
-    }
+    await queueAppointmentEmails(transaction, appointment.id, [
+      { kind: status, dueAt: now },
+    ]);
   }
 }
 

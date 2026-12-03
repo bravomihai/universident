@@ -19,6 +19,10 @@ import {
 import { prisma } from "@/lib/prisma";
 
 const emailCopy = {
+  REQUEST_CREATED: {
+    subject: "Ai primit o cerere nouă de programare pe Universident",
+    message: "Ai o cerere de programare în așteptare. Deschide contul pentru detalii și pentru a răspunde.",
+  },
   CONFIRMED: {
     subject: "Cererea ta a fost confirmată pe Universident",
     message: "Studentul a acceptat cererea ta. Detaliile programării sunt disponibile în cont.",
@@ -30,6 +34,10 @@ const emailCopy = {
   CANCELLED_BY_PATIENT: {
     subject: "Pacientul a anulat o programare pe Universident",
     message: "Pacientul a anulat o programare. Poți vedea detaliile în cont.",
+  },
+  CANCELLED_BY_STUDENT: {
+    subject: "Studentul a anulat programarea ta pe Universident",
+    message: "Studentul a anulat programarea ta. Poți vedea detaliile în cont.",
   },
   STUDENT_REVIEW: {
     subject: "Înregistrează rezultatul programării pe Universident",
@@ -59,6 +67,7 @@ const recipient = { select: { user: { select: { email: true, emailVerified: true
 const appointmentSelect = {
   status: true,
   participantDeleted: true,
+  pendingExpiresAt: true,
   scheduledEndsAt: true,
   patientProfile: recipient,
   studentProfile: recipient,
@@ -71,16 +80,20 @@ function eligibleRecipient(appointment: EmailAppointment | null, kind: Appointme
   if (!appointment || appointment.participantDeleted) return null;
 
   const canSend = {
+    REQUEST_CREATED: appointment.status === "PENDING" &&
+      appointment.pendingExpiresAt !== null &&
+      appointment.pendingExpiresAt > now,
     CONFIRMED: appointment.status === "CONFIRMED",
     REJECTED: appointment.status === "REJECTED",
     CANCELLED_BY_PATIENT: appointment.status === "CANCELLED_BY_PATIENT",
+    CANCELLED_BY_STUDENT: appointment.status === "CANCELLED_BY_STUDENT",
     STUDENT_REVIEW: appointment.status === "CONFIRMED" && appointment.scheduledEndsAt <= now &&
       !hasAppointmentReview(appointment, "STUDENT"),
     PATIENT_REVIEW: appointment.status === "COMPLETED" && !hasAppointmentReview(appointment, "PATIENT"),
   };
 
   if (!canSend[kind]) return null;
-  const forStudent = kind === "STUDENT_REVIEW" || kind === "CANCELLED_BY_PATIENT";
+  const forStudent = kind === "REQUEST_CREATED" || kind === "STUDENT_REVIEW" || kind === "CANCELLED_BY_PATIENT";
   const profile = forStudent ? appointment.studentProfile : appointment.patientProfile;
   return profile.user.emailVerified ? profile.user.email : null;
 }
@@ -142,12 +155,13 @@ export async function processAppointmentEmails(
 
     const owned = { id, leaseToken, status: "SENDING" } as const;
     try {
-      // A review or appointment update may have arrived while claiming the email.
+      // The request may have expired or the appointment changed while claiming the email.
       const fresh = await prisma.appointment.findUnique({
         where: { id: candidate.appointmentId },
         select: appointmentSelect,
       });
-      if (eligibleRecipient(fresh, candidate.kind, now) !== to) {
+      const dispatchTime = new Date(Math.max(now.getTime(), Date.now()));
+      if (eligibleRecipient(fresh, candidate.kind, dispatchTime) !== to) {
         await prisma.appointmentEmail.updateMany({
           where: owned, data: { status: "SKIPPED", leaseUntil: null },
         });
