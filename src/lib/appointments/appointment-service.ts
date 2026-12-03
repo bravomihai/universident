@@ -871,7 +871,11 @@ export async function actOnAppointment(
           ]);
         }
 
-        if (status === AppointmentStatus.REJECTED || status === AppointmentStatus.CANCELLED_BY_PATIENT) {
+        if (
+          status === AppointmentStatus.REJECTED ||
+          status === AppointmentStatus.CANCELLED_BY_PATIENT ||
+          status === AppointmentStatus.CANCELLED_BY_STUDENT
+        ) {
           await queueAppointmentEmails(transaction, appointment.id, [
             { kind: status, dueAt: now },
           ]);

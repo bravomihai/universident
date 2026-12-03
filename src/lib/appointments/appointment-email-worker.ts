@@ -35,6 +35,10 @@ const emailCopy = {
     subject: "Pacientul a anulat o programare pe Universident",
     message: "Pacientul a anulat o programare. Poți vedea detaliile în cont.",
   },
+  CANCELLED_BY_STUDENT: {
+    subject: "Studentul a anulat programarea ta pe Universident",
+    message: "Studentul a anulat programarea ta. Poți vedea detaliile în cont.",
+  },
   STUDENT_REVIEW: {
     subject: "Înregistrează rezultatul programării pe Universident",
     message: "Ora de final a programării a trecut. Înregistrează rezultatul și lasă o recenzie în cont.",
@@ -82,6 +86,7 @@ function eligibleRecipient(appointment: EmailAppointment | null, kind: Appointme
     CONFIRMED: appointment.status === "CONFIRMED",
     REJECTED: appointment.status === "REJECTED",
     CANCELLED_BY_PATIENT: appointment.status === "CANCELLED_BY_PATIENT",
+    CANCELLED_BY_STUDENT: appointment.status === "CANCELLED_BY_STUDENT",
     STUDENT_REVIEW: appointment.status === "CONFIRMED" && appointment.scheduledEndsAt <= now &&
       !hasAppointmentReview(appointment, "STUDENT"),
     PATIENT_REVIEW: appointment.status === "COMPLETED" && !hasAppointmentReview(appointment, "PATIENT"),
