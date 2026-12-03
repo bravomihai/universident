@@ -3,19 +3,21 @@ import Link from "@/components/navigation/app-link";
 
 import { headerNeutralControlClassName } from "@/components/layout/header-action-styles";
 import { brandAssets } from "@/lib/branding/brand-assets";
+import { getTranslations } from "@/lib/language/server";
 import { cn } from "@/lib/utils";
 
-export function SiteBrand() {
+export async function SiteBrand() {
+  const t = await getTranslations();
   return (
     <Link
       href="/"
-      aria-label="Universident — pagina principală"
+      aria-label={t("Universident — pagina principală", "Universident — home page", "Universident — accueil")}
       className={cn(
         headerNeutralControlClassName,
-        "-ml-2 inline-flex min-w-0 shrink items-center px-2 min-[340px]:max-[365px]:pr-0 sm:shrink-0",
+        "-ml-2 inline-flex min-w-0 shrink items-center px-2 min-[340px]:max-[365px]:pr-0",
       )}
     >
-      <span className="relative block aspect-[5/1] w-44 max-w-full sm:w-52">
+      <span className="relative block aspect-[5/1] w-44 min-w-0 max-w-full sm:w-52">
         <Image
           src={brandAssets.light.header}
           alt=""

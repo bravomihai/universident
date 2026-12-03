@@ -10,6 +10,9 @@ import { BackLink } from "@/components/ui/back-link";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
 import { parsePublicBookingLocation } from "@/lib/public-students/public-booking-location";
 import { publicStudentProfileHref } from "@/lib/public-students/public-student-profile-navigation";
+import { getLanguage } from "@/lib/language/server";
+import { translator } from "@/lib/language/language";
+import { treatmentName } from "@/lib/language/treatments";
 
 type Props = {
   params: Promise<{
@@ -23,6 +26,8 @@ type Props = {
 export const metadata: Metadata = { robots: privateRobots, title: "Alege o programare" };
 
 export default async function StudentBookingPage({ params, searchParams }: Props) {
+  const language = await getLanguage();
+  const t = translator(language);
   const [{ studentSlug, treatmentSlug, citySlug }, query] = await Promise.all([params, searchParams]);
   const locationRouteKey = parsePublicBookingLocation(query.locatie);
   if (locationRouteKey === null) notFound();
@@ -62,7 +67,7 @@ export default async function StudentBookingPage({ params, searchParams }: Props
             </h1>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <GraduationCap className="size-4" />
-              {profile.university} · Anul {profile.studyYear}
+              {profile.university} · {t(`Anul ${profile.studyYear}`, `Year ${profile.studyYear}`, `Année ${profile.studyYear}`)}
             </p>
             <RatingSummaryLink
               summary={profile.reviewData.summary}
@@ -77,13 +82,13 @@ export default async function StudentBookingPage({ params, searchParams }: Props
 
         <section className="rounded-2xl border bg-muted/15 p-5">
           <h2 className="font-semibold">
-            {treatment.name} · {treatment.durationMinutes} minute
+            {treatmentName(treatment, language)} · {treatment.durationMinutes} min
           </h2>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             <MapPin className="size-4" />
             {selectedLocation ? `${selectedLocation.name} · ${city.name}` : locationCount === 1
-              ? `O locație disponibilă în ${city.name}`
-              : `${locationCount} locații disponibile în ${city.name}`}
+              ? t(`O locație disponibilă în ${city.name}`, `One location available in ${city.name}`, `Un lieu disponible à ${city.name}`)
+              : t(`${locationCount} locații disponibile în ${city.name}`, `${locationCount} locations available in ${city.name}`, `${locationCount} lieux disponibles à ${city.name}`)}
           </p>
           {selectedLocation ? (
             <p className="mt-1 pl-6 text-sm text-muted-foreground">{selectedLocation.address}</p>

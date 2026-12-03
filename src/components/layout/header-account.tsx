@@ -11,15 +11,10 @@ import {
   headerNeutralControlClassName,
 } from "@/components/layout/header-action-styles";
 import { HeaderMobileNavigation } from "@/components/layout/header-mobile-navigation";
+import { useTranslations } from "@/components/layout/language-provider";
 import { UserRole } from "@/generated/prisma/enums";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-
-const roleLabels: Record<UserRole, string> = {
-  [UserRole.PATIENT]: "Pacient",
-  [UserRole.STUDENT]: "Student",
-  [UserRole.ADMIN]: "Administrator",
-};
 
 export type HeaderUser = {
   name: string;
@@ -31,6 +26,7 @@ type HeaderAccountProps = {
 };
 
 export function HeaderAccount({ initialUser }: HeaderAccountProps) {
+  const t = useTranslations();
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
   const { data: session, isPending, refetch } =
@@ -59,6 +55,11 @@ export function HeaderAccount({ initialUser }: HeaderAccountProps) {
         : liveUser;
 
   if (user) {
+    const roleLabels: Record<UserRole, string> = {
+      [UserRole.PATIENT]: t("Pacient", "Patient", "Patient"),
+      [UserRole.STUDENT]: t("Student", "Student", "Étudiant"),
+      [UserRole.ADMIN]: t("Administrator", "Administrator", "Administrateur"),
+    };
     const account = {
       name: user.name,
       roleLabel: roleLabels[user.role],
@@ -77,7 +78,7 @@ export function HeaderAccount({ initialUser }: HeaderAccountProps) {
   return (
     <>
       <nav
-        aria-label="Navigare cont"
+        aria-label={t("Navigare cont", "Account navigation", "Navigation du compte")}
         className="hidden items-center gap-2 lg:flex"
       >
         <Link
@@ -87,7 +88,7 @@ export function HeaderAccount({ initialUser }: HeaderAccountProps) {
             "inline-flex items-center px-3 text-sm font-medium",
           )}
         >
-          Autentificare
+          {t("Autentificare", "Sign in", "Connexion")}
         </Link>
 
         <Link
@@ -97,7 +98,7 @@ export function HeaderAccount({ initialUser }: HeaderAccountProps) {
             "inline-flex items-center bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           )}
         >
-          Creează cont
+          {t("Creează cont", "Create account", "Créer un compte")}
         </Link>
       </nav>
 

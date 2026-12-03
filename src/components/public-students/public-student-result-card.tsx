@@ -16,6 +16,9 @@ import {
 import type { PublicStudentSummaryDto } from "@/lib/public-students/public-student-service";
 import { publicStudentBookingHref } from "@/lib/public-students/public-student-booking-links";
 import { cn } from "@/lib/utils";
+import { getLanguage } from "@/lib/language/server";
+import { translator } from "@/lib/language/language";
+import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
 
 import layout from "./public-student-card-layout.module.css";
 
@@ -31,20 +34,22 @@ function compactBio(bio: string) {
     : normalized;
 }
 
-const availabilityFormatter = new Intl.DateTimeFormat("ro-RO", {
-  timeZone: "Europe/Bucharest",
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-export function PublicStudentResultCard({
+export async function PublicStudentResultCard({
   student,
   treatmentSlug,
 }: PublicStudentResultCardProps) {
+  const language = await getLanguage();
+  const t = translator(language);
+  const availabilityFormatter = new Intl.DateTimeFormat(language, {
+    timeZone: "Europe/Bucharest",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const { locationCount, city, studyYear } = student;
   const profileHref = publicStudentBookingHref(student.publicSlug, treatmentSlug, student.city.slug);
 
   return (
@@ -71,7 +76,7 @@ export function PublicStudentResultCard({
                       aria-hidden="true"
                     />
                     <span>
-                      {student.university} · Anul {student.studyYear}
+                      {student.university} · {t(`Anul ${studyYear}`, `Year ${studyYear}`, `Année ${studyYear}`)}
                     </span>
                   </p>
                 </div>
@@ -88,15 +93,14 @@ export function PublicStudentResultCard({
 
             <div className="space-y-2">
               <div className="heading-actions flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">{student.treatment.name}</h3>
+                <h3 className="font-semibold">{treatmentName(student.treatment, language)}</h3>
                 <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                   <Clock3 className="size-4" aria-hidden="true" />
                   {student.treatment.durationMinutes} min
                 </span>
               </div>
               <p className="text-sm text-muted-foreground">
-                {student.treatment.studentDescription ??
-                  student.treatment.catalogDescription}
+                {treatmentDescription(student.treatment, language)}
               </p>
             </div>
 
@@ -107,9 +111,9 @@ export function PublicStudentResultCard({
                   aria-hidden="true"
                 />
                 <span>
-                  {student.locationCount === 1
-                    ? `O locație disponibilă în ${student.city.name}`
-                    : `${student.locationCount} locații disponibile în ${student.city.name}`}
+                  {locationCount === 1
+                    ? t(`O locație disponibilă în ${city.name}`, `One location available in ${city.name}`, `Un lieu disponible à ${city.name}`)
+                    : t(`${locationCount} locații disponibile în ${city.name}`, `${locationCount} locations available in ${city.name}`, `${locationCount} lieux disponibles à ${city.name}`)}
                 </span>
               </p>
               <p className="mt-2 flex items-start gap-1.5 pl-5 text-sm text-muted-foreground">
@@ -118,14 +122,14 @@ export function PublicStudentResultCard({
                   aria-hidden="true"
                 />
                 <span>
-                  Prima oră liberă: {availabilityFormatter.format(student.firstAvailableAt)}
+                  {t("Prima oră liberă:", "First available time:", "Premier créneau disponible :")} {availabilityFormatter.format(student.firstAvailableAt)}
                 </span>
               </p>
             </div>
           </CardContent>
         </div>
         <PublicStudentCardFooter
-          lead={<p className="text-sm font-semibold text-foreground">Alege o programare</p>}
+          lead={<p className="text-sm font-semibold text-foreground">{t("Alege o programare", "Book an appointment", "Prendre rendez-vous")}</p>}
           rating={student.rating}
           completedAppointmentsCount={student.completedAppointmentsCount}
           className={cn("mx-(--card-spacing) border-t pt-4", layout.searchFooter)}

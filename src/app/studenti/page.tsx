@@ -26,6 +26,9 @@ import { getSeoSearchCombinations } from "@/lib/seo/public-data";
 import { StructuredData } from "@/components/seo/structured-data";
 import { studentSearchStructuredData } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
+import { getLanguage } from "@/lib/language/server";
+import { translator } from "@/lib/language/language";
+import { treatmentName } from "@/lib/language/treatments";
 
 import studentCardLayout from "@/components/public-students/public-student-card-layout.module.css";
 
@@ -56,6 +59,8 @@ export async function generateMetadata({
 }
 
 export default async function StudentsPage({ searchParams }: StudentsPageProps) {
+  const language = await getLanguage();
+  const t = translator(language);
   const [params, session] = await Promise.all([
     searchParams,
     auth.api.getSession({ headers: await headers() }),
@@ -109,7 +114,9 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
       <div className="w-full max-w-6xl space-y-6 sm:space-y-8">
         <header>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {treatment && city ? `${treatment.name} în ${city.name}` : "Studenți înscriși"}
+            {treatment && city
+              ? t(`${treatment.name} în ${city.name}`, `${treatmentName(treatment, language)} in ${city.name}`, `${treatmentName(treatment, language)} à ${city.name}`)
+              : t("Studenți înscriși", "Registered students", "Étudiants inscrits")}
           </h1>
         </header>
 
@@ -122,21 +129,21 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
         />
 
         {directory ? (
-          <section aria-label="Studenți înscriși" className="space-y-5">
+          <section aria-label={t("Studenți înscriși", "Registered students", "Étudiants inscrits")} className="space-y-5">
             {directory.results.length > 0 ? (
               <>
                 <div className="card-adjacent heading-actions flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">
-                    {publicStudentCountLabel(directory.totalResults)}
+                    {publicStudentCountLabel(directory.totalResults, false, language)}
                   </p>
                   <PublicStudentDirectorySort sort={sort} />
                 </div>
                 <PublicStudentDirectoryGrid students={directory.results} />
-                <PublicStudentPagination page={page} totalPages={directory.totalPages} sort={sort} />
+                <PublicStudentPagination page={page} totalPages={directory.totalPages} sort={sort} language={language} />
               </>
             ) : (
               <Card className="border-dashed bg-muted/15">
-                <CardContent className="py-6 text-center text-muted-foreground">Momentan nu există profiluri publicate.</CardContent>
+                <CardContent className="py-6 text-center text-muted-foreground">{t("Momentan nu există profiluri publicate.", "No profiles have been published yet.", "Aucun profil n’a encore été publié.")}</CardContent>
               </Card>
             )}
           </section>
@@ -144,17 +151,16 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
 
         <section aria-live="polite" aria-atomic="false">
           {hasRequestedFilters && !hasCompleteSelection && !hasInvalidFilter ? (
-            <p className="card-adjacent text-sm text-muted-foreground">Completează ambele filtre.</p>
+            <p className="card-adjacent text-sm text-muted-foreground">{t("Completează ambele filtre.", "Select both filters.", "Sélectionnez les deux filtres.")}</p>
           ) : null}
 
           {hasInvalidFilter ? (
             <Card className="border-dashed bg-muted/15">
               <CardContent className="flex flex-col items-center py-12 text-center">
                 <SearchX className="mb-4 size-8 text-muted-foreground" aria-hidden="true" />
-                <h2 className="text-lg font-semibold">Filtre indisponibile</h2>
+                <h2 className="text-lg font-semibold">{t("Filtre indisponibile", "Filters unavailable", "Filtres indisponibles")}</h2>
                 <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-                  Tratamentul sau orașul din adresă nu există ori nu mai este
-                  activ. Alege alte valori din formular.
+                  {t("Tratamentul sau orașul din adresă nu există ori nu mai este activ. Alege alte valori din formular.", "The treatment or city in the link is unavailable. Select other options in the form.", "Le soin ou la ville du lien est indisponible. Choisissez d’autres options dans le formulaire.")}
                 </p>
               </CardContent>
             </Card>
@@ -165,11 +171,11 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
               {search.totalResults > 0 ? (
                 <div className="card-adjacent heading-actions flex flex-wrap items-baseline justify-between gap-3">
                   <h2 className="text-lg font-semibold">
-                    {publicStudentCountLabel(search.totalResults, true)}
+                    {publicStudentCountLabel(search.totalResults, true, language)}
                   </h2>
                   {search.totalPages > 1 ? (
                     <p className="text-sm text-muted-foreground">
-                      Pagina {search.page} din {search.totalPages}
+                      {t(`Pagina ${search.page} din ${search.totalPages}`, `Page ${search.page} of ${search.totalPages}`, `Page ${search.page} sur ${search.totalPages}`)}
                     </p>
                   ) : null}
                 </div>
@@ -185,7 +191,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
                         prefetch={false}
                         className={cn("card-adjacent text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4", studentCardLayout.searchProfileLink)}
                       >
-                        Vezi profilul: {student.name} <span aria-hidden="true">&gt;</span>
+                        {t(`Vezi profilul: ${student.name}`, `View profile: ${student.name}`, `Voir le profil de ${student.name}`)} <span aria-hidden="true">&gt;</span>
                       </Link>
                     </div>
                   ))}
@@ -195,17 +201,17 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
                   <CardContent className="flex flex-col items-center py-12 text-center">
                     <SearchX className="mb-4 size-8 text-muted-foreground" aria-hidden="true" />
                     <h2 className="text-lg font-semibold">
-                      Nu există rezultate pentru aceste filtre
+                      {t("Nu există rezultate pentru aceste filtre", "No results match these filters", "Aucun résultat pour ces filtres")}
                     </h2>
                     <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-                      Păstrează unul dintre filtre și încearcă alt tratament sau
-                      alt oraș.
+                      {t("Păstrează unul dintre filtre și încearcă alt tratament sau alt oraș.", "Keep one filter and try a different treatment or city.", "Gardez un filtre et essayez un autre soin ou une autre ville.")}
                     </p>
                   </CardContent>
                 </Card>
               )}
 
               <PublicStudentPagination
+                language={language}
                 page={search.page}
                 totalPages={search.totalPages}
                 treatmentSlug={treatment.slug}

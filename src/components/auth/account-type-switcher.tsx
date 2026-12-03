@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/layout/language-provider";
 import { cn } from "@/lib/utils";
 
 type AccountType = "patient" | "student";
@@ -13,10 +14,11 @@ export function AccountTypeSwitcher({
   value,
   onChange,
 }: AccountTypeSwitcherProps) {
+  const t = useTranslations();
   return (
     <div
       role="group"
-      aria-label="Alege tipul contului"
+      aria-label={t("Alege tipul contului", "Choose an account type", "Choisissez un type de compte")}
       className="grid grid-cols-2 rounded-xl bg-muted p-1"
     >
       <button
@@ -30,7 +32,7 @@ export function AccountTypeSwitcher({
         )}
         onClick={() => onChange("patient")}
       >
-        Pacient
+        {t("Pacient", "Patient", "Patient")}
       </button>
 
       <button
@@ -44,7 +46,7 @@ export function AccountTypeSwitcher({
         )}
         onClick={() => onChange("student")}
       >
-        Student
+        {t("Student", "Student", "Étudiant")}
       </button>
     </div>
   );

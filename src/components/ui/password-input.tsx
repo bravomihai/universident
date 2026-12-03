@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/layout/language-provider";
 import { Eye, EyeOff } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 
@@ -11,6 +12,7 @@ export function PasswordInput({
   disabled,
   ...props
 }: ComponentProps<typeof Input>) {
+  const t = useTranslations();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   return (
@@ -29,7 +31,7 @@ export function PasswordInput({
         }
         aria-controls={props.id}
         aria-label={
-          isPasswordVisible ? "Ascunde parola" : "Afișează parola"
+          isPasswordVisible ? t("Ascunde parola", "Hide password", "Masquer le mot de passe") : t("Afișează parola", "Show password", "Afficher le mot de passe")
         }
         aria-pressed={isPasswordVisible}
         disabled={disabled}

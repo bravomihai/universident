@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PublicBookingSlotDetails } from "@/components/public-students/public-booking-slot-details";
 
 const slot = {
-  treatment: { name: "Carii și obturații" },
+  treatment: { name: "Carii și obturații", slug: "carii-si-obturatii" },
   location: {
     name: "Clinica Universitară",
     address: "Strada Clinicilor 12",

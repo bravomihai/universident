@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/layout/language-provider";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ export function ExpandableReviewComment({
   comment: string;
   className?: string;
 }) {
+  const t = useTranslations();
   const [expanded, setExpanded] = useState(false);
   const normalizedComment = comment.trim();
   const isExpandable =
@@ -33,7 +35,7 @@ export function ExpandableReviewComment({
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
-          {expanded ? "Restrânge recenzia" : "Vezi recenzia completă"}
+          {expanded ? t("Restrânge recenzia", "Collapse review", "Réduire l’avis") : t("Vezi recenzia completă", "Read full review", "Lire l’avis complet")}
         </button>
       ) : null}
     </div>

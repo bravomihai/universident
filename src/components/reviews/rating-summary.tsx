@@ -1,3 +1,6 @@
+"use client";
+
+import { useLanguage, useTranslations } from "@/components/layout/language-provider";
 import { Star } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
@@ -22,9 +25,13 @@ export function RatingStars({
   showReviewCount?: boolean;
   className?: string;
 }) {
+  const language = useLanguage();
+  const t = useTranslations();
   const halfStars = Math.round((averageRating ?? 0) * 2);
   const averageLabel = reviewCount > 0 ? averageRating?.toFixed(1) : undefined;
-  const reviewLabel = reviewCount === 1 ? "1 recenzie" : `${reviewCount} recenzii`;
+  const reviewLabel = reviewCount === 1
+    ? t("1 recenzie", "1 review", "1 avis")
+    : t(`${reviewCount} recenzii`, `${reviewCount} reviews`, `${reviewCount} avis`);
   const ratingLabel = showReviewCount
     ? [averageLabel, reviewLabel].filter(Boolean).join(" · ")
     : averageLabel;
@@ -33,7 +40,9 @@ export function RatingStars({
       <span
         role="img"
         className="inline-flex shrink-0 items-center gap-0.5 text-lg text-orange-500"
-        aria-label={averageLabel ? `${averageLabel} din 5 stele` : "Fără recenzii"}
+        aria-label={averageLabel
+          ? t(`${averageLabel} din 5 stele`, `${averageLabel} out of 5 stars`, `${averageLabel} étoiles sur 5`)
+          : t("Fără recenzii", "No reviews", "Aucun avis")}
       >
         {Array.from({ length: 5 }, (_, index) => {
           const fill = halfStars - index * 2;
@@ -51,7 +60,7 @@ export function RatingStars({
         <span className="text-sm font-medium">
           {ratingLabel}
           {completedAppointmentsCount !== null ? (
-            <span>{ratingLabel ? " ·\u00a0" : null}{completedAppointmentCountLabel(completedAppointmentsCount)}</span>
+            <span>{ratingLabel ? " ·\u00a0" : null}{completedAppointmentCountLabel(completedAppointmentsCount, language)}</span>
           ) : null}
         </span>
       ) : null}
@@ -72,11 +81,12 @@ export function RatingSummaryLink({
   href: string;
   className?: string;
 }) {
+  const t = useTranslations();
   return (
     <div className={cn("flex flex-wrap items-center gap-3", className)}>
       <RatingStars {...summary} completedAppointmentsCount={completedAppointmentsCount} showReviewCount={showReviewCount} />
       <Button asChild variant="outline" size="sm">
-        <Link href={href}>Vezi recenziile</Link>
+        <Link href={href}>{t("Vezi recenziile", "Read reviews", "Lire les avis")}</Link>
       </Button>
     </div>
   );

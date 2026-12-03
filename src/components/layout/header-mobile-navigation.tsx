@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { AccountMenuIdentity, AccountMenuItems, type AccountMenuProps } from "@/components/account/account-menu";
 import { compactHeaderIconControlClassName, headerIconControlClassName } from "@/components/layout/header-action-styles";
 import { HomeSectionLink } from "@/components/layout/home-section-link";
+import { useTranslations } from "@/components/layout/language-provider";
 import { useHeaderMenuFocus } from "@/components/layout/use-header-menu-focus";
 import { ThemeMenuOptions } from "@/components/theme/theme-selector";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ function isCurrentPath(pathname: string, href: string) {
 export function HeaderMobileNavigation({
   account,
 }: HeaderMobileNavigationProps) {
+  const t = useTranslations();
   const pathname = usePathname();
   const { triggerRef, ...focusHandlers } = useHeaderMenuFocus();
   const [open, setOpen] = useState(false);
@@ -59,11 +61,11 @@ export function HeaderMobileNavigation({
           variant="ghost"
           size="icon"
           className={cn(headerIconControlClassName, "shrink-0 min-[1150px]:hidden", compactHeaderIconControlClassName)}
-          aria-label="Deschide navigarea principală"
+          aria-label={t("Deschide navigarea principală", "Open main navigation", "Ouvrir le menu principal")}
           aria-controls="mobile-primary-navigation"
         >
           <Menu className="size-5" aria-hidden="true" />
-          <span className="sr-only">Meniu principal</span>
+          <span className="sr-only">{t("Meniu principal", "Main menu", "Menu principal")}</span>
         </Button>
       </DropdownMenuTrigger>
 
@@ -90,7 +92,7 @@ export function HeaderMobileNavigation({
                 aria-current={signInCurrent ? "page" : undefined}
               >
                 <LogIn aria-hidden="true" />
-                Autentificare
+                {t("Autentificare", "Sign in", "Connexion")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -102,21 +104,21 @@ export function HeaderMobileNavigation({
                 aria-current={signUpCurrent ? "page" : undefined}
               >
                 <UserPlus aria-hidden="true" />
-                Creează cont
+                {t("Creează cont", "Create account", "Créer un compte")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="lg:hidden" />
           </>
         )}
         <DropdownMenuItem asChild className="min-[1150px]:hidden">
-          <Link href="/echipa" aria-current={isCurrentPath(pathname, "/echipa") ? "page" : undefined}><Users aria-hidden="true" />Echipa</Link>
+          <Link href="/echipa" aria-current={isCurrentPath(pathname, "/echipa") ? "page" : undefined}><Users aria-hidden="true" />{t("Echipa", "Team", "L’équipe")}</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="md:hidden">
-          <HomeSectionLink sectionId="cum-functioneaza"><CircleHelp aria-hidden="true" />Cum funcționează</HomeSectionLink>
+          <HomeSectionLink sectionId="cum-functioneaza"><CircleHelp aria-hidden="true" />{t("Cum funcționează", "How it works", "Comment ça marche")}</HomeSectionLink>
         </DropdownMenuItem>
         <DropdownMenuGroup className="min-[420px]:hidden">
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>Temă</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("Temă", "Theme", "Thème")}</DropdownMenuLabel>
           <ThemeMenuOptions />
         </DropdownMenuGroup>
       </DropdownMenuContent>
