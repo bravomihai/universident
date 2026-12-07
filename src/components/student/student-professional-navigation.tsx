@@ -1,6 +1,9 @@
+"use client";
+
 import { MapPin, Stethoscope } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { cn } from "@/lib/utils";
 
 type ProfessionalArea = "treatments" | "locations";
@@ -27,9 +30,10 @@ type StudentProfessionalNavigationProps = {
 export function StudentProfessionalNavigation({
   current,
 }: StudentProfessionalNavigationProps) {
+  const ui = useUiMessages();
   return (
     <nav
-      aria-label="Administrare profil profesional"
+      aria-label={ui("Administrare profil profesional")}
       className="professional-navigation grid grid-cols-2 gap-1 rounded-2xl border bg-muted/20 p-1"
     >
       {professionalAreas.map((area) => {
@@ -50,7 +54,7 @@ export function StudentProfessionalNavigation({
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{area.label}</span>
+            <span className="truncate">{ui(area.label)}</span>
           </Link>
         );
       })}

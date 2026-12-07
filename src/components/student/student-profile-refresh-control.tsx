@@ -1,5 +1,7 @@
 "use client";
 
+import type { UiMessages } from "@/lib/language/ui-messages";
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useEffect, useState } from "react";
@@ -20,18 +22,20 @@ type RefreshResponse = {
   nextRefreshAt?: string;
 };
 
-function remainingTimeLabel(milliseconds: number) {
-  if (milliseconds <= 0) return "Actualizarea este disponibilă acum.";
+function remainingTimeLabel(milliseconds: number, ui: UiMessages) {
+  if (milliseconds <= 0) return ui("Actualizarea este disponibilă acum.");
 
   const totalMinutes = Math.ceil(milliseconds / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
 
   if (hours === 0) {
-    return `Mai sunt ${minutes} min până la următoarea actualizare.`;
+    return ui("Mai sunt {0} min până la următoarea actualizare.", minutes);
   }
 
-  return `Mai sunt ${hours} h${minutes ? ` și ${minutes} min` : ""} până la următoarea actualizare.`;
+  return minutes
+    ? ui("Mai sunt {0} h și {1} min până la următoarea actualizare.", hours, minutes)
+    : ui("Mai sunt {0} h până la următoarea actualizare.", hours);
 }
 
 export function StudentProfileRefreshControl({
@@ -40,6 +44,8 @@ export function StudentProfileRefreshControl({
   initialLastRefreshedAt,
   initialNow,
 }: StudentProfileRefreshControlProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const [now, setNow] = useState(() => Date.parse(initialNow));
   const [lastRefreshedAt, setLastRefreshedAt] = useState(
@@ -102,16 +108,15 @@ export function StudentProfileRefreshControl({
   }
 
   const availabilityMessage = !hasProfile
-    ? "Salvează mai întâi informațiile profesionale."
+    ? ui("Salvează mai întâi informațiile profesionale.")
     : !isPublished
-      ? "Publică profilul pentru a-l putea actualiza în rezultate."
-      : remainingTimeLabel(remainingMilliseconds);
+      ? ui("Publică profilul pentru a-l putea actualiza în rezultate.")
+      : remainingTimeLabel(remainingMilliseconds, ui);
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Actualizarea manuală repoziționează profilul înaintea profilurilor
-        actualizate mai demult. Este disponibilă o dată la 20 de ore.
+        {ui("Actualizarea manuală repoziționează profilul înaintea profilurilor actualizate mai demult. Este disponibilă o dată la 20 de ore.")}
       </p>
 
       <p className="text-sm font-medium" aria-live="polite">
@@ -127,18 +132,18 @@ export function StudentProfileRefreshControl({
           className={isPending ? "animate-spin" : undefined}
           aria-hidden="true"
         />
-        {isPending ? "Se actualizează..." : "Actualizează profilul"}
+        {isPending ? ui("Se actualizează...") : ui("Actualizează profilul")}
       </Button>
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
 
       {statusMessage ? (
         <p role="status" className="text-sm text-foreground">
-          {statusMessage}
+          {localizeFeedback(statusMessage)}
         </p>
       ) : null}
     </div>

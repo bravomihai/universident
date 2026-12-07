@@ -39,7 +39,7 @@ export async function generateMetadata({
   params,
 }: PublicStudentProfilePageProps): Promise<Metadata> {
   const { studentSlug } = await params;
-  return studentProfileMetadata(await getSeoStudentProfile(studentSlug));
+  return studentProfileMetadata(await getSeoStudentProfile(studentSlug), await getLanguage());
 }
 
 export default async function PublicStudentProfilePage({
@@ -73,7 +73,7 @@ export default async function PublicStudentProfilePage({
 
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
-      <StructuredData data={studentProfileStructuredData(seoProfile)} />
+      <StructuredData data={studentProfileStructuredData(seoProfile, language)} />
       <div className="w-full max-w-6xl space-y-8">
         <BackLink />
 
@@ -99,7 +99,7 @@ export default async function PublicStudentProfilePage({
             <div>
               <CancellationReputationLabel
                 count={profile.cancellationsLast10}
-                value={formatStudentCancellationReputation(profile.cancellationsLast10)}
+                value={formatStudentCancellationReputation(profile.cancellationsLast10, language)}
               />
             </div>
           </div>

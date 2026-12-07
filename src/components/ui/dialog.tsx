@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { X } from "lucide-react";
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -52,6 +53,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  const ui = useUiMessages();
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -67,7 +69,7 @@ function DialogContent({
         {showCloseButton ? (
           <DialogPrimitive.Close
             className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground opacity-70 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none"
-            aria-label="Închide"
+            aria-label={ui("Închide")}
           >
             <X className="size-4" aria-hidden="true" />
           </DialogPrimitive.Close>

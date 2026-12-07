@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { ExternalLink, Globe2 } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -40,6 +41,8 @@ export function StudentPublicationControl({
   initialState,
   className,
 }: StudentPublicationControlProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const [state, setState] = useState(initialState);
   const [isPending, setIsPending] = useState(false);
@@ -103,9 +106,9 @@ export function StudentPublicationControl({
           <Globe2 className="size-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="font-semibold">Vizibilitate publică</h2>
+          <h2 className="font-semibold">{ui("Vizibilitate publică")}</h2>
           <p className="text-sm text-muted-foreground">
-            Controlează dacă profilul tău poate fi găsit de pacienți.
+            {ui("Controlează dacă profilul tău poate fi găsit de pacienți.")}
           </p>
         </div>
         <span
@@ -117,18 +120,18 @@ export function StudentPublicationControl({
                 : "bg-muted/30"
           }`}
         >
-          {label}
+          {ui(label)}
         </span>
       </div>
 
       {state.isPubliclyVisible ? (
         <p className="text-sm text-muted-foreground">
-          Retragerea oprește afișarea publică și nu șterge datele profesionale.
+          {ui("Retragerea oprește afișarea publică și nu șterge datele profesionale.")}
         </p>
       ) : state.missingRequirements.length > 0 ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Pentru ca profilul să fie vizibil, completează:
+            {ui("Pentru ca profilul să fie vizibil, completează:")}
           </p>
           <ul className="space-y-1 text-sm">
             {state.missingRequirements.map((requirement) => (
@@ -137,7 +140,7 @@ export function StudentPublicationControl({
                   href={requirement.href}
                   className="font-medium underline underline-offset-4"
                 >
-                  {requirement.message}
+                  {localizeFeedback(requirement.message)}
                 </Link>
               </li>
             ))}
@@ -145,8 +148,7 @@ export function StudentPublicationControl({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Profilul este complet, dar nu este vizibil public până când alegi să
-          îl publici.
+          {ui("Profilul este complet, dar nu este vizibil public până când alegi să îl publici.")}
         </p>
       )}
 
@@ -154,7 +156,7 @@ export function StudentPublicationControl({
         {state.isPubliclyVisible && state.publicPath ? (
           <Button asChild variant="outline" size="sm">
             <Link href={state.publicPath}>
-              Vezi profilul public
+              {ui("Vezi profilul public")}
               <ExternalLink aria-hidden="true" />
             </Link>
           </Button>
@@ -167,7 +169,7 @@ export function StudentPublicationControl({
             disabled={isPending}
             onClick={() => void updatePublication(true)}
           >
-            {isPending ? "Se publică..." : "Publică profilul"}
+            {isPending ? ui("Se publică...") : ui("Publică profilul")}
           </Button>
         ) : null}
 
@@ -179,19 +181,19 @@ export function StudentPublicationControl({
             disabled={isPending}
             onClick={() => void updatePublication(false)}
           >
-            {isPending ? "Se retrage..." : "Retrage din publicare"}
+            {isPending ? ui("Se retrage...") : ui("Retrage din publicare")}
           </Button>
         ) : null}
       </div>
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
       {successMessage ? (
         <p role="status" aria-live="polite" className="text-sm">
-          {successMessage}
+          {localizeFeedback(successMessage)}
         </p>
       ) : null}
     </div>

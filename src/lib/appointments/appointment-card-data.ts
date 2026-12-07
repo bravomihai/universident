@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/language/language";
+import { uiMessages } from "@/lib/language/ui-messages";
 import { policyConfirmations } from "@/lib/account/policy-confirmations";
 import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
@@ -53,11 +55,12 @@ export type AppointmentCardSource = {
 
 // Only call for appointments already authorized by the private service. This
 // is presentation data, not a replacement for profile/image route permissions.
-export function appointmentCounterpart(appointment: AppointmentCardSource, role: "PATIENT" | "STUDENT") {
-  const label = role === "PATIENT" ? "Student" : "Pacient";
+export function appointmentCounterpart(appointment: AppointmentCardSource, role: "PATIENT" | "STUDENT", language: Language = "ro") {
+  const ui = uiMessages(language);
+  const label = ui(role === "PATIENT" ? "Student" : "Pacient");
   const name = role === "PATIENT" ? appointment.studentNameSnapshot : appointment.patientNameSnapshot;
   if (appointment.participantDeleted) {
-    return { label, name, subtitle: "", href: null, imageUrl: null, summary: { averageRating: null, reviewCount: 0 } };
+    return { label, name: name === "Cont șters" ? ui("Cont șters") : name, subtitle: "", href: null, imageUrl: null, summary: { averageRating: null, reviewCount: 0 } };
   }
   const student = appointment.studentProfile;
   const patient = appointment.patientProfile;
@@ -70,8 +73,8 @@ export function appointmentCounterpart(appointment: AppointmentCardSource, role:
     label,
     name,
     subtitle: role === "PATIENT"
-      ? [student.university, student.studyYear ? `Anul ${student.studyYear}` : null].filter(Boolean).join(" · ")
-      : appointment.patientAgeAtAppointment === null ? "" : `${appointment.patientAgeAtAppointment} ani la programare`,
+      ? [student.university, student.studyYear ? ui("Anul {0}", student.studyYear) : null].filter(Boolean).join(" · ")
+      : appointment.patientAgeAtAppointment === null ? "" : ui("{0} ani la programare", appointment.patientAgeAtAppointment),
     href: role === "PATIENT"
       ? publicStudent ? `/studenti/${encodeURIComponent(student.publicSlug!)}` : null
       : `/pacienti/${encodeURIComponent(patient.profileSlug)}`,

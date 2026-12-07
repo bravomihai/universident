@@ -1,5 +1,8 @@
 "use client";
 
+import { languageLocale } from "@/lib/language/language";
+import { treatmentSnapshotName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Send, LockKeyhole } from "lucide-react";
@@ -22,6 +25,9 @@ function mergeMessages(existing: ChatMessageDto[], incoming: ChatMessageDto[]) {
 }
 
 export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
+  const language = useLanguage();
   const [data, setData] = useState(initialData);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -137,26 +143,26 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
     finally { setSending(false); requestAnimationFrame(() => input.current?.focus()); }
   }
   const conversation = data.conversation;
-  return <section className="flex min-h-0 min-w-0 flex-col" aria-label={`Conversație cu ${conversation.counterpartName}`}>
+  return <section className="flex min-h-0 min-w-0 flex-col" aria-label={ui("Conversație cu {0}", conversation.counterpartName)}>
     <header className="chat-conversation-header shrink-0 border-b px-4 py-3 sm:px-5">
       <BackLink variant="text" className="chat-back mb-2 inline-block text-sm underline-offset-4 hover:underline" />
       <h2 className="truncate text-lg font-semibold" title={conversation.counterpartName}>{conversation.counterpartName}</h2>
-      <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} title={conversation.treatment} className="chat-appointment-link mt-1 block truncate text-sm text-muted-foreground underline-offset-4 hover:underline">{conversation.treatment} · {new Date(conversation.startsAt).toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })} &gt;</Link>
-      {conversation.past ? <p className="mt-2 text-xs text-muted-foreground">Conversație trecută{conversation.canSend && conversation.closesAt ? ` · Poți scrie până la ${new Date(conversation.closesAt).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short", hourCycle: "h23" })}` : " · Doar citire"}</p> : null}
+      <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} title={treatmentSnapshotName(conversation.treatment, language)} className="chat-appointment-link mt-1 block truncate text-sm text-muted-foreground underline-offset-4 hover:underline">{treatmentSnapshotName(conversation.treatment, language)} · {new Date(conversation.startsAt).toLocaleDateString(languageLocale[language], { timeZone: "Europe/Bucharest" })} &gt;</Link>
+      {conversation.past ? <p className="mt-2 text-xs text-muted-foreground">{ui("Conversație trecută")}{conversation.canSend && conversation.closesAt ? ` · ${ui("Poți scrie până la {0}", new Date(conversation.closesAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short", hourCycle: "h23" }))}` : ` · ${ui("Doar citire")}`}</p> : null}
     </header>
-    {connectionError ? <p className="shrink-0 border-b px-4 py-2 text-sm text-destructive" role="status">Actualizarea mesajelor este întreruptă. Verifică conexiunea.</p> : null}
+    {connectionError ? <p className="shrink-0 border-b px-4 py-2 text-sm text-destructive" role="status">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</p> : null}
     <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5" onScroll={() => {
       if (!scroll.current) return;
       keepBottom.current = scroll.current.scrollHeight - scroll.current.scrollTop - scroll.current.clientHeight < 80;
       if (keepBottom.current) setUnseenCount(0);
-    }} tabIndex={0} aria-label="Istoricul mesajelor">
-      {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? "Se încarcă…" : "Încarcă mesaje mai vechi"}</Button></div> : null}
-      {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">Aici puteți discuta detaliile programării. Trimite primul mesaj pentru a începe conversația.</p> : null}
+    }} tabIndex={0} aria-label={ui("Istoricul mesajelor")}>
+      {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? ui("Se încarcă…") : ui("Încarcă mesaje mai vechi")}</Button></div> : null}
+      {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Aici puteți discuta detaliile programării. Trimite primul mesaj pentru a începe conversația.")}</p> : null}
       <div className="space-y-3" role="log" aria-live="polite" aria-relevant="additions">
         {data.messages.map((message) => <div key={message.id} className={cn("flex", message.own ? "justify-end" : "justify-start")} data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
           <div className={cn("max-w-[90%] rounded-2xl border px-3 py-2 sm:max-w-[80%]", message.own ? "border-primary/20 bg-primary/10" : "bg-muted/40")}>
             <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{message.text}</p>
-            <p className="mt-1 text-right text-[11px] text-muted-foreground"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</time>{message.own ? ` · ${message.readAt ? "Citit" : "Trimis"}` : ""}</p>
+            <p className="mt-1 text-right text-[11px] text-muted-foreground"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</time>{message.own ? ` · ${message.readAt ? ui("Citit") : ui("Trimis")}` : ""}</p>
             <MedicalDataReportButton endpoint={endpoint} messageId={message.id} />
           </div>
         </div>)}
@@ -166,15 +172,15 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
       keepBottom.current = true;
       if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
       setUnseenCount(0);
-    }}>{unseenCount === 1 ? "Un mesaj nou" : `${unseenCount} mesaje noi`} · Vezi ultimele mesaje</Button></div> : null}
+    }}>{unseenCount === 1 ? ui("Un mesaj nou") : ui("{0} mesaje noi", unseenCount)}{" "}{ui("· Vezi ultimele mesaje")}</Button></div> : null}
     <div className="chat-composer shrink-0 border-t bg-card p-3 sm:p-4">
-      {error ? <p role="alert" className="mb-3 text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mb-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       {conversation.canSend ? <form onSubmit={send}>
-        <label htmlFor="chat-message" className="sr-only">Mesajul tău</label>
-        <textarea ref={input} id="chat-message" value={text} onChange={(e) => setText(e.target.value)} maxLength={CHAT_MAX_LENGTH} disabled={sending} rows={3} placeholder="Scrie un mesaj…" className="chat-input block w-full resize-none rounded-xl border bg-background p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm" />
-        <div className="chat-composer-actions mt-2 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{text.length} / 2.000</span><Button type="submit" disabled={sending || !text.trim()}><Send className="size-4" aria-hidden="true" />{sending ? "Se verifică mesajul…" : "Trimite"}</Button></div>
-      </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.</p>}
-      <p className="chat-disclosure mt-3 text-xs leading-relaxed text-muted-foreground">Doar detalii organizatorice. <Link href={chatRulesPath} className="underline underline-offset-2">Regulile chatului și verificarea mesajelor</Link></p>
+        <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
+        <textarea ref={input} id="chat-message" value={text} onChange={(e) => setText(e.target.value)} maxLength={CHAT_MAX_LENGTH} disabled={sending} rows={3} placeholder={ui("Scrie un mesaj…")} className="chat-input block w-full resize-none rounded-xl border bg-background p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm" />
+        <div className="chat-composer-actions mt-2 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{text.length} / {new Intl.NumberFormat(languageLocale[language]).format(CHAT_MAX_LENGTH)}</span><Button type="submit" disabled={sending || !text.trim()}><Send className="size-4" aria-hidden="true" />{sending ? ui("Se verifică mesajul…") : ui("Trimite")}</Button></div>
+      </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
+      <p className="chat-disclosure mt-3 text-xs leading-relaxed text-muted-foreground">{ui("Doar detalii organizatorice.")}{" "}<Link href={chatRulesPath} className="underline underline-offset-2">{ui("Regulile chatului și verificarea mesajelor")}</Link></p>
     </div>
   </section>;
 }

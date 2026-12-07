@@ -1,5 +1,8 @@
 "use client";
 
+import { languageLocale } from "@/lib/language/language";
+import { treatmentSnapshotName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle } from "lucide-react";
@@ -10,6 +13,9 @@ import { startChatPolling } from "@/lib/chat/polling";
 
 type InboxData = { conversations: ChatConversationDto[]; nextCursor: string | null };
 export function ChatInbox({ initialData, initialPast = false, selectedSlug }: { initialData: InboxData; initialPast?: boolean; selectedSlug?: string }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
+  const language = useLanguage();
   const [past, setPast] = useState(initialPast);
   const [data, setData] = useState(initialData);
   const [error, setError] = useState("");
@@ -59,21 +65,21 @@ export function ChatInbox({ initialData, initialPast = false, selectedSlug }: { 
     } catch { if (current === generation.current) setError("Lista nu se poate încărca. Încearcă din nou."); }
     finally { if (current === generation.current) fetching.current = false; setLoading(false); }
   }
-  return <section aria-label="Conversații" className="flex min-h-0 flex-col">
-    <div className="grid grid-cols-2 gap-1 border-b p-3" role="group" aria-label="Tipul conversațiilor">
-      {[false, true].map((value) => <Button key={String(value)} size="sm" variant={past === value ? "secondary" : "ghost"} aria-pressed={past === value} className="h-auto min-h-9 whitespace-normal px-2" onClick={() => { if (value !== past) { loadedPages.current = 1; setData({ conversations: [], nextCursor: null }); setPast(value); } }}>{value ? "Conversații trecute" : "Conversații active"}</Button>)}
+  return <section aria-label={ui("Conversații")} className="flex min-h-0 flex-col">
+    <div className="grid grid-cols-2 gap-1 border-b p-3" role="group" aria-label={ui("Tipul conversațiilor")}>
+      {[false, true].map((value) => <Button key={String(value)} size="sm" variant={past === value ? "secondary" : "ghost"} aria-pressed={past === value} className="h-auto min-h-9 whitespace-normal px-2" onClick={() => { if (value !== past) { loadedPages.current = 1; setData({ conversations: [], nextCursor: null }); setPast(value); } }}>{value ? ui("Conversații trecute") : ui("Conversații active")}</Button>)}
     </div>
-    {error ? <p role="status" className="p-3 text-sm text-destructive">{error}</p> : null}
+    {error ? <p role="status" className="p-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
     <div className="min-h-0 flex-1 overflow-y-auto p-2">
       {data.conversations.length ? <ul className="space-y-1">{data.conversations.map((c) => <li key={c.slug}>
         <Link href={`/cont/mesaje/${encodeURIComponent(c.slug)}`} navigation={selectedSlug ? "replace" : "forward"} prefetch={false} aria-current={selectedSlug === c.slug ? "page" : undefined} className={cn("block rounded-xl border border-transparent p-3 transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selectedSlug === c.slug && "border-border bg-muted/60")}>
-          <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words font-semibold">{c.counterpartName}</p>{c.unreadCount ? <span className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 text-primary-foreground" aria-label={c.unreadCount === 1 ? "Un mesaj necitit" : `${c.unreadCount} mesaje necitite`}>{c.unreadCount > 99 ? "99+" : c.unreadCount}</span> : null}</div>
-          <p className="mt-1 text-xs text-muted-foreground">{c.treatment} · {new Date(c.startsAt).toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "short" })}</p>
-          <p className={cn("mt-2 line-clamp-2 break-words text-sm", c.unreadCount ? "font-medium" : "text-muted-foreground")}>{c.lastMessage ?? "Conversația este disponibilă. Poți trimite primul mesaj."}</p>
-          {c.past ? <p className="mt-2 text-xs text-muted-foreground">{c.canSend ? "Mai poți trimite mesaje" : "Doar citire"}</p> : null}
+          <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words font-semibold">{c.counterpartName}</p>{c.unreadCount ? <span className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 text-primary-foreground" aria-label={c.unreadCount === 1 ? ui("Un mesaj necitit") : ui("{0} mesaje necitite", c.unreadCount)}>{c.unreadCount > 99 ? "99+" : c.unreadCount}</span> : null}</div>
+          <p className="mt-1 text-xs text-muted-foreground">{treatmentSnapshotName(c.treatment, language)} · {new Date(c.startsAt).toLocaleDateString(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short" })}</p>
+          <p className={cn("mt-2 line-clamp-2 break-words text-sm", c.unreadCount ? "font-medium" : "text-muted-foreground")}>{c.lastMessage ?? ui("Conversația este disponibilă. Poți trimite primul mesaj.")}</p>
+          {c.past ? <p className="mt-2 text-xs text-muted-foreground">{c.canSend ? ui("Mai poți trimite mesaje") : ui("Doar citire")}</p> : null}
         </Link>
-      </li>)}</ul> : <div className="px-4 py-10 text-center text-sm text-muted-foreground"><MessageCircle className="mx-auto mb-3 size-8" aria-hidden="true" /><p>{past ? "Nu ai conversații trecute." : "Conversațiile apar după acceptarea unei programări."}</p></div>}
-      {data.nextCursor ? <Button variant="outline" className="mt-3 w-full" disabled={loading} onClick={loadMore}>{loading ? "Se încarcă…" : "Mai multe conversații"}</Button> : null}
+      </li>)}</ul> : <div className="px-4 py-10 text-center text-sm text-muted-foreground"><MessageCircle className="mx-auto mb-3 size-8" aria-hidden="true" /><p>{past ? ui("Nu ai conversații trecute.") : ui("Conversațiile apar după acceptarea unei programări.")}</p></div>}
+      {data.nextCursor ? <Button variant="outline" className="mt-3 w-full" disabled={loading} onClick={loadMore}>{loading ? ui("Se încarcă…") : ui("Mai multe conversații")}</Button> : null}
     </div>
   </section>;
 }

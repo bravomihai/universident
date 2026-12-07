@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 
+import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingSummaryLink } from "@/components/reviews/rating-summary";
 import { SchedulingReputationCard } from "@/components/reviews/scheduling-reputation-card";
@@ -17,10 +18,15 @@ import { prisma } from "@/lib/prisma";
 import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 
-export const metadata: Metadata = { title: "Profil pacient" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { title: ui("Profil pacient") };
+}
 type Props = { params: Promise<{ patientSlug: string }> };
 
 export default async function PatientReviewsProfilePage({ params }: Props) {
+  const language = await getLanguage();
+  const ui = await getUiMessages();
   const session = await requireAccountPageSession();
   const { patientSlug } = await params;
   const patient = await prisma.patientProfile.findFirst({
@@ -69,27 +75,27 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
             />
             <div className="min-w-0">
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{patient.user.name}</h1>
-              {age !== null ? <p className="mt-1 text-muted-foreground">{age} ani</p> : null}
+              {age !== null ? <p className="mt-1 text-muted-foreground">{age}{" "}{ui("ani")}</p> : null}
             </div>
           </div>
           <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
-          {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">Editează profilul</Link></Button> : null}
+          {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>
 
         {patient.bio ? (
           <section aria-labelledby="patient-profile-bio" className="card-adjacent max-w-3xl">
-            <h2 id="patient-profile-bio" className="text-xl font-semibold">Despre pacient</h2>
+            <h2 id="patient-profile-bio" className="text-xl font-semibold">{ui("Despre pacient")}</h2>
             <p className="mt-3 whitespace-pre-line text-muted-foreground">{patient.bio}</p>
           </section>
         ) : null}
 
         <SchedulingReputationCard
           count={lateCancellationsLast10}
-          description="Sunt luate în calcul ultimele 10 programări confirmate."
-          value={formatLateCancellationReputation(lateCancellationsLast10)}
+          description={ui("Sunt luate în calcul ultimele 10 programări confirmate.")}
+          value={formatLateCancellationReputation(lateCancellationsLast10, language)}
         />
 
-        <ProfileReviewList data={reviewData} title="Recenziile pacientului" />
+        <ProfileReviewList data={reviewData} title={ui("Recenziile pacientului")} />
       </div>
     </main>
   );

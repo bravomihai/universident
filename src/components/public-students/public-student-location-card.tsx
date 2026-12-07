@@ -28,11 +28,7 @@ export function PublicStudentLocationCard({
   language?: Language;
 }) {
   const t = translator(language);
-  const supervision = t(
-    treatmentSupervisionLabel(university),
-    `Care supervised by a member of the teaching staff at ${university}`,
-    `Soins supervisés par un membre de l’équipe enseignante de ${university}`,
-  );
+  const supervision = treatmentSupervisionLabel(university, language);
   return (
     <Link
       href={publicStudentBookingHref(studentSlug, treatmentSlug, location.city.slug, location.routeKey)}

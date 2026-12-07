@@ -1,3 +1,4 @@
+import { getUiMessages } from "@/lib/language/server";
 import { getTranslations } from "@/lib/language/server";
 import { privateRobots } from "@/lib/seo/metadata";
 import type { Metadata } from "next";
@@ -9,10 +10,13 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { safeChatReturnTo } from "@/lib/chat/policy";
 import { auth } from "@/lib/auth";
 
-export const metadata: Metadata = { robots: privateRobots,
-  title: "Autentificare",
-  description: "Autentifică-te în contul tău Universident.",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { robots: privateRobots,
+  title: ui("Autentificare"),
+  description: ui("Autentifică-te în contul tău Universident."),
 };
+}
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const t = await getTranslations();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useState } from "react";
@@ -9,6 +10,8 @@ import { authClient } from "@/lib/auth-client";
 import { STUDENT_SIGN_UP_PATH } from "@/lib/auth/student-signup";
 
 export function StudentAccountSwitch() {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -33,18 +36,17 @@ export function StudentAccountSwitch() {
   }
 
   return (
-    <AuthFormCard title="Creează un cont de student" description="Ești deja autentificat într-un cont care nu este de student.">
+    <AuthFormCard title={ui("Creează un cont de student")} description={ui("Ești deja autentificat într-un cont care nu este de student.")}>
       <div className="space-y-5">
         <p className="text-base leading-relaxed text-muted-foreground">
-          Pentru a crea un cont de student, deconectează-te mai întâi.
-          Contul actual se păstrează, iar noul cont va avea nevoie de o altă adresă de email.
+          {ui("Pentru a crea un cont de student, deconectează-te mai întâi. Contul actual se păstrează, iar noul cont va avea nevoie de o altă adresă de email.")}
         </p>
-        {errorMessage ? <p role="alert" className="text-sm text-destructive">{errorMessage}</p> : null}
+        {errorMessage ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(errorMessage)}</p> : null}
         <div className="flex flex-col gap-3">
           <Button type="button" disabled={isPending} aria-busy={isPending} onClick={continueAsStudent}>
-            {isPending ? "Se deconectează..." : "Deconectează-mă și continuă >"}
+            {isPending ? ui("Se deconectează...") : ui("Deconectează-mă și continuă >")}
           </Button>
-          <Button asChild variant="outline"><Link href="/cont">&lt; Rămân în contul meu</Link></Button>
+          <Button asChild variant="outline"><Link href="/cont">{ui("< Rămân în contul meu")}</Link></Button>
         </div>
       </div>
     </AuthFormCard>

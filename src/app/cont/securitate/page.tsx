@@ -1,6 +1,7 @@
 import { KeyRound, Mail, Trash2 } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
+import { getUiMessages } from "@/lib/language/server";
 import { ChangeEmailForm } from "@/components/account/change-email-form";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
@@ -8,6 +9,11 @@ import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { UserRole } from "@/generated/prisma/enums";
+
+export async function generateMetadata() {
+  const ui = await getUiMessages();
+  return { title: ui("Securitatea contului") };
+}
 
 type AccountSecurityPageProps = {
   searchParams: Promise<{
@@ -23,6 +29,7 @@ function firstValue(value: string | string[] | undefined) {
 export default async function AccountSecurityPage({
   searchParams,
 }: AccountSecurityPageProps) {
+  const ui = await getUiMessages();
   const [session, params] = await Promise.all([
     requireAccountPageSession(),
     searchParams,
@@ -37,10 +44,10 @@ export default async function AccountSecurityPage({
 
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">
-            Securitatea contului
+            {ui("Securitatea contului")}
           </h1>
           <p className="text-muted-foreground">
-            Gestionează adresa de email și parola contului tău.
+            {ui("Gestionează adresa de email și parola contului tău.")}
           </p>
         </header>
 
@@ -54,17 +61,17 @@ export default async function AccountSecurityPage({
 
                 <div className="space-y-1">
                   <h2 className="font-semibold">
-                    Schimbă adresa de email
+                    {ui("Schimbă adresa de email")}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Noua adresă va deveni activă după ce o confirmi.
+                    {ui("Noua adresă va deveni activă după ce o confirmi.")}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">
-                  Adresa actuală
+                  {ui("Adresa actuală")}
                 </p>
                 <p className="break-all text-sm font-medium">
                   {session.user.email}
@@ -76,13 +83,13 @@ export default async function AccountSecurityPage({
                   role="status"
                   className="text-sm text-muted-foreground"
                 >
-                  Adresa de email a fost schimbată.
+                  {ui("Adresa de email a fost schimbată.")}
                 </p>
               ) : null}
 
               {emailChangeError ? (
                 <p role="alert" className="text-sm text-destructive">
-                  Linkul de verificare nu este valid sau a expirat.
+                  {ui("Linkul de verificare nu este valid sau a expirat.")}
                 </p>
               ) : null}
 
@@ -98,26 +105,25 @@ export default async function AccountSecurityPage({
                 </span>
 
                 <div className="space-y-1">
-                  <h2 className="font-semibold">Schimbă parola</h2>
+                  <h2 className="font-semibold">{ui("Schimbă parola")}</h2>
                   <p className="text-sm text-muted-foreground">
-                    Vei avea nevoie de parola actuală pentru a seta una nouă.
+                    {ui("Vei avea nevoie de parola actuală pentru a seta una nouă.")}
                   </p>
                 </div>
               </div>
 
               <p className="text-sm text-muted-foreground">
-                După schimbare, celelalte sesiuni vor fi deconectate pentru
-                protejarea contului.
+                {ui("După schimbare, celelalte sesiuni vor fi deconectate pentru protejarea contului.")}
               </p>
 
               <ChangePasswordForm />
               <p className="text-center text-sm text-muted-foreground">
-                Ai uitat parola?{" "}
+                {ui("Ai uitat parola?")}{" "}
                 <Link
                   href="/parola-uitata"
                   className="font-medium text-foreground underline-offset-4 hover:underline"
                 >
-                  Resetează parola
+                  {ui("Resetează parola")}
                 </Link>
               </p>
             </CardContent>
@@ -131,8 +137,8 @@ export default async function AccountSecurityPage({
                   <Trash2 className="size-4" aria-hidden="true" />
                 </span>
                 <div className="space-y-1">
-                  <h2 className="font-semibold">Șterge contul</h2>
-                  <p className="text-sm text-muted-foreground">Introdu parola actuală. Îți vom trimite pe email un link pentru a confirma ștergerea definitivă.</p>
+                  <h2 className="font-semibold">{ui("Șterge contul")}</h2>
+                  <p className="text-sm text-muted-foreground">{ui("Introdu parola actuală. Îți vom trimite pe email un link pentru a confirma ștergerea definitivă.")}</p>
                 </div>
               </div>
             </CardContent>

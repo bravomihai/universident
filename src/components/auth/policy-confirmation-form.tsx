@@ -1,10 +1,12 @@
+import { getUiMessages } from "@/lib/language/server";
 import { Button } from "@/components/ui/button";
 
-export function PolicyConfirmationForm({ text, version, next }: {
+export async function PolicyConfirmationForm({ text, version, next }: {
   text: string;
   version: string;
   next: string | null;
 }) {
+  const ui = await getUiMessages();
   return (
     <form action="/api/confirmari-cont" method="post" className="space-y-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
@@ -12,7 +14,7 @@ export function PolicyConfirmationForm({ text, version, next }: {
         <input type="checkbox" name="confirmedPolicy" value={version} required className="mt-1" />
         <span>{text}</span>
       </label>
-      <Button type="submit" className="w-full">Confirmă și continuă</Button>
+      <Button type="submit" className="w-full">{ui("Confirmă și continuă")}</Button>
     </form>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { languageLocale, type Language } from "@/lib/language/language";
+import { treatmentName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage } from "@/components/layout/language-provider";
 import {
   Archive,
   CalendarDays,
@@ -48,13 +51,11 @@ export type ArchivedStudentTreatmentCardData = {
   };
 };
 
-const archivedDateFormatter = new Intl.DateTimeFormat("ro-RO", {
-  dateStyle: "medium",
-  timeZone: "Europe/Bucharest",
-});
-
-function formatArchivedDate(value: string) {
-  return archivedDateFormatter.format(new Date(value));
+function formatArchivedDate(value: string, language: Language) {
+  return new Intl.DateTimeFormat(languageLocale[language], {
+    dateStyle: "medium",
+    timeZone: "Europe/Bucharest",
+  }).format(new Date(value));
 }
 
 type ArchivedStudentLocationCardProps = {
@@ -72,6 +73,8 @@ export function ArchivedStudentLocationCard({
   feedback,
   onRestore,
 }: ArchivedStudentLocationCardProps) {
+  const ui = useUiMessages();
+  const language = useLanguage();
   return (
     <Card aria-busy={isPending}>
       <CardHeader>
@@ -86,7 +89,7 @@ export function ArchivedStudentLocationCard({
 
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-1 text-xs font-medium">
             <Archive className="size-3.5" aria-hidden="true" />
-            Arhivată
+            {ui("Arhivată")}
           </span>
         </div>
       </CardHeader>
@@ -95,7 +98,7 @@ export function ArchivedStudentLocationCard({
         <dl className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Adresă
+              {ui("Adresă")}
             </dt>
             <dd>{location.address}</dd>
           </div>
@@ -106,9 +109,9 @@ export function ArchivedStudentLocationCard({
                 className="size-3.5"
                 aria-hidden="true"
               />
-              Arhivată la
+              {ui("Arhivată la")}
             </dt>
-            <dd>{formatArchivedDate(location.deletedAt)}</dd>
+            <dd>{formatArchivedDate(location.deletedAt, language)}</dd>
           </div>
         </dl>
 
@@ -129,7 +132,7 @@ export function ArchivedStudentLocationCard({
             onClick={() => onRestore(location)}
           >
             <RotateCcw aria-hidden="true" />
-            Restaurează locația
+            {ui("Restaurează locația")}
           </Button>
         </div>
       </CardContent>
@@ -154,21 +157,23 @@ export function ArchivedStudentTreatmentCard({
   feedback,
   onRestore,
 }: ArchivedStudentTreatmentCardProps) {
+  const ui = useUiMessages();
+  const language = useLanguage();
   return (
     <Card aria-busy={isPending}>
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <CardTitle>{treatment.treatment.name}</CardTitle>
+            <CardTitle>{treatmentName(treatment.treatment, language)}</CardTitle>
             <CardDescription>
               {treatment.description ||
-                "Fără descriere suplimentară"}
+                ui("Fără descriere suplimentară")}
             </CardDescription>
           </div>
 
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-1 text-xs font-medium">
             <Archive className="size-3.5" aria-hidden="true" />
-            Arhivat
+            {ui("Arhivat")}
           </span>
         </div>
       </CardHeader>
@@ -178,9 +183,9 @@ export function ArchivedStudentTreatmentCard({
           <div className="space-y-1">
             <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               <Clock3 className="size-3.5" aria-hidden="true" />
-              Durată
+              {ui("Durată")}
             </dt>
-            <dd>{treatment.durationMinutes} minute</dd>
+            <dd>{treatment.durationMinutes}{" "}{ui("minute")}</dd>
           </div>
 
           <div className="space-y-1">
@@ -189,9 +194,9 @@ export function ArchivedStudentTreatmentCard({
                 className="size-3.5"
                 aria-hidden="true"
               />
-              Arhivat la
+              {ui("Arhivat la")}
             </dt>
-            <dd>{formatArchivedDate(treatment.deletedAt)}</dd>
+            <dd>{formatArchivedDate(treatment.deletedAt, language)}</dd>
           </div>
         </dl>
 
@@ -206,7 +211,7 @@ export function ArchivedStudentTreatmentCard({
             onClick={() => onRestore(treatment)}
           >
             <RotateCcw aria-hidden="true" />
-            Restaurează tratamentul
+            {ui("Restaurează tratamentul")}
           </Button>
         </div>
       </CardContent>

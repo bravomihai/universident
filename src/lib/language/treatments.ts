@@ -41,6 +41,32 @@ const treatments: Record<string, Record<Exclude<Language, "ro">, Translation>> =
   },
 };
 
+// Older appointments and reviews retain the catalog name as a snapshot.
+const treatmentSlugsByName = new Map([
+  ["Consultație", "consultatie"],
+  ["Igienizare", "igienizare"],
+  ["Igienizare dentară", "igienizare"],
+  ["Carii și obturații", "carii-si-obturatii"],
+  ["Tratament de canal", "tratament-de-canal"],
+  ["Afecțiuni gingivale", "afectiuni-gingivale"],
+  ["Protetică dentară", "protetica-dentara"],
+  ["Stomatologie pediatrică", "stomatologie-pediatrica"],
+  ["Chirurgie dento-alveolară", "chirurgie-dento-alveolara"],
+  ["Ortodonție", "ortodontie"],
+]);
+
+export function treatmentSnapshotName(name: string, language: Language) {
+  const slug = treatmentSlugsByName.get(name);
+  return slug ? treatmentName({ name, slug }, language) : name;
+}
+
+export function treatmentSnapshotDescription(name: string, description: string, language: Language) {
+  const slug = treatmentSlugsByName.get(name);
+  return slug
+    ? treatmentDescription({ name, slug, catalogDescription: description, studentDescription: null }, language)
+    : description;
+}
+
 type TreatmentName = { slug: string; name: string };
 type TreatmentDetails = TreatmentName & { studentDescription: string | null; catalogDescription: string };
 

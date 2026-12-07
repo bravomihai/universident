@@ -2,18 +2,23 @@ import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/navigation/app-link";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentLocationFormController } from "@/components/student/student-location-form-controller";
 import { BackLink } from "@/components/ui/back-link";
 import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
-export const metadata: Metadata = {
-  title: "Adaugă locație",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Adaugă locație"),
   description:
-    "Adaugă o locație în profilul profesional de student.",
+    ui("Adaugă o locație în profilul profesional de student."),
 };
+}
 
 export default async function NewStudentLocationPage() {
+  const ui = await getUiMessages();
   const session = await requireStudentPageSession();
   const [studentProfile, cities] = await Promise.all([
     prisma.studentProfile.findUnique({
@@ -51,33 +56,30 @@ export default async function NewStudentLocationPage() {
               <MapPin className="size-5" aria-hidden="true" />
             </span>
             <h1 className="text-3xl font-semibold tracking-tight">
-              Locație nouă
+              {ui("Locație nouă")}
             </h1>
           </div>
           <p className="text-muted-foreground">
-            Adaugă locul concret în care primești pacienți și alege
-            orașul din catalogul platformei.
+            {ui("Adaugă locul concret în care primești pacienți și alege orașul din catalogul platformei.")}
           </p>
         </div>
 
         {!studentProfile ? (
           <p className="rounded-2xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-            Completează mai întâi{" "}
+            {ui("Completează mai întâi")}{" "}
             <Link
               href="/cont/profil-student"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              profilul profesional
+              {ui("profilul profesional")}
             </Link>{" "}
-            înainte de a adăuga o locație.
+            {ui("înainte de a adăuga o locație.")}
           </p>
         ) : null}
 
         {cities.length === 0 ? (
           <p className="rounded-2xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-            Catalogul platformei nu conține momentan niciun oraș
-            activ. Locația nu poate fi salvată și nu vor fi create
-            automat orașe.
+            {ui("Catalogul platformei nu conține momentan niciun oraș activ. Locația nu poate fi salvată și nu vor fi create automat orașe.")}
           </p>
         ) : null}
 

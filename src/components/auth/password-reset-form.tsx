@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
@@ -41,6 +42,8 @@ function getResponseCode(payload: unknown) {
 }
 
 export function PasswordResetForm({ token }: PasswordResetFormProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const submissionInProgress = useRef(false);
   const [isPending, setIsPending] = useState(false);
   const [formState, setFormState] =
@@ -135,12 +138,12 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
           aria-live="polite"
           className="text-center text-sm text-muted-foreground"
         >
-          Parola a fost resetată. Autentifică-te folosind noua parolă.
+          {ui("Parola a fost resetată. Autentifică-te folosind noua parolă.")}
         </p>
 
         <Button asChild className="w-full">
           <Link href="/autentificare">
-            Continuă către autentificare
+            {ui("Continuă către autentificare")}
           </Link>
         </Button>
       </div>
@@ -155,7 +158,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
         </p>
 
         <Button asChild className="w-full">
-          <Link href="/parola-uitata">Solicită un link nou</Link>
+          <Link href="/parola-uitata">{ui("Solicită un link nou")}</Link>
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">
@@ -163,7 +166,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
             href="/autentificare"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Continuă către autentificare
+            {ui("Continuă către autentificare")}
           </Link>
         </p>
       </div>
@@ -175,7 +178,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
       <form className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="new-password"
-          label="Parolă nouă"
+          label={ui("Parolă nouă")}
         >
           <PasswordInput
             id="new-password"
@@ -189,7 +192,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
 
         <AuthFormField
           htmlFor="confirm-new-password"
-          label="Confirmă parola"
+          label={ui("Confirmă parola")}
         >
           <PasswordInput
             id="confirm-new-password"
@@ -203,9 +206,9 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
 
         <PendingSubmitButton
           isPending={isPending}
-          pendingText="Se resetează..."
+          pendingText={ui("Se resetează...")}
         >
-          Resetează parola
+          {ui("Resetează parola")}
         </PendingSubmitButton>
       </form>
 
@@ -214,7 +217,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
           role="alert"
           className="text-center text-sm text-destructive"
         >
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
     </div>

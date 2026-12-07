@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { Archive, MapPin, Pencil } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { StudentCardFeedbackMessage, type StudentCardFeedback } from "@/components/student/student-card-feedback";
@@ -8,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export type StudentLocationCardData = { id: string; cityId: string; routeKey: string; name: string; cityName: string; address: string; details: string | null; createdAt: string; updatedAt: string };
 export function StudentLocationCard({ location, isPending, isDisabled, feedback, onArchive }: { location: StudentLocationCardData; isPending: boolean; isDisabled: boolean; feedback: StudentCardFeedback | null; onArchive: (location: StudentLocationCardData) => void }) {
+  const ui = useUiMessages();
   return (
     <Card size="sm" className="h-fit self-start" aria-busy={isPending}>
       <CardHeader className="gap-1.5">
@@ -31,9 +33,9 @@ export function StudentLocationCard({ location, isPending, isDisabled, feedback,
         <StudentCardFeedbackMessage feedback={feedback} />
         <div className="card-actions grid grid-cols-2 gap-2 border-t pt-3">
           <Button asChild variant="outline" className="w-full">
-            <Link href={`/cont/locatii/${location.routeKey}/editare`}><Pencil />Editare</Link>
+            <Link href={`/cont/locatii/${location.routeKey}/editare`}><Pencil />{ui("Editare")}</Link>
           </Button>
-          <Button type="button" variant="destructive" className="w-full" disabled={isDisabled} onClick={() => onArchive(location)}><Archive />Arhivare</Button>
+          <Button type="button" variant="destructive" className="w-full" disabled={isDisabled} onClick={() => onArchive(location)}><Archive />{ui("Arhivare")}</Button>
         </div>
       </CardContent>
     </Card>

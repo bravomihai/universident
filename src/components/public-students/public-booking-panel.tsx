@@ -1,8 +1,10 @@
 "use client";
 
-import { useTranslations } from "@/components/layout/language-provider";
+import type { Language } from "@/lib/language/language";
+import { calendarLocale, calendarNavigationLabel, type VisibleCalendarRange } from "@/components/student-calendar/calendar-locale";
+import { treatmentName } from "@/lib/language/treatments";
+import { useTranslations, useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import type { DatesSetInfo, EventClickInfo, EventDisplayInfo, EventInput } from "@fullcalendar/react";
-import roLocale from "@fullcalendar/react/locales/ro";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import FullCalendar, { type CalendarRef } from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
@@ -36,7 +38,6 @@ type CalendarView = "timeGridDay" | "timeGridWeek";
 type PatientState = "loading" | "anonymous" | "student" | "missing-birth-date" | "ready" | "error";
 
 const datePartsFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" });
-const dayLabelFormatter = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", weekday: "short", day: "numeric", month: "short" });
 const timePartsFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 function localKey(date: Date) {
@@ -57,30 +58,24 @@ function scrollTimeForInstant(value: string) {
   return `${get("hour")}:${get("minute")}:00`;
 }
 
-function navigationLabel(arg: DatesSetInfo) {
-  if (arg.view.type === "timeGridDay") {
-    const distance = dayDistance(arg.view.currentStart);
-    if (distance === 0) return "Azi";
-    if (distance === 1) return "Mâine";
-    if (distance === 2) return "Poimâine";
-    return dayLabelFormatter.format(arg.view.currentStart);
-  }
-  const end = new Date(arg.view.currentEnd.getTime() - 86_400_000);
-  return `${dayLabelFormatter.format(arg.view.currentStart)} – ${dayLabelFormatter.format(end)}`;
-}
 
-function bookingEvent(slot: PublicSlot, selected: boolean): EventInput {
-  return { id: slot.id, title: slot.treatment.name, start: slot.startsAt, end: slot.endsAt, className: selected ? "calendar-event-available calendar-event-selected" : "calendar-event-available", extendedProps: { slot, selected } };
+function bookingEvent(slot: PublicSlot, selected: boolean, language: Language): EventInput {
+  return { id: slot.id, title: treatmentName(slot.treatment, language), start: slot.startsAt, end: slot.endsAt, className: selected ? "calendar-event-available calendar-event-selected" : "calendar-event-available", extendedProps: { slot, selected } };
 }
 
 function BookingEventContent({ event, timeText }: EventDisplayInfo) {
+  const ui = useUiMessages();
+  const language = useLanguage();
   const slot = event.extendedProps.slot as PublicSlot;
   const selected = event.extendedProps.selected === true;
-  return <div className="min-w-0 p-1 leading-tight" data-booking-slot-id={slot.id}><p className="truncate text-[11px] font-semibold sm:text-xs">{slot.treatment.name}</p><p className="truncate text-[10px] opacity-85">{slot.location.name}</p><p className="truncate text-[10px] opacity-75">{timeText}</p>{selected ? <p className="mt-0.5 text-[10px] font-bold uppercase">Selectat</p> : null}</div>;
+  return <div className="min-w-0 p-1 leading-tight" data-booking-slot-id={slot.id}><p className="truncate text-[11px] font-semibold sm:text-xs">{treatmentName(slot.treatment, language)}</p><p className="truncate text-[10px] opacity-85">{slot.location.name}</p><p className="truncate text-[10px] opacity-75">{timeText}</p>{selected ? <p className="mt-0.5 text-[10px] font-bold uppercase">{ui("Selectat")}</p> : null}</div>;
 }
 
 export function PublicBookingPanel({ studentSlug, university, treatmentSlug, citySlug, locationRouteKey }: { studentSlug: string; university: string; treatmentSlug: string; citySlug: string; locationRouteKey?: string }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const t = useTranslations();
+  const language = useLanguage();
   const calendarRef = useRef<CalendarRef>(null);
   const idempotencyKeyRef = useRef("");
   const [slots, setSlots] = useState<PublicSlot[]>([]);
@@ -96,7 +91,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
   const [error, setError] = useState<string | null>(null);
   const [createdSlug, setCreatedSlug] = useState<string | null>(null);
   const [view, setView] = useState<CalendarView>("timeGridWeek");
-  const [navLabel, setNavLabel] = useState("Azi");
+  const [visibleRange, setVisibleRange] = useState<VisibleCalendarRange | null>(null);
   const [canGoBack, setCanGoBack] = useState(false);
 
   const loadAvailability = useCallback(async (signal?: AbortSignal) => {
@@ -139,7 +134,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
     return () => window.clearTimeout(timer);
   }, [firstAvailableStart, patientState]);
 
-  const events = useMemo(() => slots.map((slot) => bookingEvent(slot, slot.id === selectedId)), [slots, selectedId]);
+  const events = useMemo(() => slots.map((slot) => bookingEvent(slot, slot.id === selectedId, language)), [slots, selectedId, language]);
   const selected = slots.find((slot) => slot.id === selectedId) ?? null;
 
   function changeBookingDialog(open: boolean) {
@@ -163,18 +158,18 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
       setCreatedSlug(payload.appointment.routeSlug); changeBookingDialog(false); await loadAvailability();
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Cererea nu a putut fi trimisă."); } finally { setSubmitting(false); }
   }
-  function datesChanged(arg: DatesSetInfo) { setNavLabel(navigationLabel(arg)); setCanGoBack(dayDistance(arg.view.currentStart) > 0); if (arg.view.type === "timeGridDay" || arg.view.type === "timeGridWeek") setView(arg.view.type); }
+  function datesChanged(arg: DatesSetInfo) { setVisibleRange({ start: arg.view.currentStart, end: arg.view.currentEnd, type: arg.view.type }); setCanGoBack(dayDistance(arg.view.currentStart) > 0); if (arg.view.type === "timeGridDay" || arg.view.type === "timeGridWeek") setView(arg.view.type); }
 
   return <section aria-labelledby="booking-title" className="space-y-4">
     <h2 id="booking-title" className="card-adjacent text-2xl font-semibold">{t("Alege o programare", "Book an appointment", "Prendre rendez-vous")}</h2>
-    {patientState === "missing-birth-date" ? <Card className="border-primary/40"><CardContent className="space-y-4"><div className="flex gap-3"><ShieldCheck className="size-5" /><div><p className="font-medium">{t("Completează data nașterii", "Enter your date of birth", "Saisissez votre date de naissance")}</p><p className="text-sm text-muted-foreground">{t("O păstrăm în profilul privat; studentul vede numai vârsta calculată.", "It stays in your private profile. The student only sees your calculated age.", "Elle reste dans votre profil privé. L’étudiant voit uniquement votre âge calculé.")}</p></div></div><div className="max-w-sm space-y-2"><Label htmlFor="booking-birth-date">{t("Data nașterii", "Date of birth", "Date de naissance")}</Label><Input id="booking-birth-date" type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></div>{error ? <p className="text-sm text-destructive">{error}</p> : null}<Button disabled={savingProfile || !dateOfBirth} onClick={() => void saveBirthDate()}>{t("Salvează și continuă", "Save and continue", "Enregistrer et continuer")}</Button></CardContent></Card> : null}
+    {patientState === "missing-birth-date" ? <Card className="border-primary/40"><CardContent className="space-y-4"><div className="flex gap-3"><ShieldCheck className="size-5" /><div><p className="font-medium">{t("Completează data nașterii", "Enter your date of birth", "Saisissez votre date de naissance")}</p><p className="text-sm text-muted-foreground">{t("O păstrăm în profilul privat; studentul vede numai vârsta calculată.", "It stays in your private profile. The student only sees your calculated age.", "Elle reste dans votre profil privé. L’étudiant voit uniquement votre âge calculé.")}</p></div></div><div className="max-w-sm space-y-2"><Label htmlFor="booking-birth-date">{t("Data nașterii", "Date of birth", "Date de naissance")}</Label><Input id="booking-birth-date" type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></div>{error ? <p className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}<Button disabled={savingProfile || !dateOfBirth} onClick={() => void saveBirthDate()}>{t("Salvează și continuă", "Save and continue", "Enregistrer et continuer")}</Button></CardContent></Card> : null}
     {createdSlug ? <Card><CardContent className="space-y-3"><p className="flex items-center gap-2 font-medium"><CalendarCheck2 className="size-5" />{t("Cererea a fost trimisă.", "Your request was sent.", "Votre demande a été envoyée.")}</p><Button asChild><Link href={`/cont/programari/${createdSlug}`}>{t("Vezi cererea", "View request", "Voir la demande")}</Link></Button></CardContent></Card> : null}
     {patientState !== "missing-birth-date" ? <Card className="overflow-hidden"><CardContent className="space-y-4">
       {patientState === "anonymous" ? <div className="heading-actions flex items-center justify-between gap-3 rounded-xl border p-4"><p className="text-sm">{t("Ai nevoie de un cont de pacient pentru rezervare.", "You need a patient account to book.", "Vous devez disposer d’un compte patient pour prendre rendez-vous.")}</p><Button asChild variant="outline" size="sm"><Link href="/autentificare">{t("Autentifică-te", "Sign in", "Se connecter")}</Link></Button></div> : null}
       {patientState === "student" ? <p className="rounded-xl border p-4 text-sm">{t("Programările pot fi solicitate numai dintr-un cont de pacient.", "Only patients can request appointments.", "Seuls les patients peuvent demander un rendez-vous.")}</p> : null}
-      <div lang="ro" className="calendar-toolbar flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Perioada anterioară" disabled={!canGoBack} onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft /></Button><Button variant="outline" className="min-w-32" onClick={() => calendarRef.current?.getApi().today()}>{navLabel}</Button><Button variant="outline" size="icon" aria-label="Perioada următoare" onClick={() => calendarRef.current?.getApi().next()}><ChevronRight /></Button><Select value={view} onValueChange={(next) => { if (next === "timeGridDay" || next === "timeGridWeek") calendarRef.current?.getApi().changeView(next); }}><SelectTrigger className="ml-auto w-32" aria-label="Vedere calendar"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="timeGridDay">Zi</SelectItem><SelectItem value="timeGridWeek">Săptămână</SelectItem></SelectContent></Select></div>
+      <div lang="ro" className="calendar-toolbar flex items-center gap-2"><Button variant="outline" size="icon" aria-label={ui("Perioada anterioară")} disabled={!canGoBack} onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft /></Button><Button variant="outline" className="min-w-32" onClick={() => calendarRef.current?.getApi().today()}>{visibleRange ? calendarNavigationLabel(visibleRange, dayDistance(visibleRange.start), language) : ui("Azi")}</Button><Button variant="outline" size="icon" aria-label={ui("Perioada următoare")} onClick={() => calendarRef.current?.getApi().next()}><ChevronRight /></Button><Select value={view} onValueChange={(next) => { if (next === "timeGridDay" || next === "timeGridWeek") calendarRef.current?.getApi().changeView(next); }}><SelectTrigger className="ml-auto w-32" aria-label={ui("Vedere calendar")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="timeGridDay">{ui("Zi")}</SelectItem><SelectItem value="timeGridWeek">{ui("Săptămână")}</SelectItem></SelectContent></Select></div>
       {loading ? <p className="text-sm text-muted-foreground">{t("Se încarcă orele…", "Loading available times…", "Chargement des créneaux…")}</p> : null}{!loading && !slots.length ? <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t("Nu există ore libere în următoarele 60 de zile.", "No times are available in the next 60 days.", "Aucun créneau n’est disponible dans les 60 prochains jours.")}</p> : null}
-      <div lang="ro" className="student-calendar booking-calendar min-w-0"><FullCalendar ref={calendarRef} plugins={[marketplaceCalendarTheme, timeGridPlugin, interactionPlugin]} initialView={view} locale={roLocale} firstDay={1} headerToolbar={false} allDaySlot={false} slotMinTime="07:00:00" slotMaxTime="21:00:00" slotDuration="00:15:00" slotHeaderInterval="01:00:00" slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} nowIndicator validRange={{ start: localKey(new Date()) }} editable={false} selectable={false} eventClick={(click: EventClickInfo) => { const slot = click.event.extendedProps.slot as PublicSlot; if (patientState === "ready" || patientState === "anonymous") { setSelectedId(slot.id); setSelectedStart(slot.startOptions[0] ?? ""); idempotencyKeyRef.current = crypto.randomUUID(); setBookingDialogOpen(true); setError(null); } }} eventContent={(content) => <BookingEventContent {...content} />} events={events} datesSet={datesChanged} dayHeaderFormat={{ weekday: "short", day: "numeric", month: "short" }} height="auto" expandRows scrollTime="07:00:00" scrollTimeReset={false} /></div>
+      <div className="student-calendar booking-calendar min-w-0"><FullCalendar ref={calendarRef} plugins={[marketplaceCalendarTheme, timeGridPlugin, interactionPlugin]} initialView={view} locale={calendarLocale[language]} firstDay={1} headerToolbar={false} allDaySlot={false} slotMinTime="07:00:00" slotMaxTime="21:00:00" slotDuration="00:15:00" slotHeaderInterval="01:00:00" slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} nowIndicator validRange={{ start: localKey(new Date()) }} editable={false} selectable={false} eventClick={(click: EventClickInfo) => { const slot = click.event.extendedProps.slot as PublicSlot; if (patientState === "ready" || patientState === "anonymous") { setSelectedId(slot.id); setSelectedStart(slot.startOptions[0] ?? ""); idempotencyKeyRef.current = crypto.randomUUID(); setBookingDialogOpen(true); setError(null); } }} eventContent={(content) => <BookingEventContent {...content} />} events={events} datesSet={datesChanged} dayHeaderFormat={{ weekday: "short", day: "numeric", month: "short" }} height="auto" expandRows scrollTime="07:00:00" scrollTimeReset={false} /></div>
     </CardContent></Card> : null}
     <Dialog open={bookingDialogOpen && Boolean(selected) && !createdSlug} onOpenChange={changeBookingDialog}>
       <DialogContent>
@@ -192,6 +187,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
                   {formatAppointmentInterval(
                     selected.startOptions[0],
                     new Date(new Date(selected.startOptions[0]).getTime() + selected.treatment.durationMinutes * 60_000).toISOString(),
+                    language,
                   )}
                 </p>
               ) : (
@@ -203,6 +199,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
                         {formatAppointmentInterval(
                           start,
                           new Date(new Date(start).getTime() + selected.treatment.durationMinutes * 60_000).toISOString(),
+                          language,
                         )}
                       </SelectItem>
                     ))}
@@ -222,7 +219,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
                     className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                   />
                 </div>
-                {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => changeBookingDialog(false)}>{t("Anulează", "Cancel", "Annuler")}</Button>
                   <Button disabled={submitting || !selectedStart} onClick={() => void book()}>

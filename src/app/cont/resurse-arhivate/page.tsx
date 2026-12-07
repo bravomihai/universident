@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentArchivedResourcesManager } from "@/components/student/student-archived-resources-manager";
 import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
-export const metadata: Metadata = {
-  title: "Resurse arhivate",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Resurse arhivate"),
   description:
-    "Consultă și restaurează tratamentele și locațiile arhivate.",
+    ui("Consultă și restaurează tratamentele și locațiile arhivate."),
 };
+}
 
 function serializeArchivedAt(value: Date | null) {
   if (!value) throw new Error("O resursă arhivată trebuie să aibă deletedAt.");

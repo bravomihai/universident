@@ -1,10 +1,12 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { useTheme } from "next-themes";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ToothScene } from "./tooth-scene";
 
 export function ToothHero() {
+  const ui = useUiMessages();
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<ToothScene | null>(null);
   const { resolvedTheme } = useTheme();
@@ -122,14 +124,14 @@ export function ToothHero() {
         className="tooth-viewport"
         role="group"
         tabIndex={status === "ready" ? 0 : -1}
-        aria-label="Dinte 3D interactiv"
+        aria-label={ui("Dinte 3D interactiv")}
         aria-describedby={instructionsId}
       />
       <span id={instructionsId} className="sr-only">
-        Folosește săgețile pentru rotire. Animația se oprește cât timp modelul are focus sau cursorul este deasupra lui.
+        {ui("Folosește săgețile pentru rotire. Animația se oprește cât timp modelul are focus sau cursorul este deasupra lui.")}
       </span>
-      {status === "loading" ? <span className="sr-only" role="status">Se încarcă modelul decorativ.</span> : null}
-      {status === "unavailable" ? <span className="sr-only">Modelul decorativ nu este disponibil în acest browser.</span> : null}
+      {status === "loading" ? <span className="sr-only" role="status">{ui("Se încarcă modelul decorativ.")}</span> : null}
+      {status === "unavailable" ? <span className="sr-only">{ui("Modelul decorativ nu este disponibil în acest browser.")}</span> : null}
     </div>
   );
 }

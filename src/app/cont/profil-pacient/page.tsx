@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
 import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
@@ -17,9 +18,14 @@ import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { prisma } from "@/lib/prisma";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 
-export const metadata: Metadata = { title: "Profil pacient" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { title: ui("Profil pacient") };
+}
 
 export default async function PatientProfilePage() {
+  const language = await getLanguage();
+  const ui = await getUiMessages();
   const session = await requireAccountPageSession();
   if (session.user.role !== UserRole.PATIENT) redirect("/cont");
   const result = await listAppointmentsForUser(session.user.id, UserRole.PATIENT);
@@ -44,11 +50,11 @@ export default async function PatientProfilePage() {
                 className="size-10 text-sm"
               />
               <h1 className="text-3xl font-semibold tracking-tight">
-                Profilul pacientului
+                {ui("Profilul pacientului")}
               </h1>
             </div>
             <p className="mt-2 text-muted-foreground">
-              Datele profilului și recenziile tale.
+              {ui("Datele profilului și recenziile tale.")}
             </p>
           </div>
           <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
@@ -56,13 +62,9 @@ export default async function PatientProfilePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Fotografie de profil (opțional)</CardTitle>
+            <CardTitle>{ui("Fotografie de profil (opțional)")}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              O poți adăuga sau șterge oricând. Numele și fotografia ta apar și
-              lângă recenziile publicate pe profilurile studenților.
-              Restul profilului rămâne vizibil doar pentru tine și studenții cu
-              care ai avut o cerere de programare sau o programare.
-              Fără fotografie, afișăm inițialele tale.
+              {ui("O poți adăuga sau șterge oricând. Numele și fotografia ta apar și lângă recenziile publicate pe profilurile studenților. Restul profilului rămâne vizibil doar pentru tine și studenții cu care ai avut o cerere de programare sau o programare. Fără fotografie, afișăm inițialele tale.")}
             </p>
           </CardHeader>
           <CardContent>
@@ -76,7 +78,7 @@ export default async function PatientProfilePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Date pentru profil</CardTitle>
+            <CardTitle>{ui("Date pentru profil")}</CardTitle>
           </CardHeader>
           <CardContent>
             <PatientProfileForm
@@ -89,13 +91,14 @@ export default async function PatientProfilePage() {
 
         <SchedulingReputationCard
           count={result.reputation?.lateCancellationsLast10 ?? 0}
-          description="Reper calculat din ultimele 10 programări confirmate."
+          description={ui("Reper calculat din ultimele 10 programări confirmate.")}
           value={formatLateCancellationReputation(
             result.reputation?.lateCancellationsLast10 ?? 0,
+            language,
           )}
         />
 
-        <ProfileReviewList data={reviewData} title="Recenziile tale" />
+        <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
       </div>
     </main>
   );

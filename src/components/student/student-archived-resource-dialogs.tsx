@@ -1,5 +1,7 @@
 "use client";
 
+import { treatmentSnapshotName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage } from "@/components/layout/language-provider";
 import { RotateCcw } from "lucide-react";
 
 import {
@@ -27,6 +29,7 @@ export function ArchivedLocationRestoreDialog({
   onCancel,
   onConfirm,
 }: ArchivedLocationRestoreDialogProps) {
+  const ui = useUiMessages();
   return (
     <AlertDialog
       open={locationName !== null}
@@ -42,25 +45,25 @@ export function ArchivedLocationRestoreDialog({
             <RotateCcw aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>
-            Restaurezi locația „{locationName}”?
+            {ui("Restaurezi locația „{0}”?", locationName ?? "")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
-              <p>Locația va reveni în lista obișnuită.</p>
-              <p>O vei putea selecta pentru intervalele noi create în calendar.</p>
+              <p>{ui("Locația va reveni în lista obișnuită.")}</p>
+              <p>{ui("O vei putea selecta pentru intervalele noi create în calendar.")}</p>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>
-            Anulează
+            {ui("Anulează")}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={isPending}
             onClick={onConfirm}
           >
-            Restaurează locația
+            {ui("Restaurează locația")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -81,6 +84,8 @@ export function ArchivedTreatmentRestoreDialog({
   onCancel,
   onConfirm,
 }: ArchivedTreatmentRestoreDialogProps) {
+  const ui = useUiMessages();
+  const language = useLanguage();
   return (
     <AlertDialog
       open={treatmentName !== null}
@@ -96,25 +101,25 @@ export function ArchivedTreatmentRestoreDialog({
             <RotateCcw aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>
-            Restaurezi tratamentul „{treatmentName}”?
+            {ui("Restaurezi tratamentul „{0}”?", treatmentSnapshotName(treatmentName ?? "", language))}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
-              <p>Tratamentul va reveni în lista obișnuită.</p>
-              <p>Îl vei putea selecta pentru intervalele noi create în calendar.</p>
+              <p>{ui("Tratamentul va reveni în lista obișnuită.")}</p>
+              <p>{ui("Îl vei putea selecta pentru intervalele noi create în calendar.")}</p>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>
-            Anulează
+            {ui("Anulează")}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={isPending}
             onClick={onConfirm}
           >
-            Restaurează tratamentul
+            {ui("Restaurează tratamentul")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

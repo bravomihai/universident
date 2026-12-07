@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentTreatmentsManager } from "@/components/student/student-treatments-manager";
 import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 import { studentTreatmentSelect } from "@/lib/student-treatments/student-treatment-data";
 
-export const metadata: Metadata = {
-  title: "Tratamente",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Tratamente"),
   description:
-    "Administrează tratamentele oferite în profilul profesional.",
+    ui("Administrează tratamentele oferite în profilul profesional."),
 };
+}
 
 export default async function StudentTreatmentsPage() {
   const session = await requireStudentPageSession();

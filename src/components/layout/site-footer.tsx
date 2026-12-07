@@ -13,7 +13,7 @@ export async function SiteFooter() {
             Instagram: @universident.ro
           </a>
           <a href="mailto:contact@universident.ro" className="underline underline-offset-4">
-            Email: contact@universident.ro
+            {t("Email: contact@universident.ro", "Email: contact@universident.ro", "E-mail : contact@universident.ro")}
           </a>
         </address>
         <Link href={privacyNoticePath} className="underline underline-offset-4">

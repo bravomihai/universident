@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
 import { AuthFormField } from "@/components/auth/auth-form-field";
@@ -43,6 +44,8 @@ function getResponseCode(payload: unknown) {
 export function ChangeEmailForm({
   currentEmail,
 }: ChangeEmailFormProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const submissionInProgress = useRef(false);
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -110,7 +113,7 @@ export function ChangeEmailForm({
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
-      <AuthFormField htmlFor="new-email" label="Noua adresă de email">
+      <AuthFormField htmlFor="new-email" label={ui("Noua adresă de email")}>
         <Input
           id="new-email"
           name="newEmail"
@@ -124,7 +127,7 @@ export function ChangeEmailForm({
 
       <AuthFormField
         htmlFor="email-current-password"
-        label="Parola actuală"
+        label={ui("Parola actuală")}
       >
         <PasswordInput
           id="email-current-password"
@@ -139,7 +142,7 @@ export function ChangeEmailForm({
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
 
@@ -149,15 +152,15 @@ export function ChangeEmailForm({
           aria-live="polite"
           className="text-sm text-muted-foreground"
         >
-          {statusMessage}
+          {localizeFeedback(statusMessage)}
         </p>
       ) : null}
 
       <PendingSubmitButton
         isPending={isPending}
-        pendingText="Se trimite..."
+        pendingText={ui("Se trimite...")}
       >
-        Trimite linkul de verificare
+        {ui("Trimite linkul de verificare")}
       </PendingSubmitButton>
     </form>
   );

@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/language/language";
+import { uiMessages } from "@/lib/language/ui-messages";
 import type { Metadata } from "next";
 import { canonicalUrl, isPublicDeployment, PUBLIC_SITE_ORIGIN } from "./config";
 
@@ -18,10 +20,11 @@ export function publicPageMetadata({ title, description, path, indexable = true 
   };
 }
 
-export function homeMetadata() {
+export function homeMetadata(language: Language = "ro") {
+  const ui = uiMessages(language);
   return publicPageMetadata({
-    title: "Tratamente dentare cu studenți, sub supervizare",
-    description: "Găsește studenți la medicină dentară în orașul tău. Consultă profilurile, tratamentele sub supervizare și orele disponibile pe Universident.",
+    title: ui("Tratamente dentare cu studenți, sub supervizare"),
+    description: ui("Găsește studenți la medicină dentară în orașul tău. Consultă profilurile, tratamentele sub supervizare și orele disponibile pe Universident."),
     path: "/",
   });
 }
@@ -31,11 +34,12 @@ export function studentProfileMetadata(profile: {
   university: string;
   studyYear: number;
   user: { name: string };
-} | null): Metadata {
-  if (!profile?.publicSlug) return { title: "Profil indisponibil", robots: privateRobots };
+} | null, language: Language = "ro"): Metadata {
+  const ui = uiMessages(language);
+  if (!profile?.publicSlug) return { title: ui("Profil indisponibil"), robots: privateRobots };
   return publicPageMetadata({
-    title: `${profile.user.name} — student la medicină dentară`,
-    description: `${profile.user.name}, student în anul ${profile.studyYear} la ${profile.university}. Consultă profilul și tratamentele disponibile sub supervizare pe Universident.`,
+    title: ui("{0} — student la medicină dentară", profile.user.name),
+    description: ui("{0}, student în anul {1} la {2}. Consultă profilul și tratamentele disponibile sub supervizare pe Universident.", profile.user.name, profile.studyYear, profile.university),
     path: `/studenti/${encodeURIComponent(profile.publicSlug)}`,
   });
 }

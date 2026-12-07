@@ -1,5 +1,7 @@
 "use client";
 
+import { treatmentSnapshotName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage } from "@/components/layout/language-provider";
 import { Archive } from "lucide-react";
 
 import {
@@ -27,6 +29,8 @@ export function StudentTreatmentArchiveDialog({
   onCancel,
   onConfirm,
 }: StudentTreatmentArchiveDialogProps) {
+  const ui = useUiMessages();
+  const language = useLanguage();
   return (
     <AlertDialog
       open={treatmentName !== null}
@@ -42,25 +46,23 @@ export function StudentTreatmentArchiveDialog({
             <Archive aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>
-            Arhivezi tratamentul „{treatmentName}”?
+            {ui("Arhivezi tratamentul „{0}”?", treatmentSnapshotName(treatmentName ?? "", language))}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Tratamentul nu va mai apărea în lista obișnuită și nu va
-            mai putea fi selectat în calendar. Îl vei găsi în Cont &gt;
-            Resurse arhivate și îl vei putea restaura ulterior.
+            {ui("Tratamentul nu va mai apărea în lista obișnuită și nu va mai putea fi selectat în calendar. Îl vei găsi în Cont > Resurse arhivate și îl vei putea restaura ulterior.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>
-            Anulează
+            {ui("Anulează")}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={isPending}
             onClick={onConfirm}
           >
-            Arhivează tratamentul
+            {ui("Arhivează tratamentul")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

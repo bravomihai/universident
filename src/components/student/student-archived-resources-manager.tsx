@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { Archive } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -76,6 +77,8 @@ export function StudentArchivedResourcesManager({
   initialTreatments,
   hasStudentProfile,
 }: StudentArchivedResourcesManagerProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const [locations, setLocations] = useState(initialLocations);
   const [treatments, setTreatments] = useState(initialTreatments);
@@ -174,12 +177,11 @@ export function StudentArchivedResourcesManager({
             <Archive className="size-5" aria-hidden="true" />
           </span>
           <h1 className="text-3xl font-semibold tracking-tight">
-            Resurse arhivate
+            {ui("Resurse arhivate")}
           </h1>
         </div>
         <p className="max-w-2xl text-muted-foreground">
-          Consultă tratamentele și locațiile arhivate.
-          Resursele pot fi restaurate folosind regulile fiecărei categorii.
+          {ui("Consultă tratamentele și locațiile arhivate. Resursele pot fi restaurate folosind regulile fiecărei categorii.")}
         </p>
       </div>
 
@@ -189,20 +191,20 @@ export function StudentArchivedResourcesManager({
           aria-live="polite"
           className="rounded-xl border bg-muted/30 px-4 py-3 text-sm"
         >
-          {pageMessage}
+          {localizeFeedback(pageMessage)}
         </p>
       ) : null}
 
       {!hasStudentProfile ? (
         <p className="rounded-2xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-          Completează mai întâi{" "}
+          {ui("Completează mai întâi")}{" "}
           <Link
             href="/cont/profil-student"
             className="font-medium text-foreground underline underline-offset-4"
           >
-            profilul profesional
+            {ui("profilul profesional")}
           </Link>{" "}
-          pentru a putea administra resurse.
+          {ui("pentru a putea administra resurse.")}
         </p>
       ) : null}
 
@@ -212,9 +214,9 @@ export function StudentArchivedResourcesManager({
             <span className="mb-4 inline-flex size-12 items-center justify-center rounded-full border bg-background">
               <Archive className="size-5" aria-hidden="true" />
             </span>
-            <h2 className="text-lg font-semibold">Nu ai resurse arhivate.</h2>
+            <h2 className="text-lg font-semibold">{ui("Nu ai resurse arhivate.")}</h2>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Tratamentele și locațiile arhivate vor apărea aici.
+              {ui("Tratamentele și locațiile arhivate vor apărea aici.")}
             </p>
           </CardContent>
         </Card>
@@ -224,7 +226,7 @@ export function StudentArchivedResourcesManager({
         <section aria-labelledby="archived-treatments-title" className="space-y-4">
           <div className="card-adjacent heading-actions flex items-center justify-between gap-3">
             <h2 id="archived-treatments-title" className="text-xl font-semibold tracking-tight">
-              Tratamente
+              {ui("Tratamente")}
             </h2>
             <span className="text-sm text-muted-foreground">{treatments.length}</span>
           </div>
@@ -246,7 +248,7 @@ export function StudentArchivedResourcesManager({
             </div>
           ) : (
             <p className="rounded-xl border border-dashed bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-              Nu ai tratamente arhivate.
+              {ui("Nu ai tratamente arhivate.")}
             </p>
           )}
         </section>
@@ -254,7 +256,7 @@ export function StudentArchivedResourcesManager({
         <section aria-labelledby="archived-locations-title" className="space-y-4">
           <div className="card-adjacent heading-actions flex items-center justify-between gap-3">
             <h2 id="archived-locations-title" className="text-xl font-semibold tracking-tight">
-              Locații
+              {ui("Locații")}
             </h2>
             <span className="text-sm text-muted-foreground">{locations.length}</span>
           </div>
@@ -276,7 +278,7 @@ export function StudentArchivedResourcesManager({
             </div>
           ) : (
             <p className="rounded-xl border border-dashed bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-              Nu ai locații arhivate.
+              {ui("Nu ai locații arhivate.")}
             </p>
           )}
         </section>

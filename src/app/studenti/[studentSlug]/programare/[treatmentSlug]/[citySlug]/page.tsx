@@ -1,3 +1,4 @@
+import { getUiMessages } from "@/lib/language/server";
 import { privateRobots } from "@/lib/seo/metadata";
 import { GraduationCap, MapPin } from "lucide-react";
 import type { Metadata } from "next";
@@ -23,7 +24,10 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export const metadata: Metadata = { robots: privateRobots, title: "Alege o programare" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { robots: privateRobots, title: ui("Alege o programare") };
+}
 
 export default async function StudentBookingPage({ params, searchParams }: Props) {
   const language = await getLanguage();

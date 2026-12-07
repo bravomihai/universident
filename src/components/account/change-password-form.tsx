@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
 import { AuthFormField } from "@/components/auth/auth-form-field";
@@ -25,6 +26,8 @@ const errorMessages: Record<string, string> = {
 };
 
 export function ChangePasswordForm() {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const submissionInProgress = useRef(false);
   const [passwordMatch, setPasswordMatch] = useState(true);
   const [isPending, setIsPending] = useState(false);
@@ -94,7 +97,7 @@ export function ChangePasswordForm() {
     <form className="space-y-4" onSubmit={handleSubmit}>
       <AuthFormField
         htmlFor="current-password"
-        label="Parola actuală"
+        label={ui("Parola actuală")}
       >
         <PasswordInput
           id="current-password"
@@ -107,7 +110,7 @@ export function ChangePasswordForm() {
         />
       </AuthFormField>
 
-      <AuthFormField htmlFor="new-password" label="Parola nouă">
+      <AuthFormField htmlFor="new-password" label={ui("Parola nouă")}>
         <PasswordInput
           id="new-password"
           name="newPassword"
@@ -121,7 +124,7 @@ export function ChangePasswordForm() {
 
       <AuthFormField
         htmlFor="confirm-new-password"
-        label="Confirmă parola nouă"
+        label={ui("Confirmă parola nouă")}
       >
         <PasswordInput
           id="confirm-new-password"
@@ -144,13 +147,13 @@ export function ChangePasswordForm() {
           role="alert"
           className="text-sm text-destructive"
         >
-          Parolele noi nu coincid.
+          {ui("Parolele noi nu coincid.")}
         </p>
       ) : null}
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
 
@@ -160,15 +163,15 @@ export function ChangePasswordForm() {
           aria-live="polite"
           className="text-sm text-muted-foreground"
         >
-          {statusMessage}
+          {localizeFeedback(statusMessage)}
         </p>
       ) : null}
 
       <PendingSubmitButton
         isPending={isPending}
-        pendingText="Se schimbă..."
+        pendingText={ui("Se schimbă...")}
       >
-        Schimbă parola
+        {ui("Schimbă parola")}
       </PendingSubmitButton>
     </form>
   );
