@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -29,6 +30,7 @@ export function TimeField({
   required?: boolean;
   onValueChange: (value: string) => void;
 }) {
+  const ui = useUiMessages();
   const [hour, minute] = value.split(":");
 
   return (
@@ -43,7 +45,7 @@ export function TimeField({
         >
           <SelectTrigger
             id={id}
-            aria-label={`${label}: ora`}
+            aria-label={ui("{0}: ora", label)}
             className="w-full px-2 tabular-nums"
           >
             <SelectValue />
@@ -64,7 +66,7 @@ export function TimeField({
           onValueChange={(nextMinute) => onValueChange(`${hour}:${nextMinute}`)}
         >
           <SelectTrigger
-            aria-label={`${label}: minutele`}
+            aria-label={ui("{0}: minutele", label)}
             className="w-full px-2 tabular-nums"
           >
             <SelectValue />

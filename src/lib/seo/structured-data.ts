@@ -1,5 +1,8 @@
+import { languageLocale, type Language } from "@/lib/language/language";
+import { treatmentName } from "@/lib/language/treatments";
+import { uiMessages } from "@/lib/language/ui-messages";
 import { canonicalUrl } from "./config";
-import { platformDescription, studentStudyDescription } from "./public-answers";
+import { platformDescription } from "./public-answers";
 import { parseStudentsQuery, type StudentsQuery } from "./student-search";
 import { publicStudentSearchHref } from "@/lib/public-students/public-student-search-pagination";
 
@@ -14,18 +17,19 @@ export function serializeJsonLd(data: StructuredData) {
   return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (character) => escaped[character]);
 }
 
-export function homeStructuredData(): StructuredData {
+export function homeStructuredData(language: Language = "ro"): StructuredData {
+  const ui = uiMessages(language);
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebSite", "@id": websiteId, url: canonicalUrl("/"),
-        name: "Universident", inLanguage: "ro-RO", description: platformDescription,
+        name: "Universident", inLanguage: languageLocale[language], description: ui(platformDescription),
       },
       {
         "@type": "WebPage", "@id": canonicalUrl("/#webpage"), url: canonicalUrl("/"),
-        name: "Universident — tratamente dentare cu studenți, sub supervizare",
-        inLanguage: "ro-RO", description: platformDescription, isPartOf: { "@id": websiteId },
+        name: ui("Universident — tratamente dentare cu studenți, sub supervizare"),
+        inLanguage: languageLocale[language], description: ui(platformDescription), isPartOf: { "@id": websiteId },
       },
     ],
   };
@@ -38,36 +42,40 @@ export function studentProfileStructuredData(profile: {
   university: string;
   studyYear: number;
   user: { name: string };
-} | null): StructuredData | null {
+} | null, language: Language = "ro"): StructuredData | null {
+  const ui = uiMessages(language);
   if (!profile?.publicSlug) return null;
   const url = canonicalUrl(`/studenti/${encodeURIComponent(profile.publicSlug)}`);
   return {
     "@context": "https://schema.org", "@type": "ProfilePage", "@id": `${url}#profile`,
-    url, name: profile.user.name, inLanguage: "ro-RO", isPartOf: { "@id": websiteId },
+    url, name: profile.user.name, inLanguage: languageLocale[language], isPartOf: { "@id": websiteId },
     mainEntity: {
       "@type": "Person", "@id": `${url}#student`, url, name: profile.user.name,
-      description: studentStudyDescription(profile.university, profile.studyYear),
+      description: ui("Student la medicină dentară, anul {0} la {1}.", profile.studyYear, profile.university),
     },
   };
 }
 
-export function studentSearchStructuredData({ params, treatment, city, results, pageSize }: {
+export function studentSearchStructuredData({ params, treatment, city, results, pageSize, language = "ro" }: {
   params: StudentsQuery;
   treatment?: { name: string; slug: string };
   city?: { name: string; slug: string };
   results: { publicSlug: string; name: string }[];
   pageSize: number;
+  language?: Language;
 }): StructuredData | null {
   const query = parseStudentsQuery(params);
   if (!query.valid || (!query.hasFilters && params.sortare !== undefined)) return null;
   const isDirectory = !query.hasFilters && query.page === 1;
   if (!isDirectory && (!treatment || !city || !results.length)) return null;
+  const ui = uiMessages(language);
+  const title = treatment && city ? ui("{0} în {1}", treatmentName(treatment, language), city.name) : "";
   const path = isDirectory ? "/studenti" : publicStudentSearchHref(treatment!.slug, city!.slug, query.page);
   const url = canonicalUrl(path);
   return {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${url}#page`,
-    url, inLanguage: "ro-RO", isPartOf: { "@id": websiteId },
-    name: isDirectory ? "Studenți înscriși" : `${treatment!.name} în ${city!.name}${query.page > 1 ? ` — pagina ${query.page}` : ""}`,
+    url, inLanguage: languageLocale[language], isPartOf: { "@id": websiteId },
+    name: isDirectory ? ui("Studenți înscriși") : query.page > 1 ? `${title} — ${ui("pagina {0}", query.page)}` : title,
     ...(!isDirectory ? { mainEntity: {
       "@type": "ItemList",
       itemListElement: results.map((student, index) => ({

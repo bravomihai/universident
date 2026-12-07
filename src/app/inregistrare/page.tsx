@@ -1,3 +1,4 @@
+import { getUiMessages } from "@/lib/language/server";
 import { privateRobots } from "@/lib/seo/metadata";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -8,10 +9,13 @@ import { StudentAccountSwitch } from "@/components/auth/student-account-switch";
 import { auth } from "@/lib/auth";
 import { requiresStudentAccountSwitch, signUpAccountType } from "@/lib/auth/student-signup";
 
-export const metadata: Metadata = { robots: privateRobots,
-  title: "Înregistrare",
-  description: "Creează un cont pe Universident.",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { robots: privateRobots,
+  title: ui("Înregistrare"),
+  description: ui("Creează un cont pe Universident."),
 };
+}
 
 export default async function SignUpPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

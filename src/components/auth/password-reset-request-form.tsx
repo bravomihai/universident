@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useState } from "react";
 
@@ -11,6 +12,8 @@ const genericSuccessMessage =
   "Dacă adresa corespunde unui cont, vei primi un link valabil timp de o oră.";
 
 export function PasswordResetRequestForm() {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const [isPending, setIsPending] = useState(false);
   const [statusMessage, setStatusMessage] =
     useState<string | null>(null);
@@ -60,7 +63,7 @@ export function PasswordResetRequestForm() {
       <form className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="password-reset-email"
-          label="Adresă de email"
+          label={ui("Adresă de email")}
         >
           <Input
             id="password-reset-email"
@@ -72,9 +75,9 @@ export function PasswordResetRequestForm() {
         </AuthFormField>
         <PendingSubmitButton
           isPending={isPending}
-          pendingText="Se trimite..."
+          pendingText={ui("Se trimite...")}
         >
-          Trimite linkul de resetare
+          {ui("Trimite linkul de resetare")}
         </PendingSubmitButton>
       </form>
 
@@ -85,7 +88,7 @@ export function PasswordResetRequestForm() {
             aria-live="polite"
             className="text-center text-sm text-muted-foreground"
           >
-            {statusMessage}
+            {localizeFeedback(statusMessage)}
           </p>
         ) : null}
 
@@ -94,17 +97,17 @@ export function PasswordResetRequestForm() {
             role="alert"
             className="text-center text-sm text-destructive"
           >
-            {errorMessage}
+            {localizeFeedback(errorMessage)}
           </p>
         ) : null}
 
         <p className="text-center text-sm text-muted-foreground">
-          Ți-ai amintit parola?{" "}
+          {ui("Ți-ai amintit parola?")}{" "}
           <Link
             href="/autentificare"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Continuă către autentificare
+            {ui("Continuă către autentificare")}
           </Link>
         </p>
       </div>

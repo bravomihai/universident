@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import {
@@ -43,6 +44,8 @@ export function ProfileImageForm({
   canUpload = true,
   unavailableMessage,
 }: ProfileImageFormProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const imageInputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -174,7 +177,7 @@ export function ProfileImageForm({
         />
 
         <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor={imageInputId}>Alege fotografia</Label>
+          <Label htmlFor={imageInputId}>{ui("Alege fotografia")}</Label>
           <Input
             ref={inputRef}
             id={imageInputId}
@@ -185,7 +188,7 @@ export function ProfileImageForm({
             onChange={selectImage}
           />
           <p className="text-xs text-muted-foreground">
-            JPEG, PNG sau WebP, între 64 și 4096 px, maximum 2 MB.
+            {ui("JPEG, PNG sau WebP, între 64 și 4096 px, maximum 2 MB.")}
           </p>
           {!canUpload && unavailableMessage ? (
             <p className="text-xs text-muted-foreground">
@@ -201,7 +204,7 @@ export function ProfileImageForm({
           disabled={!selectedFile || !canUpload || isPending}
         >
           <ImagePlus aria-hidden="true" />
-          {isPending ? "Se salvează..." : "Salvează fotografia"}
+          {isPending ? ui("Se salvează...") : ui("Salvează fotografia")}
         </Button>
 
         {currentImageUrl ? (
@@ -212,20 +215,20 @@ export function ProfileImageForm({
             onClick={() => void deleteImage()}
           >
             <Trash2 aria-hidden="true" />
-            Șterge fotografia
+            {ui("Șterge fotografia")}
           </Button>
         ) : null}
       </div>
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
 
       {statusMessage ? (
         <p role="status" className="text-sm text-foreground">
-          {statusMessage}
+          {localizeFeedback(statusMessage)}
         </p>
       ) : null}
     </form>

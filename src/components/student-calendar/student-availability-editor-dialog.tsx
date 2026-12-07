@@ -1,5 +1,8 @@
 "use client";
 
+import { treatmentName } from "@/lib/language/treatments";
+import { languageLocale } from "@/lib/language/language";
+import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { CalendarClock, MapPin, Repeat2, Stethoscope, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -91,10 +94,6 @@ function intervalMinutes(startTime: string, endTime: string) {
   return endHour * 60 + endMinute - startHour * 60 - startMinute;
 }
 
-function countLabel(value: number) {
-  return value === 1 ? "o apariție" : `${value} apariții`;
-}
-
 export function StudentAvailabilityEditorDialog({
   open,
   catalog,
@@ -118,6 +117,10 @@ export function StudentAvailabilityEditorDialog({
   onDelete: (scope: EditScope, reason: string | null) => Promise<string | null>;
   onAppointmentChange: () => void;
 }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
+  const language = useLanguage();
+  const dateLabel = new Intl.DateTimeFormat(languageLocale[language], { dateStyle: "long", timeZone: "Europe/Bucharest" });
   const dialogContentRef = useRef<HTMLDivElement>(null);
   const start = inputParts(range.startsAt);
   const end = inputParts(range.endsAt);
@@ -286,7 +289,7 @@ export function StudentAvailabilityEditorDialog({
     else onOpenChange(false);
   }
 
-  const deleteLabel = editScope === "SERIES" ? "Șterge seria" : "Șterge apariția";
+  const deleteLabel = editScope === "SERIES" ? ui("Șterge seria") : ui("Șterge apariția");
 
   return (
     <>
@@ -306,12 +309,12 @@ export function StudentAvailabilityEditorDialog({
         >
           <DialogHeader>
             <DialogTitle>
-              {slot ? "Editează disponibilitatea" : "Adaugă disponibilitate"}
+              {slot ? ui("Editează disponibilitatea") : ui("Adaugă disponibilitate")}
             </DialogTitle>
             <DialogDescription>
               {slot
-                ? "Alege dacă modifici doar apariția selectată sau seria de la această apariție înainte."
-                : "Alege unde vei fi și tratamentele oferite."}
+                ? ui("Alege dacă modifici doar apariția selectată sau seria de la această apariție înainte.")
+                : ui("Alege unde vei fi și tratamentele oferite.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -320,7 +323,7 @@ export function StudentAvailabilityEditorDialog({
               <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
                 <Label className="flex items-center gap-2" htmlFor="availability-edit-scope">
                   <Repeat2 className="size-4" />
-                  Aplică acțiunea pentru
+                  {ui("Aplică acțiunea pentru")}
                 </Label>
                 <Select
                   value={editScope}
@@ -336,24 +339,24 @@ export function StudentAvailabilityEditorDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="OCCURRENCE">
-                      Doar această apariție
+                      {ui("Doar această apariție")}
                     </SelectItem>
                     <SelectItem value="SERIES">
-                      Seria, de la această apariție
+                      {ui("Seria, de la această apariție")}
                     </SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
                   {editScope === "SERIES"
-                    ? "Salvarea înlocuiește această apariție și toate aparițiile următoare. Ștergerea elimină întreaga serie viitoare."
-                    : "Schimbarea devine o excepție și nu modifică restul seriei."}
+                    ? ui("Salvarea înlocuiește această apariție și toate aparițiile următoare. Ștergerea elimină întreaga serie viitoare.")
+                    : ui("Schimbarea devine o excepție și nu modifică restul seriei.")}
                 </p>
               </div>
             ) : null}
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label htmlFor="availability-date">Data</Label>
+                <Label htmlFor="availability-date">{ui("Data")}</Label>
                 <Input
                   id="availability-date"
                   type="date"
@@ -364,14 +367,14 @@ export function StudentAvailabilityEditorDialog({
               </div>
               <TimeField
                 id="availability-start"
-                label="Început"
+                label={ui("Început")}
                 value={startTime}
                 disabled={!editable || pending}
                 onValueChange={changeStartTime}
               />
               <TimeField
                 id="availability-end"
-                label="Final"
+                label={ui("Final")}
                 value={endTime}
                 disabled={!editable || pending}
                 onValueChange={changeEndTime}
@@ -381,7 +384,7 @@ export function StudentAvailabilityEditorDialog({
             <div className="space-y-2">
               <Label htmlFor="availability-location" className="flex items-center gap-2">
                 <MapPin className="size-4" />
-                Locație
+                {ui("Locație")}
               </Label>
               <Select
                 value={locationId}
@@ -389,7 +392,7 @@ export function StudentAvailabilityEditorDialog({
                 onValueChange={setLocationId}
               >
                 <SelectTrigger id="availability-location" className="w-full">
-                  <SelectValue placeholder="Alege locația" />
+                  <SelectValue placeholder={ui("Alege locația")} />
                 </SelectTrigger>
                 <SelectContent>
                   {catalog.locations.map((item) => (
@@ -404,7 +407,7 @@ export function StudentAvailabilityEditorDialog({
             <div className="space-y-3">
               <Label className="flex items-center gap-2">
                 <Stethoscope className="size-4" />
-                Tratamente
+                {ui("Tratamente")}
               </Label>
               {catalog.treatments.map((treatment) => {
                 const fits =
@@ -431,16 +434,16 @@ export function StudentAvailabilityEditorDialog({
                       />
                       <span>
                         <span className="block font-medium">
-                          {treatment.treatment.name}
+                          {treatmentName(treatment.treatment, language)}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {treatment.durationMinutes} minute
+                          {treatment.durationMinutes}{" "}{ui("minute")}
                         </span>
                         {!fits ? (
                           <span className="block text-xs font-medium text-amber-700 dark:text-amber-300">
                             {selectedIntervalMinutes > 0
-                              ? `Prea lung pentru intervalul selectat (${selectedIntervalMinutes} minute disponibile).`
-                              : "Alege un interval valid pentru a activa tratamentul."}
+                              ? ui("Prea lung pentru intervalul selectat ({0} minute disponibile).", selectedIntervalMinutes)
+                              : ui("Alege un interval valid pentru a activa tratamentul.")}
                           </span>
                         ) : null}
                       </span>
@@ -455,7 +458,7 @@ export function StudentAvailabilityEditorDialog({
                 <div className="space-y-2">
                   <Label htmlFor="availability-recurrence" className="flex items-center gap-2">
                     <Repeat2 className="size-4" />
-                    Repetare
+                    {ui("Repetare")}
                   </Label>
                   <Select
                     value={repeat}
@@ -475,11 +478,11 @@ export function StudentAvailabilityEditorDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {!slot ? (
-                        <SelectItem value="none">Nu se repetă</SelectItem>
+                        <SelectItem value="none">{ui("Nu se repetă")}</SelectItem>
                       ) : null}
-                      <SelectItem value="weekly">Săptămânal</SelectItem>
+                      <SelectItem value="weekly">{ui("Săptămânal")}</SelectItem>
                       <SelectItem value="biweekly">
-                        La două săptămâni
+                        {ui("La două săptămâni")}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -489,7 +492,7 @@ export function StudentAvailabilityEditorDialog({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="availability-recurrence-end-mode">
-                        Seria se încheie
+                        {ui("Seria se încheie")}
                       </Label>
                       <Select
                         value={recurrenceEndMode}
@@ -508,10 +511,10 @@ export function StudentAvailabilityEditorDialog({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="COUNT">
-                            După un număr de apariții
+                            {ui("După un număr de apariții")}
                           </SelectItem>
                           <SelectItem value="UNTIL">
-                            La o anumită dată
+                            {ui("La o anumită dată")}
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -519,7 +522,7 @@ export function StudentAvailabilityEditorDialog({
                     {recurrenceEndMode === "COUNT" ? (
                       <div className="space-y-2">
                         <Label htmlFor="availability-occurrence-count">
-                          Număr de apariții
+                          {ui("Număr de apariții")}
                         </Label>
                         <Input
                           id="availability-occurrence-count"
@@ -536,7 +539,7 @@ export function StudentAvailabilityEditorDialog({
                     ) : (
                       <div className="space-y-2">
                         <Label htmlFor="availability-ends-on">
-                          Ultima dată posibilă
+                          {ui("Ultima dată posibilă")}
                         </Label>
                         <Input
                           id="availability-ends-on"
@@ -551,9 +554,9 @@ export function StudentAvailabilityEditorDialog({
                     <p className="text-xs text-muted-foreground sm:col-span-2">
                       {recurrenceEndMode === "COUNT"
                         ? hasValidOccurrenceCount
-                          ? `Se vor crea ${countLabel(occurrenceCount)}.`
-                          : "Introdu un număr de apariții între 1 și 1.000."
-                        : `Seria se repetă până la ${endsOn || "data aleasă"}, inclusiv.`}
+                          ? occurrenceCount === 1 ? ui("Se va crea o apariție.") : ui("Se vor crea {0} apariții.", occurrenceCount)
+                          : ui("Introdu un număr de apariții între 1 și 1.000.")
+                        : endsOn ? ui("Seria se repetă până la {0}, inclusiv.", dateLabel.format(new Date(endsOn + "T12:00:00Z"))) : ui("Seria se repetă până la data aleasă, inclusiv.")}
                     </p>
                   </div>
                 ) : null}
@@ -563,7 +566,7 @@ export function StudentAvailabilityEditorDialog({
             {occupied || seriesHasAppointments ? (
               <div className="space-y-2">
                 <Label htmlFor="availability-reason">
-                  Motivul anulării programărilor
+                  {ui("Motivul anulării programărilor")}
                 </Label>
                 <textarea
                   id="availability-reason"
@@ -575,8 +578,7 @@ export function StudentAvailabilityEditorDialog({
                   className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Este obligatoriu când acțiunea afectează cereri sau programări;
-                  acestea sunt anulate, nu mutate.
+                  {ui("Este obligatoriu când acțiunea afectează cereri sau programări; acestea sunt anulate, nu mutate.")}
                 </p>
               </div>
             ) : null}
@@ -595,7 +597,7 @@ export function StudentAvailabilityEditorDialog({
                   <div>
                     <p className="font-medium">
                       {appointment.patientNameSnapshot}
-                      {appointment.patientAgeAtAppointment !== null ? `, ${appointment.patientAgeAtAppointment} ani` : null}
+                      {appointment.patientAgeAtAppointment !== null ? `, ${ui("{0} ani", appointment.patientAgeAtAppointment)}` : null}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {inputParts(new Date(appointment.scheduledStartsAt)).time}–
@@ -611,7 +613,7 @@ export function StudentAvailabilityEditorDialog({
                       <a
                         href={`/pacienti/${appointment.patientProfile.profileSlug}#recenzii`}
                       >
-                        Vezi recenziile
+                        {ui("Vezi recenziile")}
                       </a>
                     </Button>
                   </div>
@@ -636,7 +638,7 @@ export function StudentAvailabilityEditorDialog({
 
             {error ? (
               <p role="alert" className="text-sm text-destructive">
-                {error}
+                {localizeFeedback(error)}
               </p>
             ) : null}
 
@@ -661,16 +663,16 @@ export function StudentAvailabilityEditorDialog({
                   disabled={pending}
                   onClick={() => onOpenChange(false)}
                 >
-                  Anulează editarea
+                  {ui("Anulează editarea")}
                 </Button>
                 {editable ? (
                   <Button type="submit" disabled={pending}>
                     <CalendarClock />
                     {slot
                       ? editScope === "SERIES"
-                        ? "Salvează seria"
-                        : "Salvează apariția"
-                      : "Adaugă"}
+                        ? ui("Salvează seria")
+                        : ui("Salvează apariția")
+                      : ui("Adaugă")}
                   </Button>
                 ) : null}
               </div>
@@ -690,17 +692,17 @@ export function StudentAvailabilityEditorDialog({
             </AlertDialogMedia>
             <AlertDialogTitle>
               {editScope === "SERIES"
-                ? "Ștergi întreaga serie?"
-                : "Ștergi această apariție?"}
+                ? ui("Ștergi întreaga serie?")
+                : ui("Ștergi această apariție?")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {editScope === "SERIES"
-                ? "Toate aparițiile viitoare ale seriei vor dispărea din calendar. Programările afectate vor fi anulate."
-                : "Apariția selectată va dispărea din calendar. Celelalte apariții ale seriei rămân neschimbate."}
+                ? ui("Toate aparițiile viitoare ale seriei vor dispărea din calendar. Programările afectate vor fi anulate.")
+                : ui("Apariția selectată va dispărea din calendar. Celelalte apariții ale seriei rămân neschimbate.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Păstrează</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{ui("Păstrează")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={pending}

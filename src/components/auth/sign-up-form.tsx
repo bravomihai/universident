@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "@/components/layout/language-provider";
+import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
 
@@ -22,6 +22,7 @@ export function SignUpForm({
   accountType = "patient",
 }: SignUpFormProps) {
   const t = useTranslations();
+  const ui = useUiMessages();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
@@ -176,7 +177,7 @@ export function SignUpForm({
             ) : null}
             <label className="flex items-start gap-2">
               <input type="checkbox" name="confirmedPolicy" value={policy.version} required className="mt-1" />
-              <span lang="ro">{policy.text}</span>
+              <span>{ui(policy.text)}</span>
             </label>
           </div>
 

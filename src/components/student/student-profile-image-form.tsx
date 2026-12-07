@@ -1,3 +1,4 @@
+import { getUiMessages } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
 
 type StudentProfileImageFormProps = {
@@ -6,18 +7,19 @@ type StudentProfileImageFormProps = {
   initialImageUrl: string | null;
 };
 
-export function StudentProfileImageForm({
+export async function StudentProfileImageForm({
   name,
   hasProfile,
   initialImageUrl,
 }: StudentProfileImageFormProps) {
+  const ui = await getUiMessages();
   return (
     <ProfileImageForm
       name={name}
       initialImageUrl={initialImageUrl}
       uploadUrl="/api/student-profile/image"
       canUpload={hasProfile}
-      unavailableMessage="Salvează informațiile profesionale înainte de fotografie."
+      unavailableMessage={ui("Salvează informațiile profesionale înainte de fotografie.")}
     />
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { languageLocale } from "@/lib/language/language";
+import { useUiMessages, useUiFeedback, useLanguage } from "@/components/layout/language-provider";
 import { Star } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useState } from "react";
@@ -35,6 +37,9 @@ export function AppointmentActions({
   mode?: AppointmentActionMode;
   onSuccess?: () => void;
 }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
+  const numberFormat = new Intl.NumberFormat(languageLocale[useLanguage()]);
   const router = useRouter();
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +71,7 @@ export function AppointmentActions({
     if (action === "REJECT" || action === "CANCEL") {
       actionReason = reasonInput?.trim() ?? "";
       if (actionReason.length < 20) {
-        setReasonError("Motivul trebuie să aibă minimum 20 de caractere.");
+        setReasonError(ui("Motivul trebuie să aibă minimum 20 de caractere."));
         return;
       }
     }
@@ -119,7 +124,7 @@ export function AppointmentActions({
       onSuccess?.();
       router.refresh();
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Programarea nu a putut fi actualizată.";
+      const message = caught instanceof Error ? caught.message : ui("Programarea nu a putut fi actualizată.");
       if (action === "REJECT" || action === "CANCEL") setReasonError(message);
       else setError(message);
     } finally {
@@ -131,20 +136,20 @@ export function AppointmentActions({
     <div className="space-y-3 rounded-xl border border-orange-400/60 bg-orange-500/10 p-3">
       <div>
         <p className="font-medium">
-          {studentCanFinish ? "Închide programarea și evaluează pacientul" : `Evaluează ${role === "PATIENT" ? "studentul" : "pacientul"}`}
+          {studentCanFinish ? ui("Închide programarea și evaluează pacientul") : role === "PATIENT" ? ui("Evaluează studentul") : ui("Evaluează pacientul")}
         </p>
         <p className="text-xs text-muted-foreground">
-          Ratingul este obligatoriu. Comentariul este opțional; dacă îl adaugi, scrie minimum 10 caractere. Recenziile devin vizibile după ce răspund amândoi.
+          {ui("Ratingul este obligatoriu. Comentariul este opțional; dacă îl adaugi, scrie minimum 10 caractere. Recenziile devin vizibile după ce răspund amândoi.")}
         </p>
       </div>
       <fieldset>
-        <legend className="sr-only">Rating</legend>
-        <div className="flex gap-1" aria-label="Rating de la 1 la 5 stele">
+        <legend className="sr-only">{ui("Rating")}</legend>
+        <div className="flex gap-1" aria-label={ui("Rating de la 1 la 5 stele")}>
           {[1, 2, 3, 4, 5].map((value) => (
             <button
               key={value}
               type="button"
-              aria-label={`${value} ${value === 1 ? "stea" : "stele"}`}
+              aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
               aria-pressed={rating === value}
               className="rounded-md p-1 text-orange-500 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={() => setRating(value)}
@@ -155,7 +160,7 @@ export function AppointmentActions({
         </div>
       </fieldset>
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">Comentariu opțional</span>
+        <span className="font-medium">{ui("Comentariu opțional")}</span>
         <textarea
           value={comment}
           minLength={10}
@@ -163,7 +168,7 @@ export function AppointmentActions({
           rows={3}
           onChange={(event) => setComment(event.target.value)}
           className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          placeholder="Scrie pe scurt cum a decurs experiența."
+          placeholder={ui("Scrie pe scurt cum a decurs experiența.")}
         />
         <span
           className={cn(
@@ -175,16 +180,15 @@ export function AppointmentActions({
           aria-live="polite"
         >
           {commentLength === 0
-            ? "Comentariul poate rămâne gol."
+            ? ui("Comentariul poate rămâne gol.")
             : commentLength < 10
-              ? `Mai scrie ${10 - commentLength} caractere.`
-              : `${commentLength}/1.000 caractere`}
+              ? 10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)
+              : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
         </span>
       </label>
       {role === "PATIENT" ? (
         <p className="text-xs text-muted-foreground">
-          Recenzia publicată va apărea cu numele și fotografia ta de profil.
-          Restul profilului tău rămâne privat.
+          {ui("Recenzia publicată va apărea cu numele și fotografia ta de profil. Restul profilului tău rămâne privat.")}
         </p>
       ) : null}
     </div>
@@ -195,14 +199,14 @@ export function AppointmentActions({
     <div className="space-y-3">
       {reviewFields}
       <div className="flex flex-wrap gap-2">
-        {studentPending ? <Button disabled={pending !== null} onClick={() => void act("CONFIRM")}>Confirmă</Button> : null}
-        {studentPending ? <Button variant="destructive" disabled={pending !== null} onClick={() => openReasonDialog("REJECT")}>Respinge</Button> : null}
-        {patientCanCancel || studentCanCancel ? <Button variant="destructive" disabled={pending !== null} onClick={() => openReasonDialog("CANCEL")}>Anulează</Button> : null}
-        {studentCanFinish ? <Button disabled={pending !== null} onClick={() => void act("COMPLETE")}>Pacientul a venit</Button> : null}
-        {studentCanFinish ? <Button variant="outline" disabled={pending !== null} onClick={() => void act("NO_SHOW")}>Nu s-a prezentat</Button> : null}
-        {reviewNeeded ? <Button disabled={pending !== null} onClick={() => void act("REVIEW")}>Trimite recenzia</Button> : null}
+        {studentPending ? <Button disabled={pending !== null} onClick={() => void act("CONFIRM")}>{ui("Confirmă")}</Button> : null}
+        {studentPending ? <Button variant="destructive" disabled={pending !== null} onClick={() => openReasonDialog("REJECT")}>{ui("Respinge")}</Button> : null}
+        {patientCanCancel || studentCanCancel ? <Button variant="destructive" disabled={pending !== null} onClick={() => openReasonDialog("CANCEL")}>{ui("Anulează")}</Button> : null}
+        {studentCanFinish ? <Button disabled={pending !== null} onClick={() => void act("COMPLETE")}>{ui("Pacientul a venit")}</Button> : null}
+        {studentCanFinish ? <Button variant="outline" disabled={pending !== null} onClick={() => void act("NO_SHOW")}>{ui("Nu s-a prezentat")}</Button> : null}
+        {reviewNeeded ? <Button disabled={pending !== null} onClick={() => void act("REVIEW")}>{ui("Trimite recenzia")}</Button> : null}
       </div>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       <AppointmentReasonDialog
         action={reasonAction}
         role={role}

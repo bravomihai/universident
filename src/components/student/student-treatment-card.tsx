@@ -1,5 +1,7 @@
 "use client";
 
+import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage } from "@/components/layout/language-provider";
 import { Archive, Clock3, Pencil } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
@@ -26,25 +28,28 @@ export function StudentTreatmentCard({ treatment, isPending, isDisabled, feedbac
   feedback: StudentCardFeedback | null;
   onArchive: (treatment: StudentTreatmentCardData) => void;
 }) {
+  const ui = useUiMessages();
+  const language = useLanguage();
+  const catalogEntry = { slug: treatment.treatmentSlug, name: treatment.name };
   return (
     <Card size="sm" className="h-fit self-start" aria-busy={isPending}>
       <CardHeader className="gap-1.5">
         <div className="heading-actions flex items-start justify-between gap-4">
-          <CardTitle className="text-lg leading-snug">{treatment.name}</CardTitle>
+          <CardTitle className="text-lg leading-snug">{treatmentName(catalogEntry, language)}</CardTitle>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-foreground">
             <Clock3 className="size-4 stroke-[2.5]" aria-hidden="true" />
             {treatment.durationMinutes} min
           </span>
         </div>
         <CardDescription className="text-sm leading-relaxed">
-          {treatment.description || treatment.catalogDescription}
+          {treatmentDescription({ ...catalogEntry, studentDescription: treatment.description || null, catalogDescription: treatment.catalogDescription }, language)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <StudentCardFeedbackMessage feedback={feedback} />
         <div className="card-actions grid grid-cols-2 gap-2 border-t pt-3">
-          <Button asChild variant="outline" className="w-full"><Link href={`/cont/tratamente/${treatment.treatmentSlug}/editare`}><Pencil />Editare</Link></Button>
-          <Button type="button" variant="destructive" className="w-full" disabled={isDisabled} onClick={() => onArchive(treatment)}><Archive />Arhivare</Button>
+          <Button asChild variant="outline" className="w-full"><Link href={`/cont/tratamente/${treatment.treatmentSlug}/editare`}><Pencil />{ui("Editare")}</Link></Button>
+          <Button type="button" variant="destructive" className="w-full" disabled={isDisabled} onClick={() => onArchive(treatment)}><Archive />{ui("Arhivare")}</Button>
         </div>
       </CardContent>
     </Card>

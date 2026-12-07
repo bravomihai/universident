@@ -1,4 +1,5 @@
 import Link from "@/components/navigation/app-link";
+import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
 import { GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
@@ -24,10 +25,13 @@ import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
 
-export const metadata: Metadata = {
-    title: "Profil profesional",
-    description: "Configurează profilul tău profesional pe Universident.",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+    title: ui("Profil profesional"),
+    description: ui("Configurează profilul tău profesional pe Universident."),
 };
+}
 
 const legacyUniversitySlugs: Record<string, string> = {
     "umf cluj": "umf-iuliu-hatieganu-cluj-napoca",
@@ -38,6 +42,8 @@ function normalizeUniversityName(value: string) {
 }
 
 export default async function StudentProfilePage() {
+  const language = await getLanguage();
+  const ui = await getUiMessages();
     const session = await requireStudentPageSession();
 
     const [profile, reviewData, universities, appointmentData] = await Promise.all([
@@ -87,7 +93,7 @@ export default async function StudentProfilePage() {
                 <BackLink />
                 {needsDeclaration ? (
                     <p className="rounded-xl border bg-muted/20 p-4 text-sm">
-                        După ce ai revizuit profilul, <Link href="/confirma-reguli" className="font-medium underline underline-offset-4">confirmă corectitudinea informațiilor &gt;</Link>
+                        {ui("După ce ai revizuit profilul,")}{" "}<Link href="/confirma-reguli" className="font-medium underline underline-offset-4">{ui("confirmă corectitudinea informațiilor >")}</Link>
                     </p>
                 ) : null}
 
@@ -97,30 +103,27 @@ export default async function StudentProfilePage() {
                             <GraduationCap className="size-5" aria-hidden="true" />
                         </span>
                         <h1 className="text-3xl font-semibold tracking-tight">
-                            Date generale
+                            {ui("Date generale")}
                         </h1>
                     </div>
 
                     <p className="text-muted-foreground">
-                        Gestionează informațiile profesionale valabile pentru
-                        toate locațiile și tratamentele tale.
+                        {ui("Gestionează informațiile profesionale valabile pentru toate locațiile și tratamentele tale.")}
                     </p>
                     <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
                     <div>
                         <CancellationReputationLabel
                             count={cancellationsLast10}
-                            value={formatStudentCancellationReputation(cancellationsLast10)}
+                            value={formatStudentCancellationReputation(cancellationsLast10, language)}
                         />
                     </div>
                 </div>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Fotografie de profil</CardTitle>
+                        <CardTitle>{ui("Fotografie de profil")}</CardTitle>
                         <CardDescription>
-                            Fotografia apare în rezultate și pe profilul tău
-                            public. Dacă nu adaugi una, vor fi afișate
-                            inițialele numelui.
+                            {ui("Fotografia apare în rezultate și pe profilul tău public. Dacă nu adaugi una, vor fi afișate inițialele numelui.")}
                         </CardDescription>
                     </CardHeader>
 
@@ -135,11 +138,10 @@ export default async function StudentProfilePage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Informații profesionale</CardTitle>
+                        <CardTitle>{ui("Informații profesionale")}</CardTitle>
 
                         <CardDescription>
-                            Completează universitatea, anul de studiu și o
-                            scurtă descriere profesională.
+                            {ui("Completează universitatea, anul de studiu și o scurtă descriere profesională.")}
                         </CardDescription>
                     </CardHeader>
 
@@ -161,7 +163,7 @@ export default async function StudentProfilePage() {
                     </CardContent>
                 </Card>
 
-                <ProfileReviewList data={reviewData} title="Recenziile tale" />
+                <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
             </div>
         </main>
     );

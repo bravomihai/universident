@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
 
@@ -36,6 +37,8 @@ export function StudentProfileForm({
   initialProfile,
   universities,
 }: StudentProfileFormProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
@@ -82,7 +85,7 @@ export function StudentProfileForm({
         return;
       }
 
-      setSuccessMessage("Profilul a fost salvat.");
+      setSuccessMessage(ui("Profilul a fost salvat."));
       router.refresh();
     } catch {
       setErrorMessage(
@@ -96,7 +99,7 @@ export function StudentProfileForm({
   return (
     <form className="space-y-6" onSubmit={handleSubmit}>
       <div className="space-y-2">
-        <Label htmlFor="student-name">Nume</Label>
+        <Label htmlFor="student-name">{ui("Nume")}</Label>
         <Input
           id="student-name"
           name="name"
@@ -107,19 +110,19 @@ export function StudentProfileForm({
           required
         />
         <p className="text-xs text-muted-foreground">
-          Numele apare pe profilul profesional și în programările viitoare.
+          {ui("Numele apare pe profilul profesional și în programările viitoare.")}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="university">Universitate</Label>
+        <Label htmlFor="university">{ui("Universitate")}</Label>
         <Select
           name="universitySlug"
           defaultValue={initialProfile?.universitySlug ?? undefined}
           required
         >
           <SelectTrigger id="university" className="w-full">
-            <SelectValue placeholder="Alege universitatea" />
+            <SelectValue placeholder={ui("Alege universitatea")} />
           </SelectTrigger>
           <SelectContent>
             {universities.map((university) => (
@@ -134,13 +137,12 @@ export function StudentProfileForm({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          Sunt afișate universitățile din România care au program de Medicină
-          Dentară în nomenclatorul curent.
+          {ui("Sunt afișate universitățile din România care au program de Medicină Dentară în nomenclatorul curent.")}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="studyYear">An de studiu</Label>
+        <Label htmlFor="studyYear">{ui("An de studiu")}</Label>
         <Select
           name="studyYear"
           defaultValue={
@@ -151,12 +153,12 @@ export function StudentProfileForm({
           required
         >
           <SelectTrigger id="studyYear" className="w-full">
-            <SelectValue placeholder="Alege anul de studiu" />
+            <SelectValue placeholder={ui("Alege anul de studiu")} />
           </SelectTrigger>
           <SelectContent>
             {Array.from({ length: 6 }, (_, index) => index + 1).map((year) => (
               <SelectItem key={year} value={String(year)}>
-                Anul {year}
+                {ui("Anul")}{" "}{year}
               </SelectItem>
             ))}
           </SelectContent>
@@ -164,7 +166,7 @@ export function StudentProfileForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="bio">Descriere</Label>
+        <Label htmlFor="bio">{ui("Descriere")}</Label>
         <textarea
           id="bio"
           name="bio"
@@ -174,7 +176,7 @@ export function StudentProfileForm({
           className="flex w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
         <p className="text-xs text-muted-foreground">
-          Maximum 1000 de caractere.
+          {ui("Maximum 1000 de caractere.")}
         </p>
       </div>
 
@@ -185,12 +187,12 @@ export function StudentProfileForm({
           defaultChecked={initialProfile?.showCompletedAppointmentsCount ?? false}
           className="mt-0.5 size-4 shrink-0 accent-primary"
         />
-        Afișează numărul de programări finalizate
+        {ui("Afișează numărul de programări finalizate")}
       </label>
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
+          {localizeFeedback(errorMessage)}
         </p>
       ) : null}
 
@@ -201,7 +203,7 @@ export function StudentProfileForm({
       ) : null}
 
       <Button type="submit" disabled={isPending}>
-        {isPending ? "Se salvează..." : "Salvează profilul"}
+        {isPending ? ui("Se salvează...") : ui("Salvează profilul")}
       </Button>
     </form>
   );

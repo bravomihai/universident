@@ -1,5 +1,7 @@
 "use client";
 
+import { treatmentSnapshotDescription, treatmentSnapshotName } from "@/lib/language/treatments";
+import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +37,9 @@ export function StudentTreatmentForm({
   onCancel: () => void;
   onSubmit: (values: StudentTreatmentFormValues) => void;
 }) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
+  const language = useLanguage();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -48,26 +53,26 @@ export function StudentTreatmentForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{initialValues ? `Editează ${initialValues.name}` : "Adaugă un tratament"}</CardTitle>
-        <CardDescription>Durata și descrierea sunt folosite când tratamentul este bifat într-un interval din calendar.</CardDescription>
+        <CardTitle>{initialValues ? ui("Editează {0}", treatmentSnapshotName(initialValues.name, language)) : ui("Adaugă un tratament")}</CardTitle>
+        <CardDescription>{ui("Durata și descrierea sunt folosite când tratamentul este bifat într-un interval din calendar.")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-5" onSubmit={submit}>
           {initialValues ? (
-            <div className="rounded-xl border bg-muted/20 p-4"><p className="font-medium">{initialValues.name}</p><p className="mt-1 text-sm text-muted-foreground">{initialValues.catalogDescription}</p></div>
+            <div className="rounded-xl border bg-muted/20 p-4"><p className="font-medium">{treatmentSnapshotName(initialValues.name, language)}</p><p className="mt-1 text-sm text-muted-foreground">{treatmentSnapshotDescription(initialValues.name, initialValues.catalogDescription, language)}</p></div>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="treatmentId">Tratament</Label>
+              <Label htmlFor="treatmentId">{ui("Tratament")}</Label>
               <Select name="treatmentId" disabled={disabled} required>
-                <SelectTrigger id="treatmentId" className="w-full"><SelectValue placeholder="Selectează tratamentul" /></SelectTrigger>
-                <SelectContent>{catalogTreatments.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
+                <SelectTrigger id="treatmentId" className="w-full"><SelectValue placeholder={ui("Selectează tratamentul")} /></SelectTrigger>
+                <SelectContent>{catalogTreatments.map((item) => <SelectItem key={item.id} value={item.id}>{treatmentSnapshotName(item.name, language)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}
-          <div className="space-y-2"><Label htmlFor="durationMinutes">Durată (minute)</Label><Input id="durationMinutes" name="durationMinutes" type="number" min={15} max={480} step={15} required defaultValue={initialValues?.durationMinutes ?? 60} disabled={disabled} /></div>
-          <div className="space-y-2"><Label htmlFor="description">Descriere (opțional)</Label><textarea id="description" name="description" maxLength={1000} rows={5} defaultValue={initialValues?.description ?? ""} disabled={disabled} className="w-full rounded-md border bg-transparent px-3 py-2 text-sm" /></div>
-          {errorMessage ? <p role="alert" className="text-sm text-destructive">{errorMessage}</p> : null}
-          <div className="flex gap-2"><Button type="submit" disabled={disabled}>{isPending ? "Se salvează…" : "Salvează"}</Button><Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>Anulează</Button></div>
+          <div className="space-y-2"><Label htmlFor="durationMinutes">{ui("Durată (minute)")}</Label><Input id="durationMinutes" name="durationMinutes" type="number" min={15} max={480} step={15} required defaultValue={initialValues?.durationMinutes ?? 60} disabled={disabled} /></div>
+          <div className="space-y-2"><Label htmlFor="description">{ui("Descriere (opțional)")}</Label><textarea id="description" name="description" maxLength={1000} rows={5} defaultValue={initialValues?.description ?? ""} disabled={disabled} className="w-full rounded-md border bg-transparent px-3 py-2 text-sm" /></div>
+          {errorMessage ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(errorMessage)}</p> : null}
+          <div className="flex gap-2"><Button type="submit" disabled={disabled}>{isPending ? ui("Se salvează…") : ui("Salvează")}</Button><Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>{ui("Anulează")}</Button></div>
         </form>
       </CardContent>
     </Card>

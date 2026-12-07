@@ -2,19 +2,24 @@ import { CalendarDays } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentCalendar } from "@/components/student-calendar/student-calendar";
 import { BackLink } from "@/components/ui/back-link";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
 import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
-export const metadata: Metadata = {
-  title: "Calendar și disponibilitate",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Calendar și disponibilitate"),
   description:
-    "Gestionează calendarul, disponibilitatea și cererile pacienților.",
+    ui("Gestionează calendarul, disponibilitatea și cererile pacienților."),
 };
+}
 
 export default async function StudentCalendarPage() {
+  const ui = await getUiMessages();
   const session = await requireStudentPageSession();
   if (await missingAccountPolicy(session.user)) redirect("/confirma-reguli");
   const studentProfile = await prisma.studentProfile.findUnique({
@@ -38,11 +43,11 @@ export default async function StudentCalendarPage() {
                   <CalendarDays className="size-5" aria-hidden="true" />
                 </span>
                 <h1 className="text-3xl font-semibold tracking-tight">
-                  Calendar și disponibilitate
+                  {ui("Calendar și disponibilitate")}
                 </h1>
               </div>
               <p className="max-w-3xl text-muted-foreground">
-                Creează sloturi unice sau recurente și gestionează cererile pacienților.
+                {ui("Creează sloturi unice sau recurente și gestionează cererile pacienților.")}
               </p>
             </div>
           </div>

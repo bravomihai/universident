@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { Home, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
@@ -11,6 +12,7 @@ type ErrorPageProps = {
 };
 
 export default function ErrorPage({ reset }: ErrorPageProps) {
+  const ui = useUiMessages();
   return (
     <main id="main-content" className="app-page flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
       <Card className="w-full max-w-xl">
@@ -20,21 +22,21 @@ export default function ErrorPage({ reset }: ErrorPageProps) {
           </span>
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Pagina nu a putut fi încărcată
+              {ui("Pagina nu a putut fi încărcată")}
             </h1>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Problema poate fi temporară. Încearcă din nou sau revino la pagina principală.
+              {ui("Problema poate fi temporară. Încearcă din nou sau revino la pagina principală.")}
             </p>
           </div>
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
             <Button type="button" onClick={reset}>
               <RefreshCw aria-hidden="true" />
-              Încearcă din nou
+              {ui("Încearcă din nou")}
             </Button>
             <Button asChild variant="outline">
               <Link href="/">
                 <Home aria-hidden="true" />
-                Înapoi acasă
+                {ui("Înapoi acasă")}
               </Link>
             </Button>
           </div>

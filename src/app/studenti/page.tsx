@@ -55,7 +55,7 @@ export async function generateMetadata({
     ? await getSeoSearchCombinations(treatment.slug, city.slug)
     : [];
   const count = combinations.find((entry) => entry.treatment.slug === treatmentSlug && entry.city.slug === citySlug)?.studentCount ?? 0;
-  return studentSearchMetadata(params, treatment, city, count, PUBLIC_STUDENTS_PAGE_SIZE);
+  return studentSearchMetadata(params, treatment, city, count, PUBLIC_STUDENTS_PAGE_SIZE, await getLanguage());
 }
 
 export default async function StudentsPage({ searchParams }: StudentsPageProps) {
@@ -109,6 +109,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <StructuredData data={session ? null : studentSearchStructuredData({
+        language,
         params, treatment, city, results: search?.results ?? [], pageSize: PUBLIC_STUDENTS_PAGE_SIZE,
       })} />
       <div className="w-full max-w-6xl space-y-6 sm:space-y-8">

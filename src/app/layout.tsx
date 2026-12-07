@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 
+import { getUiMessages } from "@/lib/language/server";
 import { NavigationProvider } from "@/components/navigation/navigation-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -28,7 +29,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
   applicationName: "Universident",
   appleWebApp: { title: "Universident", capable: false },
   title: {
@@ -36,8 +39,9 @@ export const metadata: Metadata = {
     template: "%s | Universident",
   },
   description:
-    "Universident conectează pacienții cu studenți la medicină dentară, pentru tratamente sub supervizare.",
+    ui("Universident conectează pacienții cu studenți la medicină dentară, pentru tratamente sub supervizare."),
 };
+}
 
 export default async function RootLayout({
   children,

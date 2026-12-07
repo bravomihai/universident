@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentLocationsManager } from "@/components/student/student-locations-manager";
 import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
-export const metadata: Metadata = {
-  title: "Locații",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Locații"),
   description:
-    "Administrează locațiile în care primești pacienți.",
+    ui("Administrează locațiile în care primești pacienți."),
 };
+}
 
 export default async function StudentLocationsPage() {
   const session = await requireStudentPageSession();

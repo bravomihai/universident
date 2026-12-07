@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import {
   type SubmitEvent,
@@ -24,6 +25,8 @@ export function EmailVerificationForm({
   emailWasSent = false,
   signInHref = "/autentificare",
 }: EmailVerificationFormProps) {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const emailInputRef = useRef<HTMLInputElement>(null);
   const [isPending, setIsPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(
@@ -100,7 +103,7 @@ export function EmailVerificationForm({
       <form className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="verification-email"
-          label="Adresă de email"
+          label={ui("Adresă de email")}
         >
           <Input
             id="verification-email"
@@ -114,9 +117,9 @@ export function EmailVerificationForm({
 
         <PendingSubmitButton
           isPending={isPending}
-          pendingText="Se trimite..."
+          pendingText={ui("Se trimite...")}
         >
-          Retrimite emailul de verificare
+          {ui("Retrimite emailul de verificare")}
         </PendingSubmitButton>
       </form>
 
@@ -127,7 +130,7 @@ export function EmailVerificationForm({
             aria-live="polite"
             className="text-center text-sm text-muted-foreground"
           >
-            {statusMessage}
+            {localizeFeedback(statusMessage)}
           </p>
         ) : null}
 
@@ -136,17 +139,17 @@ export function EmailVerificationForm({
             role="alert"
             className="text-center text-sm text-destructive"
           >
-            {errorMessage}
+            {localizeFeedback(errorMessage)}
           </p>
         ) : null}
 
         <p className="text-center text-sm text-muted-foreground">
-          Ai verificat deja adresa?{" "}
+          {ui("Ai verificat deja adresa?")}{" "}
           <Link
             href={signInHref}
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Continuă către autentificare
+            {ui("Continuă către autentificare")}
           </Link>
         </p>
       </div>

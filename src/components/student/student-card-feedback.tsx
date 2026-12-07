@@ -10,6 +10,7 @@ type StudentCardFeedbackMessageProps = {
 export function StudentCardFeedbackMessage({
   feedback,
 }: StudentCardFeedbackMessageProps) {
+  const localizeFeedback = useUiFeedback();
   return (
     <div className="min-h-10">
       {feedback ? (
@@ -24,9 +25,9 @@ export function StudentCardFeedbackMessage({
               : "rounded-xl border bg-muted/30 px-3 py-2 text-sm text-foreground"
           }
         >
-          {feedback.message}
+          {localizeFeedback(feedback.message)}
         </p>
       ) : null}
     </div>
   );
-}
+}import { useUiFeedback } from "@/components/layout/language-provider";

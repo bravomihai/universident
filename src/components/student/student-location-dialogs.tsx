@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages } from "@/components/layout/language-provider";
 import { Archive } from "lucide-react";
 
 import {
@@ -27,6 +28,7 @@ export function StudentLocationArchiveDialog({
   onCancel,
   onConfirm,
 }: StudentLocationArchiveDialogProps) {
+  const ui = useUiMessages();
   return (
     <AlertDialog
       open={locationName !== null}
@@ -42,27 +44,23 @@ export function StudentLocationArchiveDialog({
             <Archive aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>
-            Arhivezi locația „{locationName}”?
+            {ui("Arhivezi locația „{0}”?", locationName ?? "")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Locația nu va mai apărea în lista obișnuită și nu va mai
-            putea fi selectată în calendar. O vei
-            găsi în Cont &gt; Resurse arhivate și o vei putea restaura
-            ulterior. Intervalele viitoare care folosesc locația trebuie
-            eliminate înainte de arhivare.
+            {ui("Locația nu va mai apărea în lista obișnuită și nu va mai putea fi selectată în calendar. O vei găsi în Cont > Resurse arhivate și o vei putea restaura ulterior. Intervalele viitoare care folosesc locația trebuie eliminate înainte de arhivare.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>
-            Anulează
+            {ui("Anulează")}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={isPending}
             onClick={onConfirm}
           >
-            Arhivează locația
+            {ui("Arhivează locația")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

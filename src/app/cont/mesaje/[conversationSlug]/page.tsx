@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getUiMessages } from "@/lib/language/server";
 import { ChatInbox } from "@/components/chat/chat-inbox";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { requireChatPageSession } from "@/lib/chat/chat-page-session";
 import { getChatPage, listChatConversations } from "@/lib/chat/service";
 import { ChatError } from "@/lib/chat/errors";
 
-export const metadata: Metadata = { title: "Conversație", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return { title: ui("Conversație"), robots: { index: false, follow: false } };
+}
 export default async function ConversationPage({ params }: { params: Promise<{ conversationSlug: string }> }) {
+  const ui = await getUiMessages();
   const { conversationSlug } = await params;
   const session = await requireChatPageSession(`/cont/mesaje/${encodeURIComponent(conversationSlug)}`);
   let data;
@@ -16,7 +21,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ c
   if (conversationSlug !== data.conversation.slug) redirect(`/cont/mesaje/${data.conversation.slug}`);
   const inbox = await listChatConversations(session.user, data.conversation.past);
   return <main id="main-content" className="app-page chat-page flex justify-center px-4 py-2 sm:px-6 sm:py-4"><div className="flex min-h-0 w-full max-w-6xl flex-col">
-    <h1 className="sr-only">Conversație cu {data.conversation.counterpartName}</h1>
+    <h1 className="sr-only">{ui("Conversație cu")}{" "}{data.conversation.counterpartName}</h1>
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border bg-card md:grid-cols-[19rem_minmax(0,1fr)]">
       <div className="hidden min-h-0 overflow-hidden border-r md:grid"><ChatInbox initialData={inbox} initialPast={data.conversation.past} selectedSlug={conversationSlug} /></div>
       <ChatPanel key={conversationSlug} initialData={data} />

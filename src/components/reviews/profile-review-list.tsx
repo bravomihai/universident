@@ -1,15 +1,12 @@
-import { getTranslations } from "@/lib/language/server";
+import { languageLocale } from "@/lib/language/language";
+import { treatmentSnapshotName } from "@/lib/language/treatments";
+import { getTranslations, getLanguage } from "@/lib/language/server";
 import Link from "@/components/navigation/app-link";
 
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import type { ProfileReviewData } from "@/lib/reviews/profile-review-service";
-
-const reviewDateFormatter = new Intl.DateTimeFormat("ro-RO", {
-  dateStyle: "medium",
-  timeZone: "Europe/Bucharest",
-});
 
 export async function ProfileReviewList({
   data,
@@ -21,6 +18,8 @@ export async function ProfileReviewList({
   showDescription?: boolean;
 }) {
   const t = await getTranslations();
+  const language = await getLanguage();
+  const reviewDateFormatter = new Intl.DateTimeFormat(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short", year: "numeric" });
   return (
     <section id="recenzii" aria-labelledby="profile-reviews-title" className="scroll-mt-24 space-y-3">
       <div className="card-adjacent">
@@ -54,7 +53,7 @@ export async function ProfileReviewList({
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {review.treatmentName} · {reviewDateFormatter.format(review.appointmentDate)}
+                      {treatmentSnapshotName(review.treatmentName, language)} · {reviewDateFormatter.format(review.appointmentDate)}
                     </p>
                   </div>
                 </div>

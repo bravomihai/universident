@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage, useTranslations } from "@/components/layout/language-provider";
+import { languageLocale } from "@/lib/language/language";
 import { Star } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
@@ -28,7 +29,11 @@ export function RatingStars({
   const language = useLanguage();
   const t = useTranslations();
   const halfStars = Math.round((averageRating ?? 0) * 2);
-  const averageLabel = reviewCount > 0 ? averageRating?.toFixed(1) : undefined;
+  const averageLabel = reviewCount > 0 && averageRating !== null
+    ? new Intl.NumberFormat(language === "ro" ? "en-GB" : languageLocale[language], {
+        minimumFractionDigits: 1, maximumFractionDigits: 1,
+      }).format(averageRating)
+    : undefined;
   const reviewLabel = reviewCount === 1
     ? t("1 recenzie", "1 review", "1 avis")
     : t(`${reviewCount} recenzii`, `${reviewCount} reviews`, `${reviewCount} avis`);

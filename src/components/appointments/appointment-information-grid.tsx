@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Info, MapPin, MessageSquare, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
+import type { Language } from "@/lib/language/language";
+import { uiMessages } from "@/lib/language/ui-messages";
 import { RatingStars } from "@/components/reviews/rating-summary";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import {
@@ -34,10 +36,12 @@ function DetailPanel({ icon: Icon, title, children, className }: {
   );
 }
 
-export function AppointmentInformationGrid({ appointment, counterpart }: {
+export function AppointmentInformationGrid({ appointment, counterpart, language = "ro" }: {
   appointment: AppointmentCardSource;
   counterpart: AppointmentCounterpart;
+  language?: Language;
 }) {
+  const ui = uiMessages(language);
   const profile = (
     <div className={cn(panelClass, counterpart.href && "ui-card-interactive")}>
       <div className="flex items-start gap-3">
@@ -59,7 +63,7 @@ export function AppointmentInformationGrid({ appointment, counterpart }: {
             <RatingStars {...counterpart.summary} className="gap-1.5" />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {counterpart.href ? "Vezi profilul și recenziile" : "Profilul nu este disponibil public."}
+            {counterpart.href ? ui("Vezi profilul și recenziile") : ui("Profilul nu este disponibil public.")}
           </p>
         </>
       ) : null}
@@ -72,28 +76,34 @@ export function AppointmentInformationGrid({ appointment, counterpart }: {
         <Link
           href={counterpart.href}
           className={clickableCardLinkClassName}
-          aria-label={`Vezi profilul: ${counterpart.name}`}
+          aria-label={ui("Vezi profilul: {0}", counterpart.name)}
         >
           {profile}
         </Link>
       ) : profile}
-      <DetailPanel icon={ShieldCheck} title="Supervizare">
-        <p className="font-medium">{treatmentSupervisionLabel(appointment.studentUniversitySnapshot)}</p>
+      <DetailPanel icon={ShieldCheck} title={ui("Supervizare")}>
+        <p className="font-medium">{treatmentSupervisionLabel(appointment.studentUniversitySnapshot, language)}</p>
       </DetailPanel>
-      <DetailPanel icon={MapPin} title="Locație">
+      <DetailPanel icon={MapPin} title={ui("Locație")}>
         <p className="font-medium">{appointment.locationNameSnapshot}</p>
         <p className="mt-1 whitespace-pre-line text-muted-foreground">{appointment.locationAddressSnapshot}</p>
       </DetailPanel>
-      <DetailPanel icon={MessageSquare} title="Mesajul pacientului">
+      <DetailPanel icon={MessageSquare} title={ui("Mesajul pacientului")}>
         {appointment.patientNote?.trim() ? (
           <p className="whitespace-pre-wrap font-medium">{appointment.patientNote}</p>
         ) : (
-          <p className="text-muted-foreground">Nu a fost adăugat niciun mesaj.</p>
+          <p className="text-muted-foreground">{ui("Nu a fost adăugat niciun mesaj.")}</p>
         )}
       </DetailPanel>
       {appointment.statusReason ? (
-        <DetailPanel icon={Info} title="Motiv" className="sm:col-span-2">
-          <p className="whitespace-pre-wrap">{appointment.statusReason}</p>
+        <DetailPanel icon={Info} title={ui("Motiv")} className="sm:col-span-2">
+          <p className="whitespace-pre-wrap">{appointment.participantDeleted && appointment.statusReason === "Contul unuia dintre participanți a fost șters."
+            ? ui("Contul unuia dintre participanți a fost șters.")
+            : appointment.status === "EXPIRED" && appointment.statusReason === "Cererea a expirat după 24 de ore sau la ora programată, oricare a venit prima."
+              ? ui("Cererea a expirat după 24 de ore sau la ora programată, oricare a venit prima.")
+              : appointment.status === "SUPERSEDED" && appointment.statusReason === "O altă cerere suprapusă a pacientului a fost confirmată."
+                ? ui("O altă cerere suprapusă a pacientului a fost confirmată.")
+                : appointment.statusReason}</p>
         </DetailPanel>
       ) : null}
     </div>

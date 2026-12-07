@@ -2,17 +2,21 @@ import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { getUiMessages } from "@/lib/language/server";
 import { StudentLocationFormController } from "@/components/student/student-location-form-controller";
 import { BackLink } from "@/components/ui/back-link";
 import { prisma } from "@/lib/prisma";
 import { isStudentLocationRouteKey } from "@/lib/student-locations/student-location-route-key";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
-export const metadata: Metadata = {
-  title: "Editează locația",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Editează locația"),
   description:
-    "Editează o locație din profilul profesional de student.",
+    ui("Editează o locație din profilul profesional de student."),
 };
+}
 
 type EditStudentLocationPageProps = {
   params: Promise<{
@@ -23,6 +27,7 @@ type EditStudentLocationPageProps = {
 export default async function EditStudentLocationPage({
   params,
 }: EditStudentLocationPageProps) {
+  const ui = await getUiMessages();
   const session = await requireStudentPageSession();
   const { routeKey } = await params;
 
@@ -87,19 +92,17 @@ export default async function EditStudentLocationPage({
               <MapPin className="size-5" aria-hidden="true" />
             </span>
             <h1 className="text-3xl font-semibold tracking-tight">
-              Editează locația
+              {ui("Editează locația")}
             </h1>
           </div>
           <p className="text-muted-foreground">
-            Modifică datele locației fără a schimba adresa sa stabilă
-            din navigarea contului.
+            {ui("Modifică datele locației fără a schimba adresa sa stabilă din navigarea contului.")}
           </p>
         </div>
 
         {cities.length === 0 ? (
           <p className="rounded-2xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-            Catalogul platformei nu conține momentan niciun oraș
-            activ. Modificările nu pot fi salvate.
+            {ui("Catalogul platformei nu conține momentan niciun oraș activ. Modificările nu pot fi salvate.")}
           </p>
         ) : null}
 

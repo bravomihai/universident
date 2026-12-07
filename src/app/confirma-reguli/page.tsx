@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getUiMessages } from "@/lib/language/server";
 import { AuthFormCard } from "@/components/auth/auth-form-card";
 import { PolicyConfirmationForm } from "@/components/auth/policy-confirmation-form";
 import Link from "@/components/navigation/app-link";
@@ -9,9 +10,13 @@ import { safeChatReturnTo } from "@/lib/chat/policy";
 import { prisma } from "@/lib/prisma";
 import { privateRobots } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Confirmări pentru cont", robots: privateRobots };
+export async function generateMetadata() {
+  const ui = await getUiMessages();
+  return { title: ui("Confirmări pentru cont"), robots: privateRobots };
+}
 
 export default async function AccountConfirmationsPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const ui = await getUiMessages();
   const query = await searchParams;
   const chatDestination = safeChatReturnTo(query.next);
   const next = chatDestination ?? (query.next === "acasa" ? "acasa" : null);
@@ -31,13 +36,13 @@ export default async function AccountConfirmationsPage({ searchParams }: { searc
     : null;
 
   return (
-    <AuthFormCard title={confirmation.title} description="Citește și confirmă înainte de a continua.">
+    <AuthFormCard title={ui(confirmation.title)} description={ui("Citește și confirmă înainte de a continua.")}>
       <div className="space-y-4">
         {policy === "studentDeclaration" ? (
           <div className="space-y-2 text-sm">
-            <p>Revizuiește informațiile din profilul profesional înainte de a le confirma.</p>
-            {profile ? <p>{session.user.name} · {profile.university} · Anul {profile.studyYear}</p> : null}
-            <Link href="/cont/profil-student" className="font-medium underline underline-offset-4">Deschide profilul profesional &gt;</Link>
+            <p>{ui("Revizuiește informațiile din profilul profesional înainte de a le confirma.")}</p>
+            {profile ? <p>{session.user.name} · {profile.university}{" "}{ui("· Anul")}{" "}{profile.studyYear}</p> : null}
+            <Link href="/cont/profil-student" className="font-medium underline underline-offset-4">{ui("Deschide profilul profesional >")}</Link>
           </div>
         ) : (
           <Link
@@ -45,10 +50,10 @@ export default async function AccountConfirmationsPage({ searchParams }: { searc
             target="_blank"
             className="text-sm font-medium underline underline-offset-4"
           >
-            {policy === "patientPrivacy" ? "Citește informarea despre datele personale" : "Citește regulile și află cum sunt verificate mesajele"}
+            {policy === "patientPrivacy" ? ui("Citește informarea despre datele personale") : ui("Citește regulile și află cum sunt verificate mesajele")}
           </Link>
         )}
-        <PolicyConfirmationForm key={confirmation.version} version={confirmation.version} text={confirmation.text} next={next} />
+        <PolicyConfirmationForm key={confirmation.version} version={confirmation.version} text={ui(confirmation.text)} next={next} />
       </div>
     </AuthFormCard>
   );

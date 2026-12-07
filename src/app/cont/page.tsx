@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "@/components/navigation/app-link";
 import type { ReactNode } from "react";
 
+import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { AccountMessagesCard } from "@/components/chat/account-messages-card";
 import { StudentPublicationControl } from "@/components/student/student-publication-control";
@@ -35,16 +36,19 @@ import { prisma } from "@/lib/prisma";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
 import { getStudentPublicationReadiness } from "@/lib/student-publication/student-publication-readiness";
 
-export const metadata: Metadata = {
-  title: "Contul meu",
-  description: "Gestionează contul tău Universident.",
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUiMessages();
+  return {
+  title: ui("Contul meu"),
+  description: ui("Gestionează contul tău Universident."),
 };
+}
 
-const roleLabels: Record<UserRole, string> = {
+const roleLabels = {
   [UserRole.PATIENT]: "Pacient",
   [UserRole.STUDENT]: "Student",
   [UserRole.ADMIN]: "Administrator",
-};
+} as const;
 
 type DashboardLinkCardProps = {
   href: string;
@@ -137,8 +141,8 @@ function resourceCountLabel(
   return count === 1 ? `1 ${singularLabel}` : `${count} ${pluralLabel}`;
 }
 
-function compactBio(bio: string | null) {
-  if (!bio?.trim()) return "Adaugă o scurtă descriere profesională.";
+function compactBio(bio: string | null, fallback: string) {
+  if (!bio?.trim()) return fallback;
   const normalized = bio.trim().replace(/\s+/g, " ");
   return normalized.length > 180
     ? `${normalized.slice(0, 177).trimEnd()}...`
@@ -146,6 +150,8 @@ function compactBio(bio: string | null) {
 }
 
 export default async function AccountPage() {
+  const language = await getLanguage();
+  const ui = await getUiMessages();
   const session = await requireAccountPageSession();
   if (await missingAccountPolicy(session.user)) redirect("/confirma-reguli");
   const isStudent = session.user.role === UserRole.STUDENT;
@@ -211,8 +217,8 @@ export default async function AccountPage() {
     : null;
 
   const profileCompletion = !studentData?.profile
-    ? "Profil necompletat"
-    : "Profil complet";
+    ? ui("Profil necompletat")
+    : ui("Profil complet");
   const patientImage = isPatient
     ? await prisma.patientProfileImage.findFirst({
         where: { patientProfile: { userId: session.user.id } },
@@ -243,27 +249,27 @@ export default async function AccountPage() {
               </span>
             )}
             <h1 className="text-3xl font-semibold tracking-tight">
-              Bun venit, {session.user.name}
+              {ui("Bun venit,")}{" "}{session.user.name}
             </h1>
           </div>
           {!isStudent ? (
             <p className="text-muted-foreground">
-              Programările și informațiile tale, la îndemână.
+              {ui("Programările și informațiile tale, la îndemână.")}
             </p>
           ) : null}
         </header>
 
         {studentData ? (
-          <section aria-label="Profil profesional" className="space-y-4">
+          <section aria-label={ui("Profil profesional")} className="space-y-4">
             <DashboardLinkCard
               href="/cont/profil-student"
               icon={GraduationCap}
-              title="Profil profesional"
-              description="Datele profesionale afișate în profilul tău."
-              action="Editează profilul"
+              title={ui("Profil profesional")}
+              description={ui("Datele profesionale afișate în profilul tău.")}
+              action={ui("Editează profilul")}
               status={profileCompletion}
               statusVariant={
-                profileCompletion === "Profil complet" ? "success" : "default"
+                profileCompletion === ui("Profil complet") ? "success" : "default"
               }
             >
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
@@ -276,20 +282,20 @@ export default async function AccountPage() {
                     <p className="font-semibold">{session.user.name}</p>
                     <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                       {studentData.profile
-                        ? compactBio(studentData.profile.bio)
-                        : "Completează universitatea, anul de studiu și descrierea profesională."}
+                        ? compactBio(studentData.profile.bio, ui("Adaugă o scurtă descriere profesională."))
+                        : ui("Completează universitatea, anul de studiu și descrierea profesională.")}
                     </p>
                   </div>
                 </div>
                 {studentData.profile ? (
                   <dl className="grid grid-cols-2 gap-4 text-sm sm:border-l sm:pl-5">
                     <div>
-                      <dt className="text-xs text-muted-foreground">Universitate</dt>
+                      <dt className="text-xs text-muted-foreground">{ui("Universitate")}</dt>
                       <dd className="font-medium">{studentData.profile.university}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted-foreground">An de studiu</dt>
-                      <dd className="font-medium">Anul {studentData.profile.studyYear}</dd>
+                      <dt className="text-xs text-muted-foreground">{ui("An de studiu")}</dt>
+                      <dd className="font-medium">{ui("Anul")}{" "}{studentData.profile.studyYear}</dd>
                     </div>
                   </dl>
                 ) : null}
@@ -303,9 +309,9 @@ export default async function AccountPage() {
                     <RefreshCw className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 space-y-1">
-                    <h2 className="font-semibold">Actualizarea profilului</h2>
+                    <h2 className="font-semibold">{ui("Actualizarea profilului")}</h2>
                     <p className="text-sm text-muted-foreground">
-                      Confirmă că informațiile și disponibilitatea ta sunt la zi.
+                      {ui("Confirmă că informațiile și disponibilitatea ta sunt la zi.")}
                     </p>
                   </div>
                 </div>
@@ -341,22 +347,22 @@ export default async function AccountPage() {
               <DashboardLinkCard
                 href="/cont/securitate"
                 icon={ShieldCheck}
-                title="Securitatea contului"
-                description="Gestionează datele de autentificare și securitatea contului."
-                action="Gestionează securitatea"
+                title={ui("Securitatea contului")}
+                description={ui("Gestionează datele de autentificare și securitatea contului.")}
+                action={ui("Gestionează securitatea")}
               >
                 <dl className="grid gap">
                   <div>
-                    <dt className="text-xs text-muted-foreground">Email</dt>
+                    <dt className="text-xs text-muted-foreground">{ui("Email")}</dt>
                     <dd className="truncate font-medium" title={session.user.email}>
                       {session.user.email}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-xs text-muted-foreground">Rol</dt>
+                    <dt className="text-xs text-muted-foreground">{ui("Rol")}</dt>
                     <dd className="font-medium">
-                      {roleLabels[session.user.role]}
+                      {ui(roleLabels[session.user.role])}
                     </dd>
                   </div>
                 </dl>
@@ -367,19 +373,19 @@ export default async function AccountPage() {
         ) : null}
 
         {isStudent || isPatient ? (
-          <section aria-label="Mesajele contului">
+          <section aria-label={ui("Mesajele contului")}>
             <AccountMessagesCard initialCount={unreadMessages} />
           </section>
         ) : null}
 
         {appointmentData ? (
-          <section aria-label="Programările contului" className="grid gap-4">
+          <section aria-label={ui("Programările contului")} className="grid gap-4">
             <DashboardLinkCard
               href="/cont/programari"
               icon={CalendarDays}
-              title="Programările mele"
-              description={isStudent ? "Cererile și întâlnirile pacienților tăi." : "Cererile trimise și întâlnirile tale."}
-              action="Vezi programările"
+              title={ui("Programările mele")}
+              description={isStudent ? ui("Cererile și întâlnirile pacienților tăi.") : ui("Cererile trimise și întâlnirile tale.")}
+              action={ui("Vezi programările")}
               actionOnDesktop
               emphasized={appointmentData.unreadNotificationCount > 0}
               prefetch={false}
@@ -393,7 +399,7 @@ export default async function AccountPage() {
                   }
                 >
                   {formatUnreadAppointmentNotifications(
-                    appointmentData.unreadNotificationCount,
+                    appointmentData.unreadNotificationCount, language,
                   )}
                 </p>
               </div>
@@ -402,7 +408,7 @@ export default async function AccountPage() {
         ) : null}
 
         {studentData ? (
-          <section aria-label="Calendar și disponibilitate">
+          <section aria-label={ui("Calendar și disponibilitate")}>
             <Link href="/cont/calendar" className={clickableCardLinkClassName}>
               <Card className={clickableCardClassName}>
                 <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -411,16 +417,16 @@ export default async function AccountPage() {
                       <CalendarDays className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 space-y-1">
-                      <h2 className="font-semibold">Calendar și disponibilitate</h2>
+                      <h2 className="font-semibold">{ui("Calendar și disponibilitate")}</h2>
                       <p className="text-sm text-muted-foreground">
-                        Organizează sloturile în care poți primi pacienți.
+                        {ui("Organizează sloturile în care poți primi pacienți.")}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 sm:ml-auto sm:shrink-0 sm:justify-end">
                     <span className="inline-flex items-center gap-1 text-sm font-medium">
-                      Deschide calendarul
+                      {ui("Deschide calendarul")}
                       <span
                         className={clickableCardIndicatorClassName}
                         aria-hidden="true"
@@ -437,15 +443,15 @@ export default async function AccountPage() {
 
         {studentData ? (
           <section
-            aria-label="Administrare profesională"
+            aria-label={ui("Administrare profesională")}
             className="grid gap-4 md:grid-cols-2"
           >
             <DashboardLinkCard
               href="/cont/tratamente"
               icon={Stethoscope}
-              title="Tratamente"
-              description="Serviciile oferite și asocierile lor."
-              action="Gestionează tratamentele"
+              title={ui("Tratamente")}
+              description={ui("Serviciile oferite și asocierile lor.")}
+              action={ui("Gestionează tratamentele")}
             >
               <p className="font-medium">
                 {resourceCountLabel(
@@ -458,15 +464,15 @@ export default async function AccountPage() {
             <DashboardLinkCard
               href="/cont/locatii"
               icon={MapPin}
-              title="Locații"
-              description="Locurile în care poți primi pacienți."
-              action="Gestionează locațiile"
+              title={ui("Locații")}
+              description={ui("Locurile în care poți primi pacienți.")}
+              action={ui("Gestionează locațiile")}
             >
               <p className="font-medium">
                 {resourceCountLabel(
                   studentData.activeLocations,
-                  "locație",
-                  "locații",
+                  ui("locație"),
+                  ui("locații"),
                 )}
               </p>
             </DashboardLinkCard>
@@ -475,19 +481,19 @@ export default async function AccountPage() {
 
         {!isStudent && appointmentData ? (
           <section
-            aria-label="Profil și detalii cont"
+            aria-label={ui("Profil și detalii cont")}
             className="grid gap-4 md:grid-cols-2"
           >
             <DashboardLinkCard
               href="/cont/profil-pacient"
               icon={UserRound}
-              title="Profil pacient"
-              description="Datele profilului și recenziile tale."
-              action="Editează profilul"
+              title={ui("Profil pacient")}
+              description={ui("Datele profilului și recenziile tale.")}
+              action={ui("Editează profilul")}
               status={
                 appointmentData.patientProfile?.dateOfBirth
-                  ? "Profil complet"
-                  : "Profil incomplet"
+                  ? ui("Profil complet")
+                  : ui("Profil incomplet")
               }
               statusVariant={
                 appointmentData.patientProfile?.dateOfBirth
@@ -501,8 +507,8 @@ export default async function AccountPage() {
                   <p className="font-semibold">{session.user.name}</p>
                   <p className="text-muted-foreground">
                     {appointmentData.patientProfile?.bio?.trim()
-                      ? compactBio(appointmentData.patientProfile.bio)
-                      : "Poți adăuga o descriere opțională pentru studenții cu care ai o programare."}
+                      ? compactBio(appointmentData.patientProfile.bio, ui("Adaugă o scurtă descriere profesională."))
+                      : ui("Poți adăuga o descriere opțională pentru studenții cu care ai o programare.")}
                   </p>
                 </div>
               </div>
@@ -511,22 +517,22 @@ export default async function AccountPage() {
             <DashboardLinkCard
               href="/cont/securitate"
               icon={ShieldCheck}
-              title="Securitatea contului"
-              description="Gestionează datele de autentificare și securitatea contului."
-              action="Gestionează securitatea"
+              title={ui("Securitatea contului")}
+              description={ui("Gestionează datele de autentificare și securitatea contului.")}
+              action={ui("Gestionează securitatea")}
             >
               <dl className="grid gap">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Email</dt>
+                  <dt className="text-xs text-muted-foreground">{ui("Email")}</dt>
                   <dd className="truncate font-medium" title={session.user.email}>
                     {session.user.email}
                   </dd>
                 </div>
 
                 <div>
-                  <dt className="text-xs text-muted-foreground">Rol</dt>
+                  <dt className="text-xs text-muted-foreground">{ui("Rol")}</dt>
                   <dd className="font-medium">
-                    {roleLabels[session.user.role]}
+                    {ui(roleLabels[session.user.role])}
                   </dd>
                 </div>
               </dl>
@@ -535,13 +541,13 @@ export default async function AccountPage() {
         ) : null}
 
         {studentData ? (
-          <section aria-label="Resurse arhivate">
+          <section aria-label={ui("Resurse arhivate")}>
             <DashboardLinkCard
               href="/cont/resurse-arhivate"
               icon={Archive}
-              title="Resurse arhivate"
-              description="Tratamente și locații păstrate pentru restaurare."
-              action="Vezi resursele arhivate"
+              title={ui("Resurse arhivate")}
+              description={ui("Tratamente și locații păstrate pentru restaurare.")}
+              action={ui("Vezi resursele arhivate")}
               actionOnDesktop
             >
               <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -555,8 +561,8 @@ export default async function AccountPage() {
                 <span>
                   {resourceCountLabel(
                     studentData.archivedLocations,
-                    "locație",
-                    "locații",
+                    ui("locație"),
+                    ui("locații"),
                   )}
                 </span>
               </div>

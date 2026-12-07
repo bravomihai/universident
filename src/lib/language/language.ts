@@ -8,6 +8,12 @@ export const languages = {
 
 export type Language = keyof typeof languages;
 
+export const languageLocale: Record<Language, string> = {
+  ro: "ro-RO",
+  en: "en-GB",
+  fr: "fr-FR",
+};
+
 export function isLanguage(value: string | undefined): value is Language {
   return value === "ro" || value === "en" || value === "fr";
 }

@@ -17,10 +17,12 @@ import { homeMetadata } from "@/lib/seo/metadata";
 import { PublicQuestions } from "@/components/home/public-questions";
 import { StructuredData } from "@/components/seo/structured-data";
 import { homeStructuredData } from "@/lib/seo/structured-data";
-import { getTranslations } from "@/lib/language/server";
+import { getLanguage, getTranslations } from "@/lib/language/server";
 import "@/components/home/home.css";
 
-export const generateMetadata = homeMetadata;
+export async function generateMetadata() {
+  return homeMetadata(await getLanguage());
+}
 
 async function HomeStudentSearch() {
   const t = await getTranslations();
@@ -48,12 +50,13 @@ async function HomeStudentSearch() {
 }
 
 export default async function Home() {
+  const language = await getLanguage();
   const t = await getTranslations();
   const session = await auth.api.getSession({ headers: await headers() });
   const excludedUserId = session?.user.role === UserRole.STUDENT ? session.user.id : undefined;
   return (
     <main id="main-content" className="home-page">
-      <StructuredData data={homeStructuredData()} />
+      <StructuredData data={homeStructuredData(language)} />
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero-inner">
           <div className="home-hero-intro">

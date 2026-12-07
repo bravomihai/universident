@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,8 @@ import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
 
 export function ConfirmAccountDeletion() {
+  const localizeFeedback = useUiFeedback();
+  const ui = useUiMessages();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -44,17 +47,17 @@ export function ConfirmAccountDeletion() {
 
   if (deleted) return (
     <div className="space-y-4">
-      <p role="status">Contul tău a fost șters.</p>
-      <Button asChild variant="outline"><Link href="/">Pagina principală &gt;</Link></Button>
+      <p role="status">{ui("Contul tău a fost șters.")}</p>
+      <Button asChild variant="outline"><Link href="/">{ui("Pagina principală >")}</Link></Button>
     </div>
   );
 
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground">Ștergerea este definitivă. Programările viitoare vor fi anulate, iar în istoricul celorlalți vei apărea drept „Cont șters”.</p>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <p className="text-muted-foreground">{ui("Ștergerea este definitivă. Programările viitoare vor fi anulate, iar în istoricul celorlalți vei apărea drept „Cont șters”.")}</p>
+      {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       <Button type="button" variant="destructive" onClick={confirm} disabled={pending}>
-        {pending ? "Se șterge..." : "Confirmă ștergerea contului"}
+        {pending ? ui("Se șterge...") : ui("Confirmă ștergerea contului")}
       </Button>
     </div>
   );
