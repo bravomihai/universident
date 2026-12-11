@@ -4,6 +4,7 @@ import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { type FormEvent } from "react";
 
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,7 @@ export function StudentTreatmentForm({
             </div>
           )}
           <div className="space-y-2"><Label htmlFor="durationMinutes">{ui("Durată (minute)")}</Label><Input id="durationMinutes" name="durationMinutes" type="number" min={15} max={480} step={15} required defaultValue={initialValues?.durationMinutes ?? 60} disabled={disabled} /></div>
-          <div className="space-y-2"><Label htmlFor="description">{ui("Descriere (opțional)")}</Label><textarea id="description" name="description" maxLength={1000} rows={5} defaultValue={initialValues?.description ?? ""} disabled={disabled} className="w-full rounded-md border bg-transparent px-3 py-2 text-sm" /></div>
+          <div className="space-y-2"><Label htmlFor="description">{ui("Descriere (opțional)")}</Label><AutosizeTextarea id="description" name="description" maxLength={1000} defaultValue={initialValues?.description ?? ""} disabled={disabled} /></div>
           {errorMessage ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(errorMessage)}</p> : null}
           <div className="flex gap-2"><Button type="submit" disabled={disabled}>{isPending ? ui("Se salvează…") : ui("Salvează")}</Button><Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>{ui("Anulează")}</Button></div>
         </form>
