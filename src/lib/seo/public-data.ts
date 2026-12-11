@@ -19,6 +19,14 @@ export const getSeoStudentProfile = cache(async (publicSlug: string) => {
   });
 });
 
+export async function getPublishedStudentProfileName(publicSlug: string) {
+  const profile = await prisma.studentProfile.findFirst({
+    where: { ...publiclyEligibleStudentProfileWhere(), publicSlug },
+    select: { user: { select: { name: true } } },
+  });
+  return profile?.user.name;
+}
+
 export async function getSitemapStudentProfiles() {
   return prisma.studentProfile.findMany({
     where: seoStudentProfileWhere(),

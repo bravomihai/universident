@@ -12,7 +12,7 @@ import { TranslatableDescription } from "@/components/translations/translatable-
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
-import { getSeoStudentProfile } from "@/lib/seo/public-data";
+import { getPublishedStudentProfileName, getSeoStudentProfile } from "@/lib/seo/public-data";
 import { studentProfileMetadata } from "@/lib/seo/metadata";
 import { StructuredData } from "@/components/seo/structured-data";
 import { studentProfileStructuredData } from "@/lib/seo/structured-data";
@@ -40,7 +40,11 @@ export async function generateMetadata({
   params,
 }: PublicStudentProfilePageProps): Promise<Metadata> {
   const { studentSlug } = await params;
-  return studentProfileMetadata(await getSeoStudentProfile(studentSlug), await getLanguage());
+  const [profile, language] = await Promise.all([getSeoStudentProfile(studentSlug), getLanguage()]);
+  const previewName = !profile && !isPublicDeployment()
+    ? await getPublishedStudentProfileName(studentSlug)
+    : undefined;
+  return studentProfileMetadata(profile, language, previewName);
 }
 
 export default async function PublicStudentProfilePage({

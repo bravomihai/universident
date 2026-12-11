@@ -34,11 +34,13 @@ export function studentProfileMetadata(profile: {
   university: string;
   studyYear: number;
   user: { name: string };
-} | null, language: Language = "ro"): Metadata {
+} | null, language: Language = "ro", previewName?: string): Metadata {
   const ui = uiMessages(language);
-  if (!profile?.publicSlug) return { title: ui("Profil indisponibil"), robots: privateRobots };
+  const name = profile?.publicSlug ? profile.user.name : previewName;
+  const title = name ? ui("{0} — student la medicină dentară", name) : ui("Profil indisponibil");
+  if (!profile?.publicSlug) return { title, robots: privateRobots };
   return publicPageMetadata({
-    title: ui("{0} — student la medicină dentară", profile.user.name),
+    title,
     description: ui("{0}, student în anul {1} la {2}. Consultă profilul și tratamentele disponibile sub supervizare pe Universident.", profile.user.name, profile.studyYear, profile.university),
     path: `/studenti/${encodeURIComponent(profile.publicSlug)}`,
   });
