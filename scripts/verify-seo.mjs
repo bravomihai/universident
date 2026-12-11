@@ -28,6 +28,20 @@ function structuredData(html) {
   return [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
     .map((match) => JSON.parse(match[1]));
 }
+function studentCard(html, studentNumber) {
+  const links = html.matchAll(/<a\b[^>]*href="\/studenti\/student-verificare-(\d+)(?:\/programare\/[^"]+)?"[^>]*><\/a>(?=<div\b)/g);
+  const link = [...links].find((match) => Number(match[1]) === studentNumber);
+  assert.ok(link, `Missing card link for student ${studentNumber}`);
+  // The card follows its overlay link and can contain nested divs.
+  const start = link.index + link[0].length;
+  const card = html.slice(start);
+  let depth = 0;
+  for (const tag of card.matchAll(/<div\b[^>]*>|<\/div>/g)) {
+    depth += tag[0] === '</div>' ? -1 : 1;
+    if (depth === 0) return card.slice(0, tag.index + tag[0].length);
+  }
+  assert.fail(`Missing card content for student ${studentNumber}`);
+}
 async function withServer(environment, verify) {
   const port = await freePort();
   const server = spawn(process.execPath, ['--import', fixture, '.next/standalone/server.js'], {
@@ -136,7 +150,7 @@ await withServer('production', async (get) => {
       assert.equal(data[0]['@type'], 'CollectionPage');
       assert.equal(data[0].url, canonical);
     }
-    if (path === '/studenti') assert.match(result.body, /href="\/studenti\?tratament=igienizare&amp;oras=cluj-napoca"/);
+    if (path === '/studenti') assert.doesNotMatch(result.body, /href="\/studenti\?tratament=igienizare&amp;oras=cluj-napoca"/);
     if (path.includes('pagina=2')) {
       assert.match(result.body, /<title>Igienizare dentară în Cluj-Napoca — pagina 2 \| Universident<\/title>/);
       assert.match(result.body, /href="\/studenti\/student-verificare-/);
@@ -181,18 +195,14 @@ await withServer('production', async (get) => {
     await get("/studenti?tratament=igienizare&oras=cluj-napoca"),
   ]) {
     assert.equal(result.response.status, 200);
-    const cards = [...result.body.matchAll(/<a\b[^>]*href="\/studenti\/student-verificare-([02])(?:\/programare\/[^"]+)?"[^>]*>([\s\S]*?)<\/a>/g)]
-      .filter((match) => match[0].includes("ui-card-link"));
-    const visible = cards.find((match) => match[1] === "2");
-    const hidden = cards.find((match) => match[1] === "0");
-    assert.ok(visible?.[2]);
-    assert.ok(hidden?.[2]);
-    assert.match(visible[2], /aria-label="4\.5 din 5 stele"/);
-    assert.equal((visible[2].match(/clip-path:inset/g) ?? []).length, 1);
-    assert.match(visible[2], /<\/span><\/div><p\b[^>]*>24 de programări finalizate<\/p>/);
-    assert.doesNotMatch(visible[2], /\d+ recenzi[ei]/);
-    assert.match(hidden[2], /aria-label="Fără recenzii"/);
-    assert.doesNotMatch(hidden[2], /\d+ recenzi[ei]|programări finalizate/);
+    const visible = studentCard(result.body, 2);
+    const hidden = studentCard(result.body, 0);
+    assert.match(visible, /aria-label="4\.5 din 5 stele"/);
+    assert.equal((visible.match(/clip-path:inset/g) ?? []).length, 1);
+    assert.match(visible, /<\/span><\/div><p\b[^>]*>24 de programări finalizate<\/p>/);
+    assert.doesNotMatch(visible, /\d+ recenzi[ei]/);
+    assert.match(hidden, /aria-label="Fără recenzii"/);
+    assert.doesNotMatch(hidden, /\d+ recenzi[ei]|programări finalizate/);
   }
   const empty = await get('/studenti?tratament=consultatie&oras=iasi');
   metadata(empty.body, `${publicOrigin}/studenti?tratament=consultatie&oras=iasi`, false);
