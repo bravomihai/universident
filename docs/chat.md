@@ -15,7 +15,7 @@ The sign-up form writes the notice or declaration version and its timestamp with
 - Messages, inbox, and unread conversation counts refresh every three seconds while the page is visible, with immediate refresh on visibility, focus, and reconnect. Requests time out after ten seconds; header and account counters share the same update source.
 - New messages preserve drafts and reading position. A new-message control appears when the reader is above the latest message.
 - Read receipts acknowledge only visible incoming message IDs in the focused conversation. Inbox and header reads do not consume messages.
-- Chat pages fill the remaining `100dvh` between the header and footer. Conversation lists and message history scroll independently; the composer stays visible. Mobile lists and conversations use separate pages. `interactiveWidget: "resizes-content"` requests keyboard-aware resizing where supported. Other pages retain normal document scrolling.
+- Chat history expands with the document and the composer follows the messages. Wide layouts keep the conversation list beside the open conversation. Narrow layouts show the list and the conversation on separate pages. Both views link to the chat rules in the footer. The footer switches to a compact layout when its details need more than two lines.
 
 ## Moderation
 

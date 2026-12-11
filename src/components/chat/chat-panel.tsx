@@ -7,7 +7,6 @@ import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LockKeyhole, Send, UserRound } from "lucide-react";
 import { MedicalDataReportButton } from "@/components/chat/medical-data-report-button";
-import { chatRulesPath } from "@/lib/account/policy-confirmations";
 import { Button } from "@/components/ui/button";
 import { clickableCardClassName, clickableCardIndicatorClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
@@ -249,7 +248,6 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
           <Send aria-hidden="true" />
         </Button>
       </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
-      <p className="chat-disclosure mt-3 text-xs leading-relaxed text-muted-foreground">{ui("Doar detalii organizatorice.")}{" "}<Link href={chatRulesPath} className="underline underline-offset-2">{ui("Regulile chatului și verificarea mesajelor")}</Link></p>
     </div>
   </section>;
 }
