@@ -88,7 +88,6 @@ export const interfaceCopy = {
   "După ce ai revizuit profilul,": ["After reviewing your profile,", "Après avoir vérifié votre profil,"],
   "confirmă corectitudinea informațiilor >": ["confirm that the information is accurate >", "confirmez l’exactitude des informations >"],
   "Date generale": ["General information", "Informations générales"],
-  "Informații profesionale": ["Professional details", "Informations professionnelles"],
   "Detalii programare": ["Appointment details", "Détails du rendez-vous"],
   "Detaliile programării tale": ["Your appointment details", "Les détails de votre rendez-vous"],
   "Programarea ta": ["Your appointment", "Votre rendez-vous"],

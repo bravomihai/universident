@@ -9,12 +9,7 @@ import { StudentProfileImageForm } from "@/components/student/student-profile-im
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
 import { listAppointmentsForUser } from "@/lib/appointments/appointment-service";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
@@ -126,10 +121,6 @@ export default async function StudentProfilePage() {
                 </div>
 
                 <Card>
-                    <CardHeader>
-                        <CardTitle>{ui("Informații profesionale")}</CardTitle>
-                    </CardHeader>
-
                     <CardContent>
                         <StudentProfileForm
                             initialName={session.user.name}
