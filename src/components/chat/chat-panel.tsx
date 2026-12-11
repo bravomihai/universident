@@ -227,12 +227,27 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
         </div>)}
       </div>
     </div>
-    <div ref={composer} className="chat-composer shrink-0 border-t bg-card p-3 sm:p-4">
-      {error ? <p role="alert" className="mb-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
-      {conversation.canSend ? <form onSubmit={send}>
+    <div ref={composer} className="rounded-b-2xl border-t bg-card px-3 py-2.5 sm:px-4">
+      {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+      {conversation.canSend ? <form className="flex items-end gap-2" onSubmit={send}>
         <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
-        <textarea ref={input} id="chat-message" value={text} onChange={(e) => setText(e.target.value)} disabled={sending} rows={3} placeholder={ui("Scrie un mesaj…")} className="chat-input block w-full resize-none rounded-xl border bg-background p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm" />
-        <div ref={composer} className="chat-composer-actions mt-2 flex items-center justify-between gap-3"><Button type="submit" disabled={sending || !text.trim()}><Send className="size-4" aria-hidden="true" />{sending ? ui("Se verifică mesajul…") : ui("Trimite")}</Button></div>
+        <div className="chat-composer-text overflow-hidden rounded-xl border bg-background focus-within:ring-2 focus-within:ring-ring">
+          <div aria-hidden="true">{text}{"\u200b"}</div>
+          <textarea
+            ref={input}
+            id="chat-message"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            disabled={sending}
+            rows={1}
+            placeholder={ui("Scrie un mesaj…")}
+            className="bg-transparent outline-none disabled:opacity-60"
+          />
+        </div>
+        <Button type="submit" size="icon" className="shrink-0" disabled={sending || !text.trim()}
+          aria-label={sending ? ui("Se verifică mesajul…") : ui("Trimite")} aria-busy={sending} title={ui("Trimite")}>
+          <Send aria-hidden="true" />
+        </Button>
       </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
       <p className="chat-disclosure mt-3 text-xs leading-relaxed text-muted-foreground">{ui("Doar detalii organizatorice.")}{" "}<Link href={chatRulesPath} className="underline underline-offset-2">{ui("Regulile chatului și verificarea mesajelor")}</Link></p>
     </div>

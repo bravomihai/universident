@@ -2,3 +2,61 @@
   min-width: 0;
   overflow-anchor: none;
 }
+
+.chat-composer-text {
+  --composer-scrollbar-thumb: color-mix(in srgb, var(--primary) 48%, var(--background));
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: .375rem .25rem;
+}
+
+/* The mirrored text sizes the field, including wrapped lines and trailing newlines. */
+.chat-composer-text > :is(div, textarea) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-height: calc(10rem - .875rem);
+  padding: .125rem .5rem;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-composer-text > div {
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.chat-composer-text > textarea {
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--composer-scrollbar-thumb) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .chat-composer-text > textarea {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--composer-scrollbar-thumb) padding-box;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-button {
+    display: none;
+  }
+}
