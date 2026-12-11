@@ -70,12 +70,12 @@ export function ChatInbox({ initialData, initialPast = false, selectedSlug }: { 
       {[false, true].map((value) => <Button key={String(value)} size="sm" variant={past === value ? "secondary" : "ghost"} aria-pressed={past === value} className="h-auto min-h-9 whitespace-normal px-2" onClick={() => { if (value !== past) { loadedPages.current = 1; setData({ conversations: [], nextCursor: null }); setPast(value); } }}>{value ? ui("Conversații trecute") : ui("Conversații active")}</Button>)}
     </div>
     {error ? <p role="status" className="p-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
-    <div className="min-h-0 flex-1 overflow-y-auto p-2">
+    <div className="p-2">
       {data.conversations.length ? <ul className="space-y-1">{data.conversations.map((c) => <li key={c.slug}>
         <Link href={`/cont/mesaje/${encodeURIComponent(c.slug)}`} navigation={selectedSlug ? "replace" : "forward"} prefetch={false} aria-current={selectedSlug === c.slug ? "page" : undefined} className={cn("block rounded-xl border border-transparent p-3 transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selectedSlug === c.slug && "border-border bg-muted/60")}>
           <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words font-semibold">{c.counterpartName}</p>{c.unreadCount ? <span className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 text-primary-foreground" aria-label={c.unreadCount === 1 ? ui("Un mesaj necitit") : ui("{0} mesaje necitite", c.unreadCount)}>{c.unreadCount > 99 ? "99+" : c.unreadCount}</span> : null}</div>
           <p className="mt-1 text-xs text-muted-foreground">{treatmentSnapshotName(c.treatment, language)} · {new Date(c.startsAt).toLocaleDateString(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short" })}</p>
-          <p className={cn("mt-2 line-clamp-2 break-words text-sm", c.unreadCount ? "font-medium" : "text-muted-foreground")}>{c.lastMessage ?? ui("Conversația este disponibilă. Poți trimite primul mesaj.")}</p>
+          <p className={cn("mt-2 line-clamp-2 text-sm [overflow-wrap:anywhere]", c.unreadCount ? "font-medium" : "text-muted-foreground")}>{c.lastMessage ?? ui("Conversația este disponibilă. Poți trimite primul mesaj.")}</p>
           {c.past ? <p className="mt-2 text-xs text-muted-foreground">{c.canSend ? ui("Mai poți trimite mesaje") : ui("Doar citire")}</p> : null}
         </Link>
       </li>)}</ul> : <div className="px-4 py-10 text-center text-sm text-muted-foreground"><MessageCircle className="mx-auto mb-3 size-8" aria-hidden="true" /><p>{past ? ui("Nu ai conversații trecute.") : ui("Conversațiile apar după acceptarea unei programări.")}</p></div>}
