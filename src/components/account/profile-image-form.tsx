@@ -1,7 +1,6 @@
 "use client";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
-import { ImagePlus, Trash2 } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import {
   type ChangeEvent,
@@ -14,9 +13,6 @@ import {
 
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
 import {
   MAX_PROFILE_IMAGE_BYTES,
   validateProfileImage,
@@ -45,7 +41,7 @@ export function ProfileImageForm({
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const router = useRouter();
-  const imageInputId = useId();
+  const imageErrorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -172,61 +168,63 @@ export function ProfileImageForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={uploadImage}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <form className="space-y-3" onSubmit={uploadImage}>
+      <input
+        ref={inputRef}
+        name="image"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={!canUpload || isPending}
+        onChange={selectImage}
+        hidden
+      />
+
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 md:grid-cols-[auto_minmax(0,auto)_minmax(0,auto)] md:gap-x-2">
         <ProfileAvatar
           name={name}
           imageUrl={previewUrl ?? currentImageUrl}
-          className="size-24 text-2xl"
+          className="col-start-1 row-start-1 size-16 text-xl md:mr-2"
         />
-
-        <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor={imageInputId}>{ui("Alege fotografia")}</Label>
-          <Input
-            ref={inputRef}
-            id={imageInputId}
-            name="image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={!canUpload || isPending}
-            aria-invalid={invalidFile || undefined}
-            aria-describedby={invalidFile ? `${imageInputId}-error` : undefined}
-            onChange={selectImage}
-          />
-          {invalidFile ? (
-            <p id={`${imageInputId}-error`} role="alert" className="text-xs text-destructive">
-              {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
-            </p>
-          ) : null}
-          {!canUpload && unavailableMessage ? (
-            <p className="text-xs text-muted-foreground">
-              {unavailableMessage}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="col-start-2 row-start-1 h-auto min-h-9 max-w-full justify-self-start whitespace-normal"
+          disabled={!canUpload || isPending}
+          aria-invalid={invalidFile || undefined}
+          aria-describedby={invalidFile ? imageErrorId : undefined}
+          onClick={() => inputRef.current?.click()}
+        >
+          {ui("Alege fotografia")}
+        </Button>
         <Button
           type="submit"
+          className="col-span-2 row-start-2 h-auto min-h-9 whitespace-normal md:col-span-1 md:col-start-3 md:row-start-1"
           disabled={!selectedFile || !canUpload || isPending}
+          aria-label={isPending ? undefined : ui("Salvează fotografia")}
         >
-          <ImagePlus aria-hidden="true" />
-          {isPending ? ui("Se salvează...") : ui("Salvează fotografia")}
+          {isPending ? ui("Se salvează...") : ui("Salvează")}
         </Button>
-
         {currentImageUrl ? (
           <Button
             type="button"
-            variant="outline"
+            variant="link"
+            className="col-span-2 row-start-3 h-auto justify-self-start whitespace-normal px-0 py-1 text-left text-xs text-muted-foreground hover:text-destructive md:col-span-1 md:col-start-1 md:row-start-2 md:max-w-24"
             disabled={isPending}
             onClick={() => void deleteImage()}
           >
-            <Trash2 aria-hidden="true" />
             {ui("Șterge fotografia")}
           </Button>
         ) : null}
       </div>
+
+      {invalidFile ? (
+        <p id={imageErrorId} role="alert" className="text-xs text-destructive">
+          {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
+        </p>
+      ) : null}
+      {!canUpload && unavailableMessage ? (
+        <p className="text-xs text-muted-foreground">{unavailableMessage}</p>
+      ) : null}
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">

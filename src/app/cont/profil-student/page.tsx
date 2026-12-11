@@ -94,38 +94,36 @@ export default async function StudentProfilePage() {
                     </p>
                 ) : null}
 
-                <div className="card-adjacent space-y-2">
-                    <div className="flex items-center gap-3">
-                        <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
-                            <GraduationCap className="size-5" aria-hidden="true" />
-                        </span>
-                        <h1 className="text-3xl font-semibold tracking-tight">
-                            {ui("Date generale")}
-                        </h1>
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+                    <div className="card-adjacent min-w-0 space-y-2">
+                        <div className="flex items-center gap-3">
+                            <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
+                                <GraduationCap className="size-5" aria-hidden="true" />
+                            </span>
+                            <h1 className="text-3xl font-semibold tracking-tight">
+                                {ui("Date generale")}
+                            </h1>
+                        </div>
+
+                        <div className="flex flex-col items-start gap-2">
+                            <RatingStars {...reviewData.summary} />
+                            <CancellationReputationLabel
+                                count={cancellationsLast10}
+                                value={formatStudentCancellationReputation(cancellationsLast10, language)}
+                            />
+                        </div>
                     </div>
 
-                    <div className="flex flex-col items-start gap-2">
-                        <RatingStars {...reviewData.summary} />
-                        <CancellationReputationLabel
-                            count={cancellationsLast10}
-                            value={formatStudentCancellationReputation(cancellationsLast10, language)}
-                        />
-                    </div>
+                    <Card size="sm" className="min-w-0 md:max-w-sm md:flex-none">
+                        <CardContent>
+                            <StudentProfileImageForm
+                                name={session.user.name}
+                                hasProfile={Boolean(profile)}
+                                initialImageUrl={initialImageUrl}
+                            />
+                        </CardContent>
+                    </Card>
                 </div>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{ui("Fotografie de profil")}</CardTitle>
-                    </CardHeader>
-
-                    <CardContent>
-                        <StudentProfileImageForm
-                            name={session.user.name}
-                            hasProfile={Boolean(profile)}
-                            initialImageUrl={initialImageUrl}
-                        />
-                    </CardContent>
-                </Card>
 
                 <Card>
                     <CardHeader>
