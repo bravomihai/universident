@@ -63,7 +63,7 @@ export function AppointmentReasonDialog({
         if (!open && !pending) onCancel();
       }}
     >
-      <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-x-hidden p-0 sm:max-w-lg">
         <div className="border-b bg-destructive/5 px-6 py-5">
           <DialogHeader className="text-left">
             <div className="flex items-start gap-3">
@@ -139,7 +139,7 @@ export function AppointmentReasonDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={pending || remaining > 0}
+            disabled={pending}
             onClick={onConfirm}
           >
             {pending

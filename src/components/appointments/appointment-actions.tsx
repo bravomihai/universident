@@ -12,6 +12,7 @@ import {
 } from "@/components/appointments/appointment-reason-dialog";
 import { Button } from "@/components/ui/button";
 import { appointmentActionAvailability, type AppointmentActionMode } from "@/lib/appointments/appointment-action-availability";
+import { parseStatusReason } from "@/lib/appointments/appointment-input";
 import { cn } from "@/lib/utils";
 
 type Action = "CONFIRM" | "REJECT" | "CANCEL" | "COMPLETE" | "NO_SHOW" | "REVIEW";
@@ -69,11 +70,12 @@ export function AppointmentActions({
   async function act(action: Action, reasonInput: string | null = null) {
     let actionReason: string | null = null;
     if (action === "REJECT" || action === "CANCEL") {
-      actionReason = reasonInput?.trim() ?? "";
-      if (actionReason.length < 20) {
-        setReasonError(ui("Motivul trebuie să aibă minimum 20 de caractere."));
+      const result = parseStatusReason(reasonInput);
+      if (!result.ok) {
+        setReasonError(result.error);
         return;
       }
+      actionReason = result.data;
     }
     if ((action === "COMPLETE" || action === "NO_SHOW" || action === "REVIEW") && rating === null) {
       setError("Alege un rating între 1 și 5 stele.");
