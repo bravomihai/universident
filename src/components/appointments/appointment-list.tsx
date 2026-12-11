@@ -1,5 +1,4 @@
 import { getUiMessages, getLanguage } from "@/lib/language/server";
-import { AppointmentActions } from "@/components/appointments/appointment-actions";
 import { AppointmentSummaryCard } from "@/components/appointments/appointment-summary-card";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -8,11 +7,8 @@ import {
 } from "@/lib/appointments/appointment-card-data";
 import {
   appointmentNeedsAttention,
-  hasAppointmentReview,
   orderAppointmentsForRole,
 } from "@/lib/appointments/appointment-presentation";
-
-export type AppointmentListItem = AppointmentCardSource;
 
 export async function AppointmentList({
   appointments,
@@ -20,7 +16,7 @@ export async function AppointmentList({
   unreadAppointmentSlugs = [],
   emptyMessage,
 }: {
-  appointments: AppointmentListItem[];
+  appointments: AppointmentCardSource[];
   role: "PATIENT" | "STUDENT";
   unreadAppointmentSlugs?: string[];
   emptyMessage?: string;
@@ -39,30 +35,18 @@ export async function AppointmentList({
   const unreadSlugs = new Set(unreadAppointmentSlugs);
 
   return (
-    <div className="grid gap-4">
+    <ul className="grid gap-3" role="list">
       {orderAppointmentsForRole(appointments, role, now).map((appointment) => (
-        <AppointmentSummaryCard
-          key={appointment.routeSlug}
-          appointment={appointment}
-          counterpart={appointmentCounterpart(appointment, role, language)}
-          role={role}
-          language={language}
-          needsAttention={appointmentNeedsAttention(appointment, role, now)}
-          isUnread={unreadSlugs.has(appointment.routeSlug)}
-          cancelAction={appointment.participantDeleted ? null : (
-            <AppointmentActions
-              appointmentSlug={appointment.routeSlug}
-              version={appointment.version}
-              status={appointment.status}
-              role={role}
-              startsAt={new Date(appointment.scheduledStartsAt).toISOString()}
-              endsAt={new Date(appointment.scheduledEndsAt).toISOString()}
-              reviewedByActor={hasAppointmentReview(appointment, role)}
-              mode="cancel-only"
-            />
-          )}
-        />
+        <li key={appointment.routeSlug} className="min-w-0">
+          <AppointmentSummaryCard
+            appointment={appointment}
+            counterpart={appointmentCounterpart(appointment, role, language)}
+            language={language}
+            needsAttention={appointmentNeedsAttention(appointment, role, now)}
+            isUnread={unreadSlugs.has(appointment.routeSlug)}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

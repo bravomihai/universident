@@ -18,6 +18,7 @@ type AccountLinkCardProps = {
   prefetch?: boolean;
   status?: string;
   statusVariant?: "default" | "success";
+  indicator?: ReactNode;
   children?: ReactNode;
 } & (
   | { icon: LucideIcon; avatarUrl?: never }
@@ -33,6 +34,7 @@ export function AccountLinkCard({
   prefetch,
   status,
   statusVariant = "default",
+  indicator,
   children,
 }: AccountLinkCardProps) {
   return (
@@ -64,7 +66,10 @@ export function AccountLinkCard({
             </div>
             {children ? <div className="text-sm text-muted-foreground">{children}</div> : null}
           </div>
-          <ChevronRight className={cn(clickableCardIndicatorClassName, "size-4 text-muted-foreground")} aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            {indicator}
+            <ChevronRight className={cn(clickableCardIndicatorClassName, "size-4 text-muted-foreground")} aria-hidden="true" />
+          </div>
         </CardContent>
       </Card>
     </Link>

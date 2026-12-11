@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { AppointmentActions } from "@/components/appointments/appointment-actions";
 import { AppointmentInformationGrid } from "@/components/appointments/appointment-information-grid";
-import { AppointmentStatusBadges } from "@/components/appointments/appointment-status-badges";
+import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { formatAppointmentInterval } from "@/components/appointments/appointment-status";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
@@ -107,10 +107,9 @@ export default async function AppointmentDetailPage({ params }: Props) {
           <CardHeader className="gap-3">
             <div className="heading-actions flex flex-wrap items-center justify-between gap-3">
               <CardTitle>{ui("Programarea ta")}</CardTitle>
-              <AppointmentStatusBadges
+              <AppointmentStatusBadge
                 language={language}
                 status={appointmentDisplayStatus(appointment)}
-                role={role}
                 needsAttention={appointmentNeedsAttention(appointment, role)}
               />
             </div>
@@ -207,7 +206,7 @@ export default async function AppointmentDetailPage({ params }: Props) {
                                 }).format(item.scheduledStartsAt)}
                               </p>
                             </div>
-                            <AppointmentStatusBadges status={item.status} role={role} language={language} />
+                            <AppointmentStatusBadge status={item.status} language={language} />
                             <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
                           </div>
                         </Link>

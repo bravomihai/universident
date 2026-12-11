@@ -11,7 +11,11 @@ export async function GET(request: Request) {
     authorization.user.role,
   );
   return Response.json({
-    ...result,
+    reputation: result.reputation,
+    studentReputation: result.studentReputation,
+    unreadNotificationCount: result.unreadNotificationCount,
+    unreadNotificationIds: result.unreadNotificationIds,
+    unreadAppointmentSlugs: result.unreadAppointmentSlugs,
     appointments: result.appointments.map(toAppointmentApiDto),
     patientProfile: result.patientProfile
       ? {
