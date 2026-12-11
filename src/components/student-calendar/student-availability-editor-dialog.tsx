@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTransientMessage } from "@/components/ui/use-transient-message";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -559,14 +560,13 @@ export function StudentAvailabilityEditorDialog({
                 <Label htmlFor="availability-reason">
                   {ui("Motivul anulării programărilor")}
                 </Label>
-                <textarea
+                <AutosizeTextarea
                   id="availability-reason"
                   minLength={20}
                   maxLength={500}
                   value={reason}
                   disabled={pending}
                   onChange={(event) => setReason(event.target.value)}
-                  className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
                   {ui("Este obligatoriu când acțiunea afectează cereri sau programări; acestea sunt anulate, nu mutate.")}

@@ -3,6 +3,7 @@
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { Ban, CalendarX2 } from "lucide-react";
 
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,18 +88,17 @@ export function AppointmentReasonDialog({
             <Label htmlFor={fieldId}>
               {isReject ? ui("Motivul respingerii") : ui("Motivul anulării")}
             </Label>
-            <textarea
+            <AutosizeTextarea
               id={fieldId}
               value={value}
               minLength={20}
               maxLength={500}
-              rows={5}
               disabled={pending}
               aria-invalid={Boolean(error) || (trimmedLength > 0 && remaining > 0)}
               aria-describedby={`${fieldId}-help${error ? ` ${fieldId}-error` : ""}`}
               placeholder={isReject ? ui("De exemplu: nu pot confirma această programare deoarece…") : ui("Explică pe scurt de ce anulezi programarea…")}
               onChange={(event) => onValueChange(event.target.value)}
-              className="flex min-h-32 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-relaxed outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl"
             />
             <div
               id={`${fieldId}-help`}
