@@ -170,7 +170,7 @@ export function StudentArchivedResourcesManager({
 
   return (
     <>
-      <div className="card-adjacent space-y-2">
+      <div className="card-adjacent">
         <div className="flex items-center gap-3">
           <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
             <Archive className="size-5" aria-hidden="true" />
@@ -179,9 +179,6 @@ export function StudentArchivedResourcesManager({
             {ui("Resurse arhivate")}
           </h1>
         </div>
-        <p className="max-w-2xl text-muted-foreground">
-          {ui("Consultă tratamentele și locațiile arhivate. Resursele pot fi restaurate folosind regulile fiecărei categorii.")}
-        </p>
       </div>
 
       {pageMessage ? (
@@ -214,9 +211,6 @@ export function StudentArchivedResourcesManager({
               <Archive className="size-5" aria-hidden="true" />
             </span>
             <h2 className="text-lg font-semibold">{ui("Nu ai resurse arhivate.")}</h2>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              {ui("Tratamentele și locațiile arhivate vor apărea aici.")}
-            </p>
           </CardContent>
         </Card>
       ) : null}

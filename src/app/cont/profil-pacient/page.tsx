@@ -7,7 +7,7 @@ import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { UserRole } from "@/generated/prisma/enums";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
@@ -73,9 +73,6 @@ export default async function PatientProfilePage() {
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle>{ui("Date pentru profil")}</CardTitle>
-          </CardHeader>
           <CardContent>
             <PatientProfileForm
               initialName={session.user.name}

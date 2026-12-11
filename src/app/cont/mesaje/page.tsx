@@ -24,7 +24,6 @@ export default async function MessagesPage() {
           <div className="hidden flex-col items-center justify-center border-l p-8 text-center text-muted-foreground md:flex">
             <MessageCircle className="mb-4 size-10" aria-hidden="true" />
             <p>{ui("Selectează o conversație pentru a vedea mesajele.")}</p>
-            <p className="mt-2 max-w-sm text-sm">{ui("Poți discuta cu cealaltă persoană după acceptarea programării.")}</p>
           </div>
         </div>
       </div>

@@ -226,7 +226,7 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
     }}>{unseenCount === 1 ? ui("Un mesaj nou") : ui("{0} mesaje noi", unseenCount)}{" "}{ui("· Vezi ultimele mesaje")}</Button></div> : null}
     <div ref={history} className="min-h-64 flex-1 p-4 sm:p-5" role="region" aria-label={ui("Istoricul mesajelor")}>
       {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? ui("Se încarcă…") : ui("Încarcă mesaje mai vechi")}</Button></div> : null}
-      {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Aici puteți discuta detaliile programării. Trimite primul mesaj pentru a începe conversația.")}</p> : null}
+      {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Niciun mesaj încă.")}</p> : null}
       <ChatMessageList key={language} messages={data.messages} endpoint={endpoint} selectedMessageId={selectedMessageId}
         onToggleMessage={(id) => setSelectedMessageId((selected) => selected === id ? null : id)} />
     </div>

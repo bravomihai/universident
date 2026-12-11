@@ -81,7 +81,6 @@ export default async function AppointmentDetailPage({ params }: Props) {
           </span>
           <div className="min-w-0">
             <h1>{treatmentSnapshotName(appointment.treatmentNameSnapshot, language)}</h1>
-            <p className="mt-2 text-muted-foreground">{ui("Detaliile programării tale")}</p>
           </div>
         </header>
 

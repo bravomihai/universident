@@ -141,7 +141,7 @@ export function AppointmentActions({
           {studentCanFinish ? ui("Închide programarea și evaluează pacientul") : role === "PATIENT" ? ui("Evaluează studentul") : ui("Evaluează pacientul")}
         </p>
         <p className="text-xs text-muted-foreground">
-          {ui("Ratingul este obligatoriu. Comentariul este opțional; dacă îl adaugi, scrie minimum 10 caractere. Recenziile devin vizibile după ce răspund amândoi.")}
+          {ui("Recenziile devin vizibile după ce răspund amândoi.")}
         </p>
       </div>
       <fieldset>
@@ -182,7 +182,7 @@ export function AppointmentActions({
           aria-live="polite"
         >
           {commentLength === 0
-            ? ui("Comentariul poate rămâne gol.")
+            ? null
             : commentLength < 10
               ? 10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)
               : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}

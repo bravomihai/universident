@@ -116,7 +116,7 @@ export function StudentProfileRefreshControl({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        {ui("Actualizarea manuală repoziționează profilul înaintea profilurilor actualizate mai demult. Este disponibilă o dată la 20 de ore.")}
+        {ui("Actualizarea mută profilul înaintea celor actualizate mai demult.")}
       </p>
 
       <p className="text-sm font-medium" aria-live="polite">

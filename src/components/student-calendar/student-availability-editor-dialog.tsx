@@ -1,7 +1,6 @@
 "use client";
 
 import { treatmentName } from "@/lib/language/treatments";
-import { languageLocale } from "@/lib/language/language";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { CalendarClock, MapPin, Repeat2, Stethoscope, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
@@ -24,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -120,7 +118,6 @@ export function StudentAvailabilityEditorDialog({
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const language = useLanguage();
-  const dateLabel = new Intl.DateTimeFormat(languageLocale[language], { dateStyle: "long", timeZone: "Europe/Bucharest" });
   const dialogContentRef = useRef<HTMLDivElement>(null);
   const start = inputParts(range.startsAt);
   const end = inputParts(range.endsAt);
@@ -301,6 +298,7 @@ export function StudentAvailabilityEditorDialog({
       >
         <DialogContent
           ref={dialogContentRef}
+          aria-describedby={undefined}
           className="max-h-[90vh] max-w-2xl overflow-y-auto focus:outline-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -311,11 +309,6 @@ export function StudentAvailabilityEditorDialog({
             <DialogTitle>
               {slot ? ui("Editează disponibilitatea") : ui("Adaugă disponibilitate")}
             </DialogTitle>
-            <DialogDescription>
-              {slot
-                ? ui("Alege dacă modifici doar apariția selectată sau seria de la această apariție înainte.")
-                : ui("Alege unde vei fi și tratamentele oferite.")}
-            </DialogDescription>
           </DialogHeader>
 
           <form className="space-y-5" onSubmit={submit}>
@@ -551,13 +544,11 @@ export function StudentAvailabilityEditorDialog({
                         />
                       </div>
                     )}
-                    <p className="text-xs text-muted-foreground sm:col-span-2">
-                      {recurrenceEndMode === "COUNT"
-                        ? hasValidOccurrenceCount
-                          ? occurrenceCount === 1 ? ui("Se va crea o apariție.") : ui("Se vor crea {0} apariții.", occurrenceCount)
-                          : ui("Introdu un număr de apariții între 1 și 1.000.")
-                        : endsOn ? ui("Seria se repetă până la {0}, inclusiv.", dateLabel.format(new Date(endsOn + "T12:00:00Z"))) : ui("Seria se repetă până la data aleasă, inclusiv.")}
-                    </p>
+                    {recurrenceEndMode === "COUNT" && !hasValidOccurrenceCount ? (
+                      <p className="text-xs text-destructive sm:col-span-2">
+                        {ui("Introdu un număr de apariții între 1 și 1.000.")}
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

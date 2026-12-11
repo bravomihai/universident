@@ -44,9 +44,6 @@ export default async function StudentCalendarPage() {
                   {ui("Calendar")}
                 </h1>
               </div>
-              <p className="max-w-3xl text-muted-foreground">
-                {ui("Creează sloturi unice sau recurente și gestionează cererile pacienților.")}
-              </p>
             </div>
           </div>
         </header>

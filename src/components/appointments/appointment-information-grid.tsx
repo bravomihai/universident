@@ -62,9 +62,9 @@ export function AppointmentInformationGrid({ appointment, counterpart, language 
           <div className="mt-3">
             <RatingStars {...counterpart.summary} className="gap-1.5" />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {counterpart.href ? ui("Vezi profilul și recenziile") : ui("Profilul nu este disponibil public.")}
-          </p>
+          {!counterpart.href ? (
+            <p className="mt-2 text-xs text-muted-foreground">{ui("Profilul nu este disponibil public.")}</p>
+          ) : null}
         </>
       ) : null}
     </div>

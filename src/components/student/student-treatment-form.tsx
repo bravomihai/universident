@@ -5,7 +5,7 @@ import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/l
 import { type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,10 +53,6 @@ export function StudentTreatmentForm({
   const disabled = isPending || isDisabled;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{initialValues ? ui("Editează {0}", treatmentName(initialValues, language)) : ui("Adaugă un tratament")}</CardTitle>
-        <CardDescription>{ui("Durata și descrierea sunt folosite când tratamentul este bifat într-un interval din calendar.")}</CardDescription>
-      </CardHeader>
       <CardContent>
         <form className="space-y-5" onSubmit={submit}>
           {initialValues ? (

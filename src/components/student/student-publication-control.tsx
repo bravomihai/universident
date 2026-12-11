@@ -124,28 +124,19 @@ export function StudentPublicationControl({
           {ui("Retragerea oprește afișarea publică și nu șterge datele profesionale.")}
         </p>
       ) : state.missingRequirements.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            {ui("Pentru ca profilul să fie vizibil, completează:")}
-          </p>
-          <ul className="space-y-1 text-sm">
-            {state.missingRequirements.map((requirement) => (
-              <li key={requirement.code}>
-                <Link
-                  href={requirement.href}
-                  className="font-medium underline underline-offset-4"
-                >
-                  {localizeFeedback(requirement.message)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {ui("Profilul este complet, dar nu este vizibil public până când alegi să îl publici.")}
-        </p>
-      )}
+        <ul className="space-y-1 text-sm">
+          {state.missingRequirements.map((requirement) => (
+            <li key={requirement.code}>
+              <Link
+                href={requirement.href}
+                className="font-medium underline underline-offset-4"
+              >
+                {localizeFeedback(requirement.message)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         {state.isPubliclyVisible && state.publicPath ? (

@@ -83,7 +83,7 @@ export default async function EditStudentLocationPage({
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-6xl space-y-6">
-        <div className="card-adjacent space-y-2">
+        <div className="card-adjacent">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
               <MapPin className="size-5" aria-hidden="true" />
@@ -92,9 +92,6 @@ export default async function EditStudentLocationPage({
               {ui("Editează locația")}
             </h1>
           </div>
-          <p className="text-muted-foreground">
-            {ui("Modifică datele locației fără a schimba adresa sa stabilă din navigarea contului.")}
-          </p>
         </div>
 
         {cities.length === 0 ? (
