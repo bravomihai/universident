@@ -54,6 +54,63 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 .universident-app :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) { border-radius: var(--card-radius-compact); }
 .universident-app :is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="select-item"]) { min-height: 2.5rem; font-size: var(--text-label); }
 
+.autosize-textarea {
+  --textarea-scrollbar-thumb: color-mix(in srgb, var(--primary) 48%, var(--background));
+  display: grid;
+  min-width: 0;
+}
+
+/* The mirror measures wrapped text and trailing newlines, up to five lines plus padding. */
+.universident-app .autosize-textarea > :is(div, textarea) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(7.5em + 1rem);
+  padding: .5rem .75rem;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.autosize-textarea > div { visibility: hidden; overflow: hidden; }
+.autosize-textarea > textarea {
+  align-self: stretch;
+  resize: none;
+  overflow-y: auto;
+  background: transparent;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--textarea-scrollbar-thumb) transparent;
+}
+.autosize-textarea > textarea::placeholder { color: var(--muted-foreground); }
+.autosize-textarea > textarea:disabled { opacity: .6; }
+
+@supports selector(::-webkit-scrollbar) {
+  .autosize-textarea > textarea {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--textarea-scrollbar-thumb) padding-box;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 /* Static cards have no hover treatment. Ring colors preserve status accents. */
 .universident-app [data-slot="card"] {
   --card-spacing: var(--space-card);

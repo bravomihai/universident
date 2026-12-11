@@ -10,6 +10,7 @@ import {
   AppointmentReasonDialog,
   type AppointmentReasonAction,
 } from "@/components/appointments/appointment-reason-dialog";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { appointmentActionAvailability, type AppointmentActionMode } from "@/lib/appointments/appointment-action-availability";
 import { parseStatusReason } from "@/lib/appointments/appointment-input";
@@ -135,42 +136,35 @@ export function AppointmentActions({
   }
 
   const reviewFields = studentCanFinish || reviewNeeded ? (
-    <div className="space-y-3 rounded-xl border border-orange-400/60 bg-orange-500/10 p-3">
-      <div>
-        <p className="font-medium">
-          {studentCanFinish ? ui("Închide programarea și evaluează pacientul") : role === "PATIENT" ? ui("Evaluează studentul") : ui("Evaluează pacientul")}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {ui("Recenziile devin vizibile după ce răspund amândoi.")}
-        </p>
+    <div className="space-y-3 rounded-xl border border-orange-400/60 bg-orange-500/10 px-2.5 py-3 sm:px-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
+        <h2 data-slot="card-title" className="font-heading">{ui("Recenzie")}</h2>
+        <fieldset className="min-w-0 shrink-0">
+          <legend className="sr-only">{ui("Rating de la 1 la 5 stele")}</legend>
+          <div className="flex">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
+                aria-pressed={rating === value}
+                className="grid size-7 place-items-center rounded-md text-orange-500 min-[360px]:size-8 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => setRating(value)}
+              >
+                <Star className={cn("size-[18px]", rating !== null && value <= rating && "fill-current")} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <fieldset>
-        <legend className="sr-only">{ui("Rating")}</legend>
-        <div className="flex gap-1" aria-label={ui("Rating de la 1 la 5 stele")}>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
-              aria-pressed={rating === value}
-              className="rounded-md p-1 text-orange-500 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => setRating(value)}
-            >
-              <Star className={cn("size-6", rating !== null && value <= rating && "fill-current")} />
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{ui("Comentariu opțional")}</span>
-        <textarea
+      <div className="space-y-1">
+        <AutosizeTextarea
           value={comment}
           minLength={10}
           maxLength={1000}
-          rows={3}
           onChange={(event) => setComment(event.target.value)}
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          placeholder={ui("Scrie pe scurt cum a decurs experiența.")}
+          aria-label={ui("Comentariu opțional")}
+          placeholder={ui("Comentariu opțional")}
         />
         <span
           className={cn(
@@ -187,7 +181,7 @@ export function AppointmentActions({
               ? 10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)
               : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
         </span>
-      </label>
+      </div>
       {role === "PATIENT" ? (
         <p className="text-xs text-muted-foreground">
           {ui("Recenzia publicată va apărea cu numele și fotografia ta de profil. Restul profilului tău rămâne privat.")}

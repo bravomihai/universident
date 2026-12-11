@@ -1,6 +1,6 @@
 import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
-import { CalendarDays, History, Stethoscope } from "lucide-react";
+import { Check, History, Stethoscope } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
@@ -9,7 +9,6 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { AppointmentActions } from "@/components/appointments/appointment-actions";
 import { AppointmentInformationGrid } from "@/components/appointments/appointment-information-grid";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
-import { formatAppointmentInterval } from "@/components/appointments/appointment-status";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,8 +65,11 @@ export default async function AppointmentDetailPage({ params }: Props) {
         select: {
           routeSlug: true,
           scheduledStartsAt: true,
+          scheduledEndsAt: true,
           treatmentNameSnapshot: true,
           status: true,
+          participantDeleted: true,
+          reviews: { where: { authorRole: role }, select: { authorRole: true } },
         },
       })
     : null;
@@ -75,32 +77,25 @@ export default async function AppointmentDetailPage({ params }: Props) {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-4xl space-y-6">
-        <header className="flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border bg-card">
-            <Stethoscope className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1>{treatmentSnapshotName(appointment.treatmentNameSnapshot, language)}</h1>
-          </div>
-        </header>
-
         <Card>
-          <CardHeader className="gap-3">
-            <div className="heading-actions flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>{ui("Programarea ta")}</CardTitle>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Stethoscope className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <h1 data-slot="card-title" className="font-heading">
+                  {treatmentSnapshotName(appointment.treatmentNameSnapshot, language)}
+                </h1>
+              </div>
               <AppointmentStatusBadge
                 language={language}
                 status={appointmentDisplayStatus(appointment)}
                 needsAttention={appointmentNeedsAttention(appointment, role)}
+                compact
               />
             </div>
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>{formatAppointmentInterval(appointment.scheduledStartsAt, appointment.scheduledEndsAt, language)}</span>
-            </p>
           </CardHeader>
           <CardContent className="space-y-5">
-            <AppointmentInformationGrid appointment={appointment} counterpart={counterpart} language={language} />
+            <AppointmentInformationGrid appointment={appointment} counterpart={counterpart} role={role} language={language} />
             {role === "PATIENT" && appointment.confirmedAt ? (
               <Button asChild variant="outline">
                 <Link href={`/cont/mesaje/${appointment.chatSlug}`} prefetch={false}>
@@ -127,8 +122,9 @@ export default async function AppointmentDetailPage({ params }: Props) {
             <CardHeader>
               <div className="heading-actions flex flex-wrap items-center justify-between gap-3">
                 <CardTitle>{ui("Recenzia ta")}</CardTitle>
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  {ui("Salvată")}
+                <span className="inline-flex shrink-0" title={ui("Salvată")}>
+                  <Check className="size-[18px] text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                  <span className="sr-only">{ui("Salvată")}</span>
                 </span>
               </div>
             </CardHeader>
@@ -180,7 +176,12 @@ export default async function AppointmentDetailPage({ params }: Props) {
                               }).format(item.scheduledStartsAt)}
                             </p>
                           </div>
-                          <AppointmentStatusBadge status={item.status} language={language} />
+                          <AppointmentStatusBadge
+                            status={appointmentDisplayStatus(item)}
+                            needsAttention={appointmentNeedsAttention(item, role)}
+                            compact
+                            language={language}
+                          />
                           <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
                         </div>
                       </Link>
