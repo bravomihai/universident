@@ -84,8 +84,6 @@ export default async function AccountPage() {
           profile: null,
           activeTreatments: 0,
           activeLocations: 0,
-          archivedTreatments: 0,
-          archivedLocations: 0,
         };
       }
 
@@ -101,19 +99,11 @@ export default async function AccountPage() {
           deletedAt: null,
         },
       });
-      const archivedTreatments = await prisma.studentTreatment.count({
-        where: { studentProfileId: profile.id, deletedAt: { not: null } },
-      });
-      const archivedLocations = await prisma.studentLocation.count({
-        where: { studentProfileId: profile.id, deletedAt: { not: null } },
-      });
 
       return {
         profile,
         activeTreatments,
         activeLocations,
-        archivedTreatments,
-        archivedLocations,
       };
     })()
     : null;
@@ -342,24 +332,7 @@ export default async function AccountPage() {
               href="/cont/resurse-arhivate"
               icon={Archive}
               title={ui("Resurse arhivate")}
-            >
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <span>
-                  {resourceCountLabel(
-                    studentData.archivedTreatments,
-                    ui("tratament"),
-                    ui("tratamente"),
-                  )}
-                </span>
-                <span>
-                  {resourceCountLabel(
-                    studentData.archivedLocations,
-                    ui("locație"),
-                    ui("locații"),
-                  )}
-                </span>
-              </div>
-            </AccountLinkCard>
+            />
           </section>
         ) : null}
       </div>
