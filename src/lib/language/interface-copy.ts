@@ -10,7 +10,7 @@ export const interfaceCopy = {
   "Citește regulile și află cum sunt verificate mesajele": ["Read the rules and learn how messages are checked", "Lire les règles et découvrir comment les messages sont vérifiés"],
   "Confirmă ștergerea contului": ["Confirm account deletion", "Confirmer la suppression du compte"],
   "Ștergerea contului": ["Account deletion", "Suppression du compte"],
-  "Calendar și disponibilitate": ["Calendar and availability", "Calendrier et disponibilités"],
+  "Calendar": ["Calendar", "Calendrier"],
   "Gestionează calendarul, disponibilitatea și cererile pacienților.": ["Manage your calendar, availability and patient requests.", "Gérez votre calendrier, vos disponibilités et les demandes des patients."],
   "Creează sloturi unice sau recurente și gestionează cererile pacienților.": ["Create one-off or recurring slots and manage patient requests.", "Créez des créneaux ponctuels ou récurrents et gérez les demandes des patients."],
   "Editează locația": ["Edit location", "Modifier le lieu"],

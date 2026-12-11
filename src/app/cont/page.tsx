@@ -266,11 +266,11 @@ export default async function AccountPage() {
         ) : null}
 
         {studentData ? (
-          <section aria-label={ui("Calendar și disponibilitate")}>
+          <section aria-label={ui("Calendar")}>
             <AccountLinkCard
               href="/cont/calendar"
               icon={CalendarDays}
-              title={ui("Calendar și disponibilitate")}
+              title={ui("Calendar")}
             />
           </section>
         ) : null}

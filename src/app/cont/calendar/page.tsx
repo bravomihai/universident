@@ -11,7 +11,7 @@ import { requireStudentPageSession } from "@/lib/student/student-page-session";
 export async function generateMetadata(): Promise<Metadata> {
   const ui = await getUiMessages();
   return {
-  title: ui("Calendar și disponibilitate"),
+  title: ui("Calendar"),
   description:
     ui("Gestionează calendarul, disponibilitatea și cererile pacienților."),
 };
@@ -41,7 +41,7 @@ export default async function StudentCalendarPage() {
                   <CalendarDays className="size-5" aria-hidden="true" />
                 </span>
                 <h1 className="text-3xl font-semibold tracking-tight">
-                  {ui("Calendar și disponibilitate")}
+                  {ui("Calendar")}
                 </h1>
               </div>
               <p className="max-w-3xl text-muted-foreground">
