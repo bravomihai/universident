@@ -1,5 +1,5 @@
 import { TranslatableDescription, type DescriptionText } from "@/components/translations/translatable-description";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 export function ProfileDescriptionCard({ headingId, title, content }: {
   headingId: string;
@@ -9,11 +9,9 @@ export function ProfileDescriptionCard({ headingId, title, content }: {
   if (!content.original?.trim()) return null;
 
   return (
-    <section aria-labelledby={headingId} className="max-w-3xl">
-      <Card size="sm" className="gap-2">
-        <CardHeader>
-          <h2 id={headingId} className="text-xl font-semibold">{title}</h2>
-        </CardHeader>
+    <section aria-labelledby={headingId} className="max-w-3xl space-y-3">
+      <h2 id={headingId} className="card-adjacent text-xl font-semibold">{title}</h2>
+      <Card size="sm">
         <CardContent>
           <TranslatableDescription content={content} className="whitespace-pre-line break-words text-base text-muted-foreground" />
         </CardContent>
