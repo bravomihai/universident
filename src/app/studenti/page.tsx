@@ -9,7 +9,6 @@ import { PublicStudentDirectorySort } from "@/components/public-students/public-
 import { PublicStudentResultCard } from "@/components/public-students/public-student-result-card";
 import { PublicStudentSearchForm } from "@/components/public-students/public-student-search-form";
 import { PublicStudentPagination } from "@/components/public-students/public-student-pagination";
-import { PublicSearchLinks } from "@/components/public-students/public-search-links";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
@@ -221,7 +220,6 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
             </div>
           ) : null}
         </section>
-        {directory && page === 1 && sort === "recent" ? <PublicSearchLinks /> : null}
       </div>
     </main>
   );
