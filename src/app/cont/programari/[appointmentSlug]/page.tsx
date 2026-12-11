@@ -101,7 +101,13 @@ export default async function AppointmentDetailPage({ params }: Props) {
           </CardHeader>
           <CardContent className="space-y-5">
             <AppointmentInformationGrid appointment={appointment} counterpart={counterpart} language={language} />
-            {appointment.confirmedAt ? <Button asChild variant="outline"><Link href={`/cont/mesaje/${appointment.chatSlug}`} prefetch={false}>{role === "PATIENT" ? ui("Mesaje cu studentul") : ui("Mesaje cu pacientul")} &gt;</Link></Button> : null}
+            {role === "PATIENT" && appointment.confirmedAt ? (
+              <Button asChild variant="outline">
+                <Link href={`/cont/mesaje/${appointment.chatSlug}`} prefetch={false}>
+                  {ui("Mesaje cu studentul")} &gt;
+                </Link>
+              </Button>
+            ) : null}
             {!appointment.participantDeleted ? <div className="border-t pt-5 empty:hidden">
               <AppointmentActions
                 appointmentSlug={appointment.routeSlug}
