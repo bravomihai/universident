@@ -7,6 +7,7 @@ import { PublicStudentLocationCard } from "@/components/public-students/public-s
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
+import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { TranslatableDescription } from "@/components/translations/translatable-description";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
@@ -103,19 +104,9 @@ export default async function PublicStudentProfilePage({
           </div>
         </header>
 
-        {profile.bio ? (
-          <section aria-labelledby="public-profile-bio" className="max-w-3xl space-y-3">
-            <h2 id="public-profile-bio" className="card-adjacent text-2xl font-semibold tracking-tight">
-              {t("Despre student", "About the student", "À propos de l’étudiant")}
-            </h2>
-            <Card size="sm">
-              <CardContent>
-                <TranslatableDescription key={language} content={profile.bioContent ?? { original: profile.bio }}
-                  className="whitespace-pre-line break-words text-base text-muted-foreground" />
-              </CardContent>
-            </Card>
-          </section>
-        ) : null}
+        <ProfileDescriptionCard key={language} headingId="public-profile-bio"
+          title={t("Despre student", "About the student", "À propos de l’étudiant")}
+          content={profile.bioContent ?? { original: profile.bio }} />
 
         <ProfileReviewList data={profile.reviewData} showDescription={false} descriptionPending={profile.translationPending} />
 

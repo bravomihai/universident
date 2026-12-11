@@ -3,7 +3,7 @@ import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 
 import { getUiMessages, getLanguage } from "@/lib/language/server";
-import { TranslatableDescription } from "@/components/translations/translatable-description";
+import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingSummaryLink } from "@/components/reviews/rating-summary";
 import { SchedulingReputationCard } from "@/components/reviews/scheduling-reputation-card";
@@ -84,12 +84,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
           {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>
 
-        {bio.original ? (
-          <section aria-labelledby="patient-profile-bio" className="card-adjacent max-w-3xl">
-            <h2 id="patient-profile-bio" className="text-xl font-semibold">{ui("Despre pacient")}</h2>
-            <TranslatableDescription key={language} content={bio} className="mt-3 whitespace-pre-line text-muted-foreground" />
-          </section>
-        ) : null}
+        <ProfileDescriptionCard key={language} headingId="patient-profile-bio" title={ui("Despre pacient")} content={bio} />
 
         <SchedulingReputationCard
           count={lateCancellationsLast10}
