@@ -32,7 +32,7 @@ On Linux or WSL, `make dev` regenerates Prisma Client, starts PostgreSQL at `127
 
 The worker requires `CHAT_WORKER_SECRET` (at least 32 characters) and the configured local application URL. Email delivery also requires `RESEND_API_KEY` and `EMAIL_FROM`. Use `npm run dev` to run Next.js and the worker in the foreground with an already running database.
 
-Use `npm run dev:web` for Next.js alone, or `npm run chat:emails` to start the worker separately when the application is already running. See the [chat guide](docs/chat.md#configuration-and-processes) for worker configuration and delivery behavior.
+Use `npm run dev:web` for Next.js alone, or `npm run ai:worker` to start the worker separately when the application is already running. See the [chat guide](docs/chat.md#configuration-and-processes) for worker configuration and delivery behavior.
 
 ## Compose environments
 

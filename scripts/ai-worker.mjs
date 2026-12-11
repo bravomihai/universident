@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import { evaluateWorkerHealth, isProcessingResult, readWorkerHealth, workerHealthFile, writeWorkerHealth } from "./chat-email-worker-health.mjs";
+import { evaluateWorkerHealth, isProcessingResult, readWorkerHealth, workerHealthFile, writeWorkerHealth } from "./ai-worker-health.mjs";
 
 const healthFile = workerHealthFile();
 if (process.argv.includes("--healthcheck")) {
@@ -17,7 +17,7 @@ if (!baseUrl || !secret || secret.length < 32) {
 const abort = new AbortController();
 process.on("SIGTERM", () => abort.abort());
 process.on("SIGINT", () => abort.abort());
-console.log("The chat email worker is running.");
+console.log("The AI worker is running.");
 const state = { lastSuccessAt: null, lastErrorCode: "STARTING", result: null };
 await writeWorkerHealth(healthFile, state);
 let previousStatus = "";
@@ -42,7 +42,7 @@ while (!abort.signal.aborted) {
   const status = evaluateWorkerHealth(state);
   const summary = JSON.stringify({ ...status, result: state.result });
   if (summary !== previousStatus) {
-    (status.healthy ? console.log : console.error)(`Chat email worker: ${summary}`);
+    (status.healthy ? console.log : console.error)(`AI worker email jobs: ${summary}`);
     previousStatus = summary;
   }
   try { await setTimeout(15_000, undefined, { signal: abort.signal }); } catch { break; }

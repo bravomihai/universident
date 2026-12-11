@@ -46,8 +46,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-COPY --chown=nextjs:nodejs scripts/chat-email-worker.mjs ./scripts/chat-email-worker.mjs
-COPY --chown=nextjs:nodejs scripts/chat-email-worker-health.mjs ./scripts/chat-email-worker-health.mjs
+COPY --chown=nextjs:nodejs scripts/ai-worker.mjs ./scripts/ai-worker.mjs
+COPY --chown=nextjs:nodejs scripts/ai-worker-health.mjs ./scripts/ai-worker-health.mjs
 
 USER nextjs
 

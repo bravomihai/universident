@@ -121,17 +121,17 @@ services:
         max-size: 10m
         max-file: "5"
 
-  chat-email-worker:
+  ai-worker:
     profiles: [prod]
     build:
       context: .
       target: runner
-    command: ["node", "scripts/chat-email-worker.mjs"]
+    command: ["node", "scripts/ai-worker.mjs"]
     environment:
       CHAT_WORKER_URL: http://app:3000
       CHAT_WORKER_SECRET: ${CHAT_WORKER_SECRET:-}
     healthcheck:
-      test: ["CMD", "node", "scripts/chat-email-worker.mjs", "--healthcheck"]
+      test: ["CMD", "node", "scripts/ai-worker.mjs", "--healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3

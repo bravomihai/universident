@@ -65,8 +65,22 @@ if [[ $1 == compose ]]; then
     exit 98
   fi
   case $1 in
-    version|config) exit 0 ;;
-    ps) printf '%s\\n' "\${@: -1}"; exit 0 ;;
+    version) exit 0 ;;
+    config)
+      if [[ $2 == --services ]]; then
+        if [[ \${FAKE_PRE_RENAME_COMPOSE:-0} == 1 && ! -f release.txt ]]; then
+          printf '%s\\n' db app chat-email-worker
+        else
+          printf '%s\\n' db app ai-worker
+        fi
+      fi
+      exit 0 ;;
+    ps)
+      if [[ "$*" == "ps --quiet ai-worker" && \${FAKE_LEGACY_WORKER:-0} == 1 && ! -e $FAKE_DOCKER_STATE ]]; then
+        exit 0
+      fi
+      printf '%s\\n' "\${@: -1}"
+      exit 0 ;;
     build)
       # Reproduce a child process consuming the script streamed through bash -s.
       cat > /dev/null
@@ -78,6 +92,12 @@ if [[ $1 == compose ]]; then
       [[ \${FAKE_NO_RECREATE:-0} == 1 ]] || touch "$FAKE_DOCKER_STATE"
       exit 0 ;;
   esac
+elif [[ $1 == ps ]]; then
+  if [[ \${FAKE_LEGACY_WORKER:-0} == 1 ]]; then printf '%s\\n' legacy-container; fi
+  exit 0
+elif [[ $1 == stop ]]; then
+  [[ $2 == legacy-container && -e $FAKE_DOCKER_STATE ]]
+  exit
 elif [[ $1 == inspect ]]; then
   case $3 in
     *State.Status*) printf 'running/healthy\\n'; exit 0 ;;
@@ -110,11 +130,31 @@ test("streamed deployment reaches migration status and service update when Docke
   const result = f.run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(f.commands(), /prisma migrate status/);
-  assert.match(f.commands(), /up -d .* app chat-email-worker/);
+  assert.match(f.commands(), /up -d .* app ai-worker/);
   assert.equal(f.head(), f.target);
   assert.equal(f.configuration(), "TEST_CONFIGURATION=preserve-me\n");
   assert.match(result.stdout, /Deployment healthy at commit/);
   assert.ok(result.stdout.includes(`UNIVERSIDENT_VPS_COMPLETE deploy ${f.target}`));
+});
+
+test("the legacy worker is retired after the renamed worker becomes healthy", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", { FAKE_PRE_RENAME_COMPOSE: "1", FAKE_LEGACY_WORKER: "1" });
+  assert.equal(result.status, 0, result.stderr);
+  const commands = f.commands();
+  assert.match(commands, /ps --all --quiet chat-email-worker/);
+  assert.match(commands, /up -d .* app ai-worker/);
+  assert.ok(commands.lastIndexOf("stop legacy-container") > commands.lastIndexOf("ps --all --quiet ai-worker"));
+});
+
+test("a migration-gated retry accepts the still-running legacy worker", (t) => {
+  const f = fixture(t);
+  const flags = { FAKE_LEGACY_WORKER: "1" };
+  assert.notEqual(f.run("deploy", { ...flags, FAKE_MIGRATION_EXIT: "1" }).status, 0);
+  assert.doesNotMatch(f.commands(), /stop legacy-container/);
+  const retry = f.run("deploy", flags);
+  assert.equal(retry.status, 0, retry.stderr);
+  assert.match(f.commands(), /stop legacy-container/);
 });
 
 test("pending migrations stop deployment before updating services", (t) => {
@@ -165,7 +205,7 @@ for (const legacyCompose of ["compose-production.yaml", "compose.production.yaml
     assert.ok(preflight.some((command) => command.endsWith("config --quiet")));
     assert.ok(preflight.some((command) => command.endsWith("ps --all --quiet db")));
     assert.ok(deploy.every((command) => command.includes("/compose.yaml --profile prod --profile tools ")));
-    assert.ok(deploy.some((command) => command.includes("build app migrate chat-email-worker")));
+    assert.ok(deploy.some((command) => command.includes("build app migrate ai-worker")));
     assert.ok(deploy.some((command) => command.includes("prisma migrate status")));
     assert.ok(deploy.some((command) => command.includes("up -d ")));
     assert.equal(f.head(), f.target);

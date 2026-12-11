@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
-import { evaluateWorkerHealth, HEALTH_MAX_AGE_MS, isProcessingResult, readWorkerHealth, writeWorkerHealth } from "./chat-email-worker-health.mjs";
+import { evaluateWorkerHealth, HEALTH_MAX_AGE_MS, isProcessingResult, readWorkerHealth, writeWorkerHealth } from "./ai-worker-health.mjs";
 
 const result = { sent: 0, failed: 0, failedBatches: 0, overdueBatches: 0 };
 const now = 1_800_000_000_000;
@@ -65,19 +65,19 @@ test("real worker writes health, CLI checks it, and graceful shutdown clears hea
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const env = { ...process.env, CHAT_WORKER_URL: `http://127.0.0.1:${server.address().port}`, CHAT_WORKER_SECRET: secret, CHAT_WORKER_HEALTH_FILE: file };
-  const worker = spawn(process.execPath, ["scripts/chat-email-worker.mjs"], { env, stdio: "ignore" });
+  const worker = spawn(process.execPath, ["scripts/ai-worker.mjs"], { env, stdio: "ignore" });
   const stopped = once(worker, "exit");
   try {
     const deadline = Date.now() + 5_000;
     while (!(await readWorkerHealth(file)).healthy && Date.now() < deadline) await delay(25);
     assert.equal((await readWorkerHealth(file)).healthy, true);
     assert.equal(received, 1);
-    const check = spawn(process.execPath, ["scripts/chat-email-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
+    const check = spawn(process.execPath, ["scripts/ai-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
     assert.equal((await once(check, "exit"))[0], 0);
     worker.kill("SIGTERM");
     await stopped;
     assert.equal((await readWorkerHealth(file)).reason, "STOPPED");
-    const checkStopped = spawn(process.execPath, ["scripts/chat-email-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
+    const checkStopped = spawn(process.execPath, ["scripts/ai-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
     assert.equal((await once(checkStopped, "exit"))[0], 1);
   } finally {
     if (worker.exitCode === null && worker.signalCode === null) { worker.kill("SIGTERM"); await stopped; }

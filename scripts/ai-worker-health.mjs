@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const HEALTH_MAX_AGE_MS = 120_000;
-export const workerHealthFile = () => process.env.CHAT_WORKER_HEALTH_FILE || join(tmpdir(), "universident-chat-email-worker-health.json");
+export const workerHealthFile = () => process.env.CHAT_WORKER_HEALTH_FILE || join(tmpdir(), "universident-ai-worker-health.json");
 
 export function isProcessingResult(value) {
   return value !== null && typeof value === "object" &&

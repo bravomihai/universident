@@ -44,13 +44,13 @@ Keep server configuration in the untracked `.env` or a secret store:
 | `BETTER_AUTH_URL` | Final public origin for authentication and email links |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email provider credential and sender |
 
-`npm run dev` starts Next.js and the email worker together; stopping it stops both. `npm run dev:web` starts only Next.js. With the application already running, `npm run chat:emails` starts the worker separately. The worker can send real emails: use an isolated test database for QA.
+`npm run dev` starts Next.js and the AI worker together; stopping it stops both. `npm run dev:web` starts only Next.js. With the application already running, `npm run ai:worker` starts the worker separately. The worker can send real emails: use an isolated test database for QA.
 
 Production runs the separate `chat-email-worker` service from the `prod` profile in [`compose.yaml`](../compose.yaml). Its state survives restarts in PostgreSQL. Apply reviewed migrations once, before updating the application and worker, following the [deployment procedure](deployment.md#manual-migrations-failure-recovery-and-rollback). The chat migrations are `20260911100000_add_moderated_appointment_chat` and `20260912100000_add_chat_conversation_slug`; the latter backfills identifiers without changing message history.
 
 ## Email delivery and recovery
 
-The worker polls every 15 seconds. A batch becomes eligible when its oldest still-unread message is at least three minutes old, with a 15-minute cooldown per conversation and recipient. Reading messages before dispatch suppresses their notification. If only a newer unread message remains, its own three-minute delay applies. Emails exclude message text, patient names, and clinical details.
+The worker polls for email jobs every 15 seconds. A batch becomes eligible when its oldest still-unread message is at least three minutes old, with a 15-minute cooldown per conversation and recipient. Reading messages before dispatch suppresses their notification. If only a newer unread message remains, its own three-minute delay applies. Emails exclude message text, patient names, and clinical details.
 
 Delivery uses persistent batches, per-recipient/conversation locks, 60-second leases with ownership tokens, and stable Resend idempotency keys. Recipient, sender, and URL are frozen on the first attempt. Retries stop after eight attempts or 23 hours, within the provider's 24-hour idempotency window. Investigate `FAILED` batches; do not retry an uncertain delivery with a new key.
 
@@ -64,9 +64,9 @@ For new chat and appointment emails, the worker records the Resend email ID when
 
 ## Worker health
 
-`node scripts/chat-email-worker.mjs --healthcheck` reads local status without calling providers. Exit code 0 indicates healthy processing; code 1 indicates processing errors, status older than 120 seconds, permanently failed batches, or eligible batches delayed more than five minutes without an active lease. Normal shutdown records `STOPPED`.
+`node scripts/ai-worker.mjs --healthcheck` reads local status without calling providers. Exit code 0 indicates healthy processing; code 1 indicates processing errors, status older than 120 seconds, permanently failed batches, or eligible batches delayed more than five minutes without an active lease. Normal shutdown records `STOPPED`.
 
-The Linux default status file is `/tmp/universident-chat-email-worker-health.json`, configurable with `CHAT_WORKER_HEALTH_FILE`. Writes are atomic and contain no messages, recipients, or secrets. Compose checks every 30 seconds and marks the worker unhealthy after three failures. The worker continues retrying and can recover to healthy; Compose health status alone does not restart it or send alerts.
+The Linux default status file is `/tmp/universident-ai-worker-health.json`, configurable with `CHAT_WORKER_HEALTH_FILE`. Writes are atomic and contain no messages, recipients, or secrets. Compose checks every 30 seconds and marks the worker unhealthy after three failures. The worker continues retrying and can recover to healthy; Compose health status alone does not restart it or send alerts.
 
 ## Verification
 

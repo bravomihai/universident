@@ -59,7 +59,7 @@ Toate trebuie să returneze `503`, `Retry-After: 3600` și `Cache-Control: no-st
 După confirmarea răspunsurilor, din directorul proiectului Compose existent oprește mai întâi workerul de email, apoi aplicația:
 
 ```bash
-docker compose --profile prod stop chat-email-worker
+docker compose --profile prod stop ai-worker
 docker compose --profile prod stop app
 docker compose --profile prod ps -a
 ```
@@ -74,7 +74,7 @@ Pentru repornirea **aceleiași versiuni**, pornește aplicația și așteaptă s
 
 ```bash
 docker compose --profile prod start --wait --wait-timeout 180 app
-docker compose --profile prod start --wait --wait-timeout 180 chat-email-worker
+docker compose --profile prod start --wait --wait-timeout 180 ai-worker
 curl --fail --silent --show-error http://127.0.0.1:3000/api/health
 ```
 

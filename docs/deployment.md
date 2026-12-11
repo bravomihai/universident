@@ -1,10 +1,10 @@
 # CI/CD and VPS deployment
 
-The workflow updates the existing VPS checkout, builds with `compose.yaml` and the production profiles, and replaces the application and chat email worker. Database storage, server configuration, and the reverse proxy remain on the VPS. Automatic deployment requires `VPS_DEPLOY_ENABLED=true`.
+The workflow updates the existing VPS checkout, builds with `compose.yaml` and the production profiles, and replaces the application and AI worker. Database storage, server configuration, and the reverse proxy remain on the VPS. Automatic deployment requires `VPS_DEPLOY_ENABLED=true`.
 
 ## Architecture and scope
 
-The application uses Next.js standalone output, npm lockfiles, Node 24, and Prisma/PostgreSQL. The existing Dockerfile provides `runner` and `migrator` targets. Production Compose defines `db`, `app`, `chat-email-worker`, and the tools-profile `migrate` service, with a persistent PostgreSQL volume and loopback application port 3000.
+The application uses Next.js standalone output, npm lockfiles, Node 24, and Prisma/PostgreSQL. The existing Dockerfile provides `runner` and `migrator` targets. Production Compose defines `db`, `app`, `ai-worker`, and the tools-profile `migrate` service, with a persistent PostgreSQL volume and loopback application port 3000.
 
 CI tests fresh migrations in disposable databases. The production workflow checks migration status on an established installation. Operators apply reviewed migrations separately. Use the manual production start to bootstrap an empty Prisma schema. See [dependency security](dependency-security.md) for audit policy and known tooling limitations.
 
@@ -92,7 +92,7 @@ Keep production application configuration **only in the VPS's existing, untracke
 
 The existing Compose project identity, PostgreSQL volume, database credentials, loopback binding, and external HTTPS proxy must remain the same. Verify automated backups and a tested restore process separately.
 
-The unified `compose.yaml` uses `prod` for the running services and `tools` for the migrator. The streamed deployment script also accepts `compose-production.yaml` or `compose.production.yaml` during initial VPS preflight. After fast-forwarding it selects `compose.yaml` with both production profiles. Production continues to use the `universident` project, the `db`, `app` and `chat-email-worker` services, and the `universident_postgres_data` volume.
+The unified `compose.yaml` uses `prod` for the running services and `tools` for the migrator. The streamed deployment script also accepts `compose-production.yaml` or `compose.production.yaml` during initial VPS preflight. After fast-forwarding it selects `compose.yaml` with both production profiles. Production uses the `universident` project and the `universident_postgres_data` volume. The first release with `ai-worker` stops the previous worker once the replacement is healthy. Use the existing `CHAT_WORKER_SECRET` for both during the transition.
 
 ## What a deployment does
 
@@ -103,9 +103,9 @@ The runner sends `scripts/deploy-vps.sh` over authenticated SSH; the script rece
 1. Validate the existing checkout, untracked `.env`, Compose configuration, and healthy database/app/worker.
 2. In `verify` mode, stop here. The runner also checks public HTTPS health. No fetch, checkout update, build, migration command, or service update runs. This checks connectivity/prerequisites, not the VPS's ability to fetch/build the next release.
 3. In `deploy` mode, hold `.git/universident-deploy.lock` with flock for the entire operation. Manual releases/migrations must use the same lock. Fetch main with strict SSH host checking and require its tip to equal this run's tested SHA. Refuse stale or non-fast-forward deployments.
-4. Refuse any target commit that tracks `.env`, then fast-forward the existing `main` checkout, recording the previous SHA in the Actions log. Build `app`, `migrate`, and `chat-email-worker` using the existing Dockerfile/Compose configuration.
+4. Refuse any target commit that tracks `.env`, then fast-forward the existing `main` checkout, recording the previous SHA in the Actions log. Build `app`, `migrate`, and `ai-worker` using the existing Dockerfile/Compose configuration.
 5. Run **only** `npx --no-install prisma migrate status` in a disposable migrator container, using `--no-deps`. Pending, failed, or divergent migrations and connection errors stop the release before service replacement. Output that could reveal database configuration is suppressed; inspect status directly on the VPS if it fails.
-6. Run `docker compose ... up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app chat-email-worker`. The database is never targeted for recreation. Confirm container health and that the app/worker image IDs match their built images, then require HTTP 200 from public HTTPS `/api/health`.
+6. Run `docker compose ... up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ai-worker`. The database is never targeted for recreation. Confirm container health and that the app/worker image IDs match their built images, then require HTTP 200 from public HTTPS `/api/health`.
 
 There is no `down`, volume deletion, database reset, automatic seed, migration application, image/volume pruning, or automatic rollback. `run --rm migrate` removes only its disposable status-check container. CI's migration application is isolated to the GitHub runner. Health endpoints alone do not validate email delivery; retain an authorized email smoke test as a release gate for email changes.
 
