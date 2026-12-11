@@ -162,7 +162,6 @@ export const interfaceCopy = {
   "Adresa poate fi greșită sau pagina nu mai este disponibilă.": ["The address may be incorrect or the page may no longer be available.", "L’adresse est peut-être incorrecte ou la page n’est plus disponible."],
   "Găsește un student": ["Find a student", "Trouver un étudiant"],
   "ani": ["years old", "ans"],
-  "Despre pacient": ["About the patient", "À propos du patient"],
   "Recenziile pacientului": ["Patient reviews", "Avis sur le patient"],
   "Solicită un link pentru resetarea parolei contului Universident.": ["Request a link to reset your Universident password.", "Demandez un lien pour réinitialiser le mot de passe de votre compte Universident."],
   "Introdu adresa de email pentru a primi un link de resetare.": ["Enter your email address to receive a reset link.", "Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation."],

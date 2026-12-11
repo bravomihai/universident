@@ -89,7 +89,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
           {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>
 
-        <ProfileDescriptionCard key={language} headingId="patient-profile-bio" title={ui("Despre pacient")} content={bio} />
+        <ProfileDescriptionCard key={language} content={bio} />
 
         <ProfileReviewList data={reviewData} showDescription={false} descriptionPending={bio.pending} title={ui("Recenziile pacientului")} />
       </div>

@@ -104,9 +104,7 @@ export default async function PublicStudentProfilePage({
           </div>
         </header>
 
-        <ProfileDescriptionCard key={language} headingId="public-profile-bio"
-          title={t("Despre student", "About the student", "À propos de l’étudiant")}
-          content={profile.bioContent ?? { original: profile.bio }} />
+        <ProfileDescriptionCard key={language} content={profile.bioContent ?? { original: profile.bio }} />
 
         <ProfileReviewList data={profile.reviewData} showDescription={false} descriptionPending={profile.translationPending} />
 
