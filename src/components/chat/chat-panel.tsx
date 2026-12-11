@@ -7,6 +7,7 @@ import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LockKeyhole, Send, UserRound } from "lucide-react";
 import { ChatMessageList } from "@/components/chat/chat-message-list";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { clickableCardClassName, clickableCardIndicatorClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
@@ -234,19 +235,15 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
       {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       {conversation.canSend ? <form className="flex items-end gap-2" onSubmit={send}>
         <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
-        <div className="chat-composer-text overflow-hidden rounded-xl border bg-background focus-within:ring-2 focus-within:ring-ring">
-          <div aria-hidden="true">{text}{"\u200b"}</div>
-          <textarea
-            ref={input}
-            id="chat-message"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            disabled={sending}
-            rows={1}
-            placeholder={ui("Scrie un mesaj…")}
-            className="bg-transparent outline-none disabled:opacity-60"
-          />
-        </div>
+        <AutosizeTextarea
+          ref={input}
+          id="chat-message"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          disabled={sending}
+          placeholder={ui("Scrie un mesaj…")}
+          className="min-h-(--control-height) flex-1 rounded-xl border-border focus-within:ring-2"
+        />
         <Button type="submit" size="icon" className="shrink-0" disabled={sending || !text.trim()}
           aria-label={sending ? ui("Se verifică mesajul…") : ui("Trimite")} aria-busy={sending} title={ui("Trimite")}>
           <Send aria-hidden="true" />
