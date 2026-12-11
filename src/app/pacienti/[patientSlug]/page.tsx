@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
-import { RatingSummaryLink } from "@/components/reviews/rating-summary";
+import { RatingStars } from "@/components/reviews/rating-summary";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
@@ -80,7 +80,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
             </div>
           </div>
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-            <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
+            <RatingStars {...reviewData.summary} />
             <CancellationReputationLabel
               count={lateCancellationsLast10}
               value={formatLateCancellationReputation(lateCancellationsLast10, language)}

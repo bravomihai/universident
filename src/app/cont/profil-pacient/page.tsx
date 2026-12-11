@@ -5,7 +5,7 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
 import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
-import { RatingSummaryLink } from "@/components/reviews/rating-summary";
+import { RatingStars } from "@/components/reviews/rating-summary";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
@@ -57,7 +57,7 @@ export default async function PatientProfilePage() {
             </p>
           </div>
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-            <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
+            <RatingStars {...reviewData.summary} />
             <CancellationReputationLabel
               count={lateCancellationsLast10}
               value={formatLateCancellationReputation(lateCancellationsLast10, language)}
