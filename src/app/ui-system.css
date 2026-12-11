@@ -68,9 +68,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 }
 .universident-app [data-slot="card-title"] { font-size: var(--text-card-title); font-weight: var(--weight-heading); line-height: 1.35; }
 .universident-app [data-slot="card-description"] { line-height: 1.6; }
-.calendar-toolbar { display: grid; grid-template-columns: auto minmax(0, max-content) auto minmax(0, 1fr); gap: .5rem; align-items: center; }
-.calendar-toolbar > [data-slot="button"][data-size="default"] { min-width: 0; }
-.calendar-toolbar > [data-slot="select-trigger"] { justify-self: end; min-width: 0; }
 .ui-card-link { border-radius: var(--card-radius); }
 .ui-card-link:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
 .universident-app .ui-card-interactive {
@@ -91,10 +88,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 }
 @media (min-width: 640px) { :root { --site-header-height: 5rem; } }
 @media (max-width: 767px) { :root { --space-card: 1.25rem; } }
-@media (max-width: 479px) {
-  .calendar-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .calendar-toolbar > [data-slot="select-trigger"] { grid-column: 1 / -1; }
-}
 @media (pointer: coarse) {
   .universident-app [data-slot="button"]:is([data-size="sm"], [data-size="xs"]) { min-height: var(--control-height); }
   .universident-app [data-slot="button"]:is([data-size="icon-sm"], [data-size="icon-xs"]) { min-width: var(--control-height); min-height: var(--control-height); }
