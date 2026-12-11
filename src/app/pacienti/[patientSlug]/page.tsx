@@ -91,7 +91,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
 
         <ProfileDescriptionCard key={language} headingId="patient-profile-bio" title={ui("Despre pacient")} content={bio} />
 
-        <ProfileReviewList data={reviewData} descriptionPending={bio.pending} title={ui("Recenziile pacientului")} />
+        <ProfileReviewList data={reviewData} showDescription={false} descriptionPending={bio.pending} title={ui("Recenziile pacientului")} />
       </div>
     </main>
   );
