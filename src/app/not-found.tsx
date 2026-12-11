@@ -1,4 +1,4 @@
-import { FileQuestion, Home, Search } from "lucide-react";
+import { FileQuestion, Search } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
 import { getUiMessages } from "@/lib/language/server";
@@ -23,14 +23,8 @@ export default async function NotFound() {
               {ui("Adresa poate fi greșită sau pagina nu mai este disponibilă.")}
             </p>
           </div>
-          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="flex justify-center">
             <Button asChild>
-              <Link href="/">
-                <Home aria-hidden="true" />
-                {ui("Înapoi acasă")}
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
               <Link href="/studenti">
                 <Search aria-hidden="true" />
                 {ui("Găsește un student")}

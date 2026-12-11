@@ -1,5 +1,4 @@
 export const CHAT_GRACE_MS = 7 * 24 * 60 * 60_000;
-export const CHAT_MAX_LENGTH = 2_000;
 export const EMAIL_DELAY_MS = 3 * 60_000;
 export const EMAIL_COOLDOWN_MS = 15 * 60_000;
 
@@ -29,7 +28,7 @@ export function parseChatMessage(input: unknown) {
   const value = input as Record<string, unknown>;
   if (typeof value.text !== "string" || typeof value.clientId !== "string") return null;
   const text = value.text.trim();
-  if (!text || text.length > CHAT_MAX_LENGTH || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return null;
+  if (!text || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return null;
   if (!/^[a-zA-Z0-9_-]{16,64}$/.test(value.clientId)) return null;
   return { text, clientId: value.clientId };
 }

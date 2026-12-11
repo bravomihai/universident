@@ -70,7 +70,21 @@ main() {
   # Refuse bootstrap/incorrect project paths instead of creating another database.
   healthy db
   healthy app
-  healthy chat-email-worker
+  worker_service=ai-worker
+  services=$("${compose[@]}" config --services)
+  if [[ $'\n'"$services"$'\n' != *$'\nai-worker\n'* ]]; then
+    worker_service=chat-email-worker
+  fi
+  legacy_worker=$(docker ps --quiet \
+    --filter label=com.docker.compose.project=universident \
+    --filter label=com.docker.compose.service=chat-email-worker)
+  [[ $legacy_worker != *$'\n'* ]] || fail 'Expected at most one legacy worker container'
+  if [[ $worker_service == ai-worker && -n $legacy_worker && -z $("${compose[@]}" ps --quiet ai-worker) ]]; then
+    [[ $(docker inspect --format '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$legacy_worker") == running/healthy ]] \
+      || fail 'The legacy worker is not running and healthy'
+  else
+    healthy "$worker_service"
+  fi
 
   if [[ $mode == verify ]]; then
     printf 'VPS preflight passed. No fetch, checkout, build, migration or service update was performed.\n'
@@ -96,7 +110,7 @@ main() {
 
   stage=build
   printf 'Building existing app, migrator and worker targets.\n'
-  "${compose[@]}" build app migrate chat-email-worker
+  "${compose[@]}" build app migrate ai-worker
 
   stage='migration-status'
   # Read-only Prisma command; suppress output containing server configuration.
@@ -107,18 +121,21 @@ main() {
 
   stage='service-update'
   printf 'Updating app and worker; database and volumes stay in place.\n'
-  "${compose[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app chat-email-worker
+  "${compose[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ai-worker
   stage=health
   healthy db
   healthy app
-  healthy chat-email-worker
-  for service in app chat-email-worker; do
+  healthy ai-worker
+  for service in app ai-worker; do
     container=$("${compose[@]}" ps --all --quiet "$service")
     image_ref=$(docker inspect --format '{{.Config.Image}}' "$container")
     expected_image=$(docker image inspect --format '{{.Id}}' "$image_ref")
     actual_image=$(docker inspect --format '{{.Image}}' "$container")
     [[ $actual_image == "$expected_image" ]] || fail "$service is healthy but is not running the built image"
   done
+  if [[ -n $legacy_worker ]]; then
+    docker stop "$legacy_worker" > /dev/null
+  fi
   printf 'Deployment healthy at commit %s. Previous checkout was %s.\n' "$sha" "$previous_sha"
   printf 'UNIVERSIDENT_VPS_COMPLETE %s %s\n' "$mode" "$sha"
 }

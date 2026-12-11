@@ -15,6 +15,8 @@ import { rankUniquePublicStudents } from "@/lib/public-students/public-student-s
 import { getPublishedProfileReviews, type ProfileReviewData } from "@/lib/reviews/profile-review-service";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
 import { isPublicDeployment } from "@/lib/seo/config";
+import type { Language } from "@/lib/language/language";
+import { loadContentTranslations, type LocalizedText } from "@/lib/translations/content";
 import { realStudentProfileWhere } from "@/lib/seo/eligible-students";
 
 export const PUBLIC_STUDENTS_PAGE_SIZE = 12;
@@ -30,6 +32,7 @@ export type PublicStudentTreatmentDto = {
   slug: string;
   catalogDescription: string;
   studentDescription: string | null;
+  descriptionContent?: LocalizedText;
   durationMinutes: number;
   locations: PublicStudentLocationDto[];
 };
@@ -40,6 +43,7 @@ export type PublicStudentSummaryDto = {
   university: string;
   studyYear: number;
   bio: string | null;
+  bioContent?: LocalizedText;
   treatment: Omit<PublicStudentTreatmentDto, "locations">;
   city: PublicCatalogOption;
   firstAvailableAt: Date;
@@ -70,7 +74,7 @@ export const getPublicStudentCatalog = cache(async () => {
 
 const publicProfileWhere = publiclyEligibleStudentProfileWhere();
 
-export const searchPublicStudents = cache(async ({ treatmentSlug, citySlug, page, excludedUserId }: { treatmentSlug: string; citySlug: string; page: number; excludedUserId?: string }) => {
+export const searchPublicStudents = cache(async ({ treatmentSlug, citySlug, page, excludedUserId, language = "ro" }: { treatmentSlug: string; citySlug: string; page: number; excludedUserId?: string; language?: Language }) => {
   const now = new Date();
   await ensureActiveSeriesMaterializedThrough(
     publicBookingWindowEnd(now),
@@ -131,22 +135,25 @@ export const searchPublicStudents = cache(async ({ treatmentSlug, citySlug, page
       value: {
         userId: block.studentProfile.user.id,
         profileId: block.studentProfile.id,
-        name: block.studentProfile.user.name,
-        imageUrl: studentProfileImageUrl(block.studentProfile.profileImage),
-        publicSlug: block.studentProfile.publicSlug,
-        university: block.studentProfile.university,
-        studyYear: block.studentProfile.studyYear,
-        bio: block.studentProfile.bio,
-        treatment: {
-          name: offering.studentTreatment.treatment.name,
-          slug: offering.studentTreatment.treatment.slug,
-          catalogDescription: offering.studentTreatment.treatment.description,
-          studentDescription: offering.studentTreatment.description,
-          durationMinutes: offering.studentTreatment.durationMinutes,
-        },
-        city: {
-          name: block.studentLocation.city.name,
-          slug: block.studentLocation.city.slug,
+        treatmentId: offering.studentTreatment.id,
+        student: {
+          name: block.studentProfile.user.name,
+          imageUrl: studentProfileImageUrl(block.studentProfile.profileImage),
+          publicSlug: block.studentProfile.publicSlug,
+          university: block.studentProfile.university,
+          studyYear: block.studentProfile.studyYear,
+          bio: block.studentProfile.bio,
+          treatment: {
+            name: offering.studentTreatment.treatment.name,
+            slug: offering.studentTreatment.treatment.slug,
+            catalogDescription: offering.studentTreatment.treatment.description,
+            studentDescription: offering.studentTreatment.description,
+            durationMinutes: offering.studentTreatment.durationMinutes,
+          },
+          city: {
+            name: block.studentLocation.city.name,
+            slug: block.studentLocation.city.slug,
+          },
         },
       },
     });
@@ -155,9 +162,9 @@ export const searchPublicStudents = cache(async ({ treatmentSlug, citySlug, page
   const totalResults = ranked.length;
   const totalPages = Math.max(1, Math.ceil(totalResults / PUBLIC_STUDENTS_PAGE_SIZE));
   const pageStudents = ranked.slice((page - 1) * PUBLIC_STUDENTS_PAGE_SIZE, page * PUBLIC_STUDENTS_PAGE_SIZE);
-  if (!pageStudents.length) return { results: [], totalResults, totalPages, page };
+  if (!pageStudents.length) return { results: [], totalResults, totalPages, page, translationPending: false };
 
-  const [ratings, profilesWithVisibleCounts] = await Promise.all([
+  const [ratings, profilesWithVisibleCounts, bios, descriptions] = await Promise.all([
     getPublicStudentRatings(prisma, { targetUserId: { in: pageStudents.map(({ value }) => value.userId) } }),
     prisma.studentProfile.findMany({
       where: {
@@ -169,22 +176,31 @@ export const searchPublicStudents = cache(async ({ treatmentSlug, citySlug, page
         _count: { select: { appointments: { where: { status: "COMPLETED" } } } },
       },
     }),
+    loadContentTranslations(pageStudents.map(({ value }) => ({
+      field: "studentProfileId", id: value.profileId, original: value.student.bio,
+    })), language),
+    loadContentTranslations(pageStudents.map(({ value }) => ({
+      field: "studentTreatmentId", id: value.treatmentId, original: value.student.treatment.studentDescription,
+    })), language),
   ]);
   const completedByProfile = new Map(profilesWithVisibleCounts.map((profile) => [profile.id, profile._count.appointments]));
-  const results = pageStudents.map<PublicStudentSummaryDto>(({ value, firstAvailableAt, locationCount }) => {
-    const { userId, profileId, ...student } = value;
+  const results = pageStudents.map<PublicStudentSummaryDto>(({ value, firstAvailableAt, locationCount }, index) => {
+    const { userId, profileId, student } = value;
     return {
       ...student,
+      bio: bios[index].text,
+      bioContent: bios[index],
+      treatment: { ...student.treatment, studentDescription: descriptions[index].text, descriptionContent: descriptions[index] },
       firstAvailableAt,
       locationCount,
       rating: ratings.get(userId) ?? emptyPublicStudentRating,
       completedAppointmentsCount: completedByProfile.get(profileId) ?? null,
     };
   });
-  return { results, totalResults, totalPages, page };
+  return { results, totalResults, totalPages, page, translationPending: [...bios, ...descriptions].some((item) => item.pending) };
 });
 
-export const getPublicStudentProfile = cache(async (publicSlug: string) => {
+export const getPublicStudentProfile = cache(async (publicSlug: string, language?: Language) => {
   const now = new Date();
   const through = publicBookingWindowEnd(now);
   const profile = await prisma.studentProfile.findFirst({
@@ -227,10 +243,29 @@ export const getPublicStudentProfile = cache(async (publicSlug: string) => {
       ? prisma.appointment.count({ where: { studentProfileId: profile.id, status: "COMPLETED" } })
       : null,
   ]);
-  return createPublicStudentProfile(
-    profile,
-    getBookablePublicTreatments(blocks, now, through),
-    reviewData,
-    completedAppointmentsCount,
-  );
+  const treatments = getBookablePublicTreatments(blocks, now, through);
+  const dto = createPublicStudentProfile(profile, treatments, reviewData, completedAppointmentsCount);
+  if (!dto) return null;
+  if (!language) return { ...dto, bioContent: null, translationPending: false };
+
+  const treatmentIds = new Map(blocks.flatMap((block) =>
+    block.offerings.map(({ studentTreatment }) => [studentTreatment.treatment.slug, studentTreatment.id] as const),
+  ));
+  const [bio, ...descriptions] = await loadContentTranslations([
+    { field: "studentProfileId", id: profile.id, original: profile.bio },
+    ...treatments.map((treatment) => ({
+      field: "studentTreatmentId" as const,
+      id: treatmentIds.get(treatment.slug)!,
+      original: treatment.studentDescription,
+    })),
+  ], language);
+  return {
+    ...dto,
+    bio: bio.text,
+    bioContent: bio,
+    treatments: dto.treatments.map((treatment, index) => ({
+      ...treatment, studentDescription: descriptions[index].text, descriptionContent: descriptions[index],
+    })),
+    translationPending: bio.pending || descriptions.some((item) => item.pending),
+  };
 });

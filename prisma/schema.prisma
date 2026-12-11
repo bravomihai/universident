@@ -76,6 +76,8 @@ model StudentProfile {
   appointments       Appointment[]
   profileImage       StudentProfileImage?
 
+  contentTranslations ContentTranslation[]
+
   @@index([isPublished, publicSlug])
   @@map("student_profile")
 }
@@ -106,6 +108,8 @@ model PatientProfile {
   user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointments Appointment[]
   profileImage PatientProfileImage?
+
+  contentTranslations ContentTranslation[]
 
   @@map("patient_profile")
 }
@@ -177,6 +181,8 @@ model StudentTreatment {
   treatment       Treatment                           @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
   seriesOfferings StudentAvailabilitySeriesOffering[]
   slotOfferings   StudentAvailabilitySlotOffering[]
+
+  contentTranslations ContentTranslation[]
 
   @@unique([studentProfileId, treatmentId])
   @@unique([id, studentProfileId])
@@ -418,6 +424,8 @@ model AppointmentReview {
   author      User        @relation("AppointmentReviewAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
   target      User        @relation("AppointmentReviewTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
 
+  contentTranslations ContentTranslation[]
+
   @@unique([appointmentId, authorUserId])
   @@index([targetUserId, publishedAt])
   @@map("appointment_review")
@@ -569,7 +577,7 @@ model ChatMessage {
   senderUserId    String
   recipientUserId String
   clientId        String   @db.VarChar(64)
-  text            String   @db.VarChar(2000)
+  text            String   @db.Text
   moderationVersion String @db.VarChar(64)
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   readAt          DateTime? @db.Timestamptz(3)
@@ -579,6 +587,8 @@ model ChatMessage {
   sender User @relation("ChatSender", fields: [senderUserId], references: [id], onDelete: Restrict)
   recipient User @relation("ChatRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
   emailBatch ChatEmailBatch? @relation(fields: [emailBatchId], references: [id], onDelete: SetNull)
+
+  contentTranslations ContentTranslation[]
 
   @@unique([senderUserId, clientId])
   @@index([appointmentId, createdAt, id])
@@ -637,4 +647,33 @@ enum ChatEmailStatus {
   SENT
   SKIPPED
   FAILED
+}
+
+model ContentTranslation {
+  id                 String    @id
+  sourceHash         String    @db.VarChar(64)
+  studentProfileId   String?
+  patientProfileId   String?
+  studentTreatmentId String?
+  reviewId           String?
+  chatMessageId      String?
+  targetLanguage     String?   @db.VarChar(2)
+  result             Json?
+  dueAt              DateTime  @default(now()) @db.Timestamptz(3)
+  attempts           Int       @default(0)
+  leaseToken         String?
+  leaseUntil         DateTime? @db.Timestamptz(3)
+
+  studentProfile   StudentProfile?    @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  patientProfile   PatientProfile?    @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  studentTreatment StudentTreatment?  @relation(fields: [studentTreatmentId], references: [id], onDelete: Cascade)
+  review           AppointmentReview? @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  chatMessage      ChatMessage?       @relation(fields: [chatMessageId], references: [id], onDelete: Cascade)
+
+  @@index([studentProfileId])
+  @@index([patientProfileId])
+  @@index([studentTreatmentId])
+  @@index([reviewId])
+  @@index([chatMessageId])
+  @@map("content_translation")
 }

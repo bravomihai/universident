@@ -10,7 +10,6 @@ import { StudentTreatmentCard, type StudentTreatmentCardData } from "@/component
 import { StudentTreatmentArchiveDialog } from "@/components/student/student-treatment-dialogs";
 import { StudentProfessionalNavigation } from "@/components/student/student-professional-navigation";
 import { useCardFeedback } from "@/components/student/use-card-feedback";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -32,7 +31,6 @@ export function StudentTreatmentsManager({ initialTreatments, hasStudentProfile 
     finally { setPendingId(null); }
   }
   return <>
-    <BackLink />
     <StudentProfessionalNavigation current="treatments" />
     <div className="card-adjacent heading-actions flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div className="space-y-2"><div className="flex items-center gap-3"><span className="inline-flex size-10 items-center justify-center rounded-full border bg-card"><Stethoscope className="size-5" aria-hidden="true" /></span><h1 className="text-3xl font-semibold tracking-tight">{ui("Tratamente")}</h1></div><p className="max-w-3xl text-muted-foreground">{ui("Configurează tratamentele și durata folosită de algoritmul calendarului. Locația se alege direct pentru fiecare interval din calendar.")}</p></div><Button asChild><Link href="/cont/tratamente/nou"><Plus />{ui("Adaugă tratament")}</Link></Button></div>
     {!hasStudentProfile ? <p className="rounded-2xl border p-4 text-sm text-muted-foreground">{ui("Completează mai întâi profilul profesional.")}</p> : null}

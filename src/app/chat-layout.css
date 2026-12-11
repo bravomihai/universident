@@ -1,67 +1,62 @@
-/* Chat owns the remaining viewport; the site header and footer stay in normal flow. */
-html:has(.chat-page) {
-  overflow: hidden;
-  scroll-padding-top: 0;
-}
-
-body:has(.chat-page) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-
-body:has(.chat-page) > .site-header {
-  position: relative;
-  top: auto;
-}
-
-body:has(.chat-page) > .site-footer {
-  margin-top: 0;
-}
-
 .chat-page {
   min-width: 0;
-  min-height: 0;
+  overflow-anchor: none;
+}
+
+.chat-composer-text {
+  --composer-scrollbar-thumb: color-mix(in srgb, var(--primary) 48%, var(--background));
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: .375rem .25rem;
+}
+
+/* The mirrored text sizes the field, including wrapped lines and trailing newlines. */
+.chat-composer-text > :is(div, textarea) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-height: calc(10rem - .875rem);
+  padding: .125rem .5rem;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-composer-text > div {
+  visibility: hidden;
   overflow: hidden;
 }
 
-.chat-disclosure-short { display: none; }
-
-/* Keep the composer usable on small phones and when a keyboard reduces the viewport. */
-@media (max-height: 700px) {
-  .chat-page .chat-composer { padding: .5rem .75rem; }
-  .chat-page .chat-input { height: 2.75rem; min-height: 0; padding-block: .5rem; }
-  .chat-page .chat-disclosure { margin-top: .375rem; font-size: .6875rem; line-height: 1.35; }
-  .chat-page .chat-disclosure-full { display: none; }
-  .chat-page .chat-disclosure-short { display: inline; }
+.chat-composer-text > textarea {
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--composer-scrollbar-thumb) transparent;
 }
 
-@media (max-height: 550px) {
-  body:has(.chat-page) > .site-header > div { min-height: 3.25rem; }
-  body:has(.chat-page) .site-footer-bottom {
-    flex-direction: row;
-    padding: .375rem 1rem;
-    gap: .25rem .75rem;
-    font-size: .6875rem;
-    line-height: 1.35;
+@supports selector(::-webkit-scrollbar) {
+  .chat-composer-text > textarea {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
-  .chat-page { padding-block: .5rem; }
-  .chat-page .chat-conversation-header { padding: .375rem .75rem; }
-  .chat-page .chat-conversation-header h2 { font-size: 1rem; line-height: 1.4; }
-  .chat-page .chat-back { float: right; margin: 0 0 0 .5rem; font-size: .75rem; }
-  .chat-page .chat-appointment-link { font-size: .75rem; }
-  .chat-page .chat-composer form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .375rem .75rem;
-    align-items: center;
+
+  .chat-composer-text > textarea::-webkit-scrollbar {
+    width: 7px;
   }
-  .chat-page .chat-input { grid-column: 1; grid-row: 1; }
-  .chat-page .chat-composer-actions { display: contents; }
-  .chat-page .chat-composer-actions button { grid-column: 2; grid-row: 1; }
-  .chat-page .chat-composer-actions > span { grid-column: 2; grid-row: 2; text-align: right; }
-  .chat-page .chat-disclosure { grid-column: 1; grid-row: 2; margin-top: 0; }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--composer-scrollbar-thumb) padding-box;
+  }
+
+  .chat-composer-text > textarea::-webkit-scrollbar-button {
+    display: none;
+  }
 }

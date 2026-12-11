@@ -5,9 +5,8 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
 import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
-import { RatingSummaryLink } from "@/components/reviews/rating-summary";
-import { SchedulingReputationCard } from "@/components/reviews/scheduling-reputation-card";
-import { BackLink } from "@/components/ui/back-link";
+import { RatingStars } from "@/components/reviews/rating-summary";
+import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { UserRole } from "@/generated/prisma/enums";
@@ -32,6 +31,7 @@ export default async function PatientProfilePage() {
   const reviewData = await getPublishedProfileReviews(session.user.id, "PATIENT");
   const dateOfBirth = result.patientProfile?.dateOfBirth?.toISOString().slice(0, 10) ?? "";
   const bio = result.patientProfile?.bio ?? "";
+  const lateCancellationsLast10 = result.reputation?.lateCancellationsLast10 ?? 0;
   const image = await prisma.patientProfileImage.findFirst({
     where: { patientProfile: { userId: session.user.id } },
     select: { id: true, updatedAt: true },
@@ -40,7 +40,6 @@ export default async function PatientProfilePage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-5xl space-y-6">
-        <BackLink />
         <header className="space-y-3">
           <div>
             <div className="flex items-center gap-3">
@@ -57,7 +56,13 @@ export default async function PatientProfilePage() {
               {ui("Datele profilului și recenziile tale.")}
             </p>
           </div>
-          <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+            <RatingStars {...reviewData.summary} />
+            <CancellationReputationLabel
+              count={lateCancellationsLast10}
+              value={formatLateCancellationReputation(lateCancellationsLast10, language)}
+            />
+          </div>
         </header>
 
         <Card>
@@ -88,15 +93,6 @@ export default async function PatientProfilePage() {
             />
           </CardContent>
         </Card>
-
-        <SchedulingReputationCard
-          count={result.reputation?.lateCancellationsLast10 ?? 0}
-          description={ui("Reper calculat din ultimele 10 programări confirmate.")}
-          value={formatLateCancellationReputation(
-            result.reputation?.lateCancellationsLast10 ?? 0,
-            language,
-          )}
-        />
 
         <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
       </div>

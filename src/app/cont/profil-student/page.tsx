@@ -8,8 +8,7 @@ import { StudentProfileForm } from "@/components/student/student-profile-form";
 import { StudentProfileImageForm } from "@/components/student/student-profile-image-form";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
-import { RatingSummaryLink } from "@/components/reviews/rating-summary";
-import { BackLink } from "@/components/ui/back-link";
+import { RatingStars } from "@/components/reviews/rating-summary";
 import {
     Card,
     CardContent,
@@ -90,7 +89,6 @@ export default async function StudentProfilePage() {
     return (
         <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
             <div className="w-full max-w-6xl space-y-6">
-                <BackLink />
                 {needsDeclaration ? (
                     <p className="rounded-xl border bg-muted/20 p-4 text-sm">
                         {ui("După ce ai revizuit profilul,")}{" "}<Link href="/confirma-reguli" className="font-medium underline underline-offset-4">{ui("confirmă corectitudinea informațiilor >")}</Link>
@@ -110,8 +108,8 @@ export default async function StudentProfilePage() {
                     <p className="text-muted-foreground">
                         {ui("Gestionează informațiile profesionale valabile pentru toate locațiile și tratamentele tale.")}
                     </p>
-                    <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
-                    <div>
+                    <div className="flex flex-col items-start gap-2">
+                        <RatingStars {...reviewData.summary} />
                         <CancellationReputationLabel
                             count={cancellationsLast10}
                             value={formatStudentCancellationReputation(cancellationsLast10, language)}

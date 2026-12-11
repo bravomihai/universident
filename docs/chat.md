@@ -6,7 +6,7 @@
 
 Conversations use `/cont/mesaje/{chatSlug}`. `Appointment.chatSlug` is a stable, database-generated 12-character lowercase hexadecimal identifier with format and uniqueness constraints. Appointment creation retries chat-slug collisions only. The appointment's `routeSlug` remains separate. Legacy chat links resolve after authorization and redirect to the canonical URL; previously frozen email retry URLs remain unchanged.
 
-Terminal appointments move to past conversations immediately. Sending closes exactly seven elapsed days after `statusChangedAt`; new messages do not extend that deadline. History remains readable. Messages are plain text, limited to 2,000 characters.
+Terminal appointments move to past conversations immediately. Sending closes exactly seven elapsed days after `statusChangedAt`; new messages do not extend that deadline. History remains readable. Messages are plain text. The chat API accepts JSON requests of up to 16 KiB.
 
 The sign-up form writes the notice or declaration version and its timestamp with the account. Later confirmations are recorded in `account_policy_confirmation`, keyed by account, policy, and version. Existing accounts start without a confirmation for the new text. Change the relevant version in `src/lib/account/policy-confirmations.ts` when the corresponding public text changes materially. Retain the old wording in version history.
 
@@ -15,7 +15,7 @@ The sign-up form writes the notice or declaration version and its timestamp with
 - Messages, inbox, and unread conversation counts refresh every three seconds while the page is visible, with immediate refresh on visibility, focus, and reconnect. Requests time out after ten seconds; header and account counters share the same update source.
 - New messages preserve drafts and reading position. A new-message control appears when the reader is above the latest message.
 - Read receipts acknowledge only visible incoming message IDs in the focused conversation. Inbox and header reads do not consume messages.
-- Chat pages fill the remaining `100dvh` between the header and footer. Conversation lists and message history scroll independently; the composer stays visible. Mobile lists and conversations use separate pages. `interactiveWidget: "resizes-content"` requests keyboard-aware resizing where supported. Other pages retain normal document scrolling.
+- Chat history expands with the document and the composer follows the messages. Wide layouts keep the conversation list beside the open conversation. Narrow layouts show the list and the conversation on separate pages. Both views link to the chat rules in the footer. The footer switches to a compact layout when its details need more than two lines.
 
 ## Moderation
 
@@ -27,7 +27,7 @@ Blocked messages are not persisted or included in emails. Timeouts, refusals, ma
 
 ## Reports of accidentally shared medical information
 
-Either participant can report a message from their conversation, including their own message. The report stores the message and reporter IDs and the time of the report. It adds no copy of the message and requests no free-text explanation.
+Either participant can select a message in their conversation and report it from its three-dot menu, including their own messages. The report stores the message and reporter IDs and the time of the report. It adds no copy of the message and requests no free-text explanation.
 
 Assign a reviewer before relaunch. Review the unresolved records in `chat_medical_data_report` (`resolvedAt IS NULL`) in a restricted operator session. Verify the report in place, without copying text into tickets or ordinary logs. When the authorized reviewer decides a message should be redacted, redact it in place so replies, read receipts, and batch links keep their identifiers, then mark all related reports resolved in the same transaction. Keep only the incident metadata required under the approved procedure and assess whether any further action is needed under that procedure. The app does not notify a reviewer automatically.
 
@@ -37,20 +37,27 @@ Keep server configuration in the untracked `.env` or a secret store:
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Moderation provider credential |
+| `OPENAI_API_KEY` | Moderation and translation provider credential |
 | `OPENAI_MODERATION_MODEL` | Contextual model; defaults to `gpt-4.1-mini` |
+| `OPENAI_TRANSLATION_MODEL` | Translation model. Defaults to `gpt-4.1-mini` |
 | `CHAT_WORKER_SECRET` | Shared random secret of at least 32 characters for app and worker |
 | `CHAT_WORKER_URL` | Internal application origin reachable by the worker |
 | `BETTER_AUTH_URL` | Final public origin for authentication and email links |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email provider credential and sender |
 
-`npm run dev` starts Next.js and the email worker together; stopping it stops both. `npm run dev:web` starts only Next.js. With the application already running, `npm run chat:emails` starts the worker separately. The worker can send real emails: use an isolated test database for QA.
+`npm run dev` starts Next.js and the AI worker together; stopping it stops both. `npm run dev:web` starts only Next.js. With the application already running, `npm run ai:worker` starts the worker separately. The worker can send real emails: use an isolated test database for QA.
 
-Production runs the separate `chat-email-worker` service from the `prod` profile in [`compose.yaml`](../compose.yaml). Its state survives restarts in PostgreSQL. Apply reviewed migrations once, before updating the application and worker, following the [deployment procedure](deployment.md#manual-migrations-failure-recovery-and-rollback). The chat migrations are `20260911100000_add_moderated_appointment_chat` and `20260912100000_add_chat_conversation_slug`; the latter backfills identifiers without changing message history.
+Production runs the separate `ai-worker` service from the `prod` profile in [`compose.yaml`](../compose.yaml). Its state survives restarts in PostgreSQL. Apply reviewed migrations once, before updating the application and worker, following the [deployment procedure](deployment.md#manual-migrations-failure-recovery-and-rollback). The chat migrations are `20260911100000_add_moderated_appointment_chat` and `20260912100000_add_chat_conversation_slug`; the latter backfills identifiers without changing message history.
+
+## Translation
+
+Descriptions and published review comments are translated in the background. The active site language determines which version is displayed. The AI worker claims translation jobs independently of the email loop. Existing descriptions and comments enter the queue when first displayed.
+
+An authorized chat participant can request a translation of one message in the current site language. The application stores it with the original message and version for reuse by participants. Editing or deleting the original invalidates its saved translations. Requests send the selected text and target language to OpenAI using `store: false`.
 
 ## Email delivery and recovery
 
-The worker polls every 15 seconds. A batch becomes eligible when its oldest still-unread message is at least three minutes old, with a 15-minute cooldown per conversation and recipient. Reading messages before dispatch suppresses their notification. If only a newer unread message remains, its own three-minute delay applies. Emails exclude message text, patient names, and clinical details.
+The worker polls for email jobs every 15 seconds. A batch becomes eligible when its oldest still-unread message is at least three minutes old, with a 15-minute cooldown per conversation and recipient. Reading messages before dispatch suppresses their notification. If only a newer unread message remains, its own three-minute delay applies. Emails exclude message text, patient names, and clinical details.
 
 Delivery uses persistent batches, per-recipient/conversation locks, 60-second leases with ownership tokens, and stable Resend idempotency keys. Recipient, sender, and URL are frozen on the first attempt. Retries stop after eight attempts or 23 hours, within the provider's 24-hour idempotency window. Investigate `FAILED` batches; do not retry an uncertain delivery with a new key.
 
@@ -64,9 +71,9 @@ For new chat and appointment emails, the worker records the Resend email ID when
 
 ## Worker health
 
-`node scripts/chat-email-worker.mjs --healthcheck` reads local status without calling providers. Exit code 0 indicates healthy processing; code 1 indicates processing errors, status older than 120 seconds, permanently failed batches, or eligible batches delayed more than five minutes without an active lease. Normal shutdown records `STOPPED`.
+`node scripts/ai-worker.mjs --healthcheck` reads local status without calling providers. Exit code 0 indicates healthy processing; code 1 indicates processing errors, status older than 120 seconds, permanently failed batches, or eligible batches delayed more than five minutes without an active lease. Normal shutdown records `STOPPED`.
 
-The Linux default status file is `/tmp/universident-chat-email-worker-health.json`, configurable with `CHAT_WORKER_HEALTH_FILE`. Writes are atomic and contain no messages, recipients, or secrets. Compose checks every 30 seconds and marks the worker unhealthy after three failures. The worker continues retrying and can recover to healthy; Compose health status alone does not restart it or send alerts.
+The Linux default status file is `/tmp/universident-ai-worker-health.json`, configurable with `CHAT_WORKER_HEALTH_FILE`. Writes are atomic and contain no messages, recipients, or secrets. Compose checks every 30 seconds and marks the worker unhealthy after three failures. The worker continues retrying and can recover to healthy; Compose health status alone does not restart it or send alerts.
 
 ## Verification
 

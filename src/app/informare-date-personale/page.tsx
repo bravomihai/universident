@@ -2,7 +2,6 @@ import { CalendarDays, MessageSquare, UserRound } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
 import { getUiMessages } from "@/lib/language/server";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { chatRulesPath, privacyNoticeTitle } from "@/lib/account/policy-confirmations";
 
@@ -16,7 +15,6 @@ export default async function PrivacyUpdatePage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <article className="w-full max-w-6xl" aria-labelledby="privacy-title">
-        <BackLink className="mb-6" />
         <header className="mb-6">
           <h1 id="privacy-title">{ui(privacyNoticeTitle)}</h1>
         </header>
@@ -36,6 +34,7 @@ export default async function PrivacyUpdatePage() {
                 <span>{ui("Programări și recenzii")}</span>
               </h2>
               <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Studentul cu care ai o programare sau o cerere poate vedea numele tău, vârsta calculată, nota pentru programarea respectivă, descrierea opțională, recenziile publicate despre tine și istoricul programărilor voastre. Profilul pacientului este privat. Dacă publici o recenzie pe profilul unui student, aceasta afișează numele tău și fotografia din profil, dacă ai adăugat una.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Universident folosește OpenAI pentru a traduce automat descrierile scrise de utilizatori și comentariile recenziilor publicate. Serviciul primește textul de tradus și limbile de afișare.")}</p>
             </section>
 
             <section aria-labelledby="privacy-chat" className="space-y-2 py-5">
@@ -45,6 +44,7 @@ export default async function PrivacyUpdatePage() {
               </h2>
               <div className="space-y-3 pl-8 text-muted-foreground leading-relaxed">
                 <p>{ui("Chatul este destinat organizării programărilor confirmate. Textul mesajelor este verificat automat prin OpenAI înainte de livrare. Conversațiile sunt păstrate în istoricul privat al programărilor, inclusiv după închiderea trimiterii mesajelor. Aplicația păstrează acest istoric până la o intervenție de ștergere.")}</p>
+                <p>{ui("Când un participant cere traducerea, Universident trimite la OpenAI textul acelui mesaj și limba de afișare. Traducerea se păstrează împreună cu mesajul și este accesibilă doar participanților la conversație.")}</p>
                 <p>{ui("Conturile existente păstrează profilul și istoricul salvat al programărilor, recenziilor și conversațiilor, acolo unde acestea există. Confirmările pentru noile reguli sunt înregistrate separat, cu data, ora și versiunea textului.")}</p>
                 <Link href={chatRulesPath} className="inline-block font-medium text-foreground underline underline-offset-4">{ui("Regulile chatului și verificarea mesajelor >")}</Link>
               </div>

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isAuthorizedWorker } from "@/lib/worker/authorize";
 import { processAppointmentEmails } from "@/lib/appointments/appointment-email-worker";
 import { processChatEmails } from "@/lib/chat/email-worker";
 
@@ -6,11 +6,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  const secret = process.env.CHAT_WORKER_SECRET;
-  const supplied = request.headers.get("authorization") ?? "";
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const provided = Buffer.from(supplied);
-  if (!secret || secret.length < 32 || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+  if (!isAuthorizedWorker(request)) {
     return Response.json({ error: "Acces nepermis." }, { status: 401 });
   }
   try {

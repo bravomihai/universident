@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import { CodeXml, Compass, HeartHandshake, Lightbulb, Users } from "lucide-react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { translator } from "@/lib/language/language";
 import { getLanguage, getTranslations } from "@/lib/language/server";
@@ -118,9 +117,8 @@ export default async function TeamPage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <article className="w-full max-w-6xl" aria-labelledby="team-title">
-        <header className="mb-8 flex items-center justify-between gap-3 sm:mb-10">
-          <h1 id="team-title" className="shrink-0">{t(...teamTitle)}</h1>
-          <BackLink language={language} className="h-auto! min-w-0 shrink whitespace-normal break-words py-2 text-left max-sm:px-3! max-sm:text-sm!" />
+        <header className="mb-8 sm:mb-10">
+          <h1 id="team-title">{t(...teamTitle)}</h1>
         </header>
 
         <div className={styles.teamGrid}>

@@ -13,7 +13,6 @@ import { formatAppointmentInterval } from "@/components/appointments/appointment
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
 import { Button } from "@/components/ui/button";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   clickableCardIndicatorClassName,
@@ -29,6 +28,8 @@ import {
   hasAppointmentReview,
 } from "@/lib/appointments/appointment-presentation";
 import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
+import { TranslationRefresh } from "@/components/translations/translation-refresh";
+import { loadContentTranslations } from "@/lib/translations/content";
 import { prisma } from "@/lib/prisma";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,6 +52,9 @@ export default async function AppointmentDetailPage({ params }: Props) {
   const role = session.user.role === UserRole.PATIENT ? "PATIENT" : "STUDENT";
   const reviewedByActor = hasAppointmentReview(appointment, role);
   const ownReview = appointment.reviews.find((review) => review.authorRole === role);
+  const ownComment = ownReview?.publishedAt && ownReview.comment
+    ? (await loadContentTranslations([{ field: "reviewId", id: ownReview.id, original: ownReview.comment }], language))[0]
+    : null;
   const counterpart = appointmentCounterpart(appointment, role, language);
   const studentPatientContext = role === "STUDENT" && !appointment.participantDeleted
     ? await (async () => {
@@ -89,7 +93,6 @@ export default async function AppointmentDetailPage({ params }: Props) {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-4xl space-y-6">
-        <BackLink />
         <header className="flex items-start gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border bg-card">
             <Stethoscope className="size-5" aria-hidden="true" />
@@ -148,7 +151,11 @@ export default async function AppointmentDetailPage({ params }: Props) {
                 {"★".repeat(ownReview.rating)}{"☆".repeat(5 - ownReview.rating)}
               </p>
               {ownReview.comment ? (
-                <ExpandableReviewComment comment={ownReview.comment} />
+                <>
+                  {ownComment?.pending ? <TranslationRefresh key={language} /> : null}
+                  <ExpandableReviewComment key={language} comment={ownReview.comment}
+                    translation={ownComment?.translation} originalLanguage={ownComment?.originalLanguage} />
+                </>
               ) : (
                 <p className="text-sm text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
               )}

@@ -16,7 +16,7 @@ prod:
 	{ \
 		flock --exclusive --wait 60 9; \
 		$(prod_compose) config --quiet; \
-		$(prod_compose) build app migrate chat-email-worker; \
+		$(prod_compose) build app migrate ai-worker; \
 		$(prod_compose) up -d --no-recreate --wait --wait-timeout 180 db; \
 		db_empty="$$( $(prod_compose) run --rm --no-deps -T migrate node scripts/prod-db-empty.mjs)"; \
 		if [ "$$db_empty" = true ]; then \
@@ -26,7 +26,9 @@ prod:
 			printf '%s\n' 'Database migration status is not clean. See docs/deployment.md.' >&2; \
 			exit 1; \
 		fi; \
-		$(prod_compose) up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app chat-email-worker; \
+		$(prod_compose) up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ai-worker; \
+		legacy_worker="$$(docker ps --quiet --filter label=com.docker.compose.project=universident --filter label=com.docker.compose.service=chat-email-worker)"; \
+		if [ -n "$$legacy_worker" ]; then docker stop "$$legacy_worker" >/dev/null; fi; \
 	} 9>"$$lock_path"
 
 demo_data:

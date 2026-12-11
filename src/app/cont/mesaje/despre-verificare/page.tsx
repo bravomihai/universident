@@ -1,7 +1,6 @@
 import { Flag, GraduationCap, ShieldCheck, UserRound } from "lucide-react";
 
 import { getUiMessages } from "@/lib/language/server";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { policyConfirmations } from "@/lib/account/policy-confirmations";
 
@@ -17,7 +16,6 @@ export default async function ModerationInformationPage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <article className="w-full max-w-6xl" aria-labelledby="chat-rules-title">
-        <BackLink className="mb-6" />
         <header className="mb-6">
           <h1 id="chat-rules-title">{ui(title)}</h1>
         </header>
@@ -44,7 +42,7 @@ export default async function ModerationInformationPage() {
                 <Flag className="mt-1 size-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
                 <span>{ui("Dacă au fost trimise date medicale din greșeală")}</span>
               </h2>
-              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Participanții pot folosi butonul „Raportează date medicale” de sub mesajul respectiv. Raportarea indică mesajul existent, fără a necesita copierea textului sau trimiterea unor explicații medicale suplimentare.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Selectează mesajul, deschide meniul cu trei puncte și alege „Raportează date medicale”. Raportarea indică mesajul respectiv.")}</p>
             </section>
 
             <section aria-labelledby="chat-rules-moderation" className="space-y-2 pt-5">
@@ -54,6 +52,7 @@ export default async function ModerationInformationPage() {
               </h2>
               <div className="space-y-3 pl-8 text-muted-foreground leading-relaxed">
                 <p>{ui("Universident transmite textul către OpenAI pentru verificarea automată a limbajului abuziv înainte de livrarea mesajului. Cererea include informațiile scrise de autor în mesaj. Datele contului și detaliile programării nu sunt adăugate la cerere.")}</p>
+                <p>{ui("Când un participant cere traducerea, Universident trimite la OpenAI textul acelui mesaj și limba de afișare. Traducerea se păstrează împreună cu mesajul și este accesibilă doar participanților la conversație.")}</p>
                 <p>{ui("Universident blochează mesajele identificate ca jignitoare, amenințătoare, discriminatorii, hărțuitoare sau spam. Verificarea încearcă să detecteze și detaliile medicale personale sau solicitările de a le transmite. Mesajele despre organizarea programării și nemulțumirile exprimate respectuos sunt permise.")}</p>
                 <p>{ui("Verificarea automată poate greși. Un mesaj blocat rămâne în formular, unde autorul îl poate reformula. Destinatarul nu primește mesajul blocat. Dacă verificarea este indisponibilă, trimiterea mesajului este oprită, iar autorul poate încerca din nou mai târziu.")}</p>
                 <p>{ui("Mesajele trimise sunt păstrate în istoricul privat al programării. După încheierea programării, conversația apare la „Conversații trecute”. După 7 zile nu se mai pot trimite mesaje, dar istoricul poate fi citit.")}</p>

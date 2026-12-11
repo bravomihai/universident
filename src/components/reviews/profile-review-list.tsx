@@ -3,6 +3,8 @@ import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { getTranslations, getLanguage } from "@/lib/language/server";
 import Link from "@/components/navigation/app-link";
 
+import { TranslationRefresh } from "@/components/translations/translation-refresh";
+import { loadContentTranslations } from "@/lib/translations/content";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
@@ -12,16 +14,23 @@ export async function ProfileReviewList({
   data,
   title,
   showDescription = true,
+  descriptionPending = false,
 }: {
   data: ProfileReviewData;
   title?: string;
   showDescription?: boolean;
+  descriptionPending?: boolean;
 }) {
   const t = await getTranslations();
   const language = await getLanguage();
+  const comments = await loadContentTranslations(data.reviews.map((review) => ({
+    field: "reviewId", id: review.id, original: review.comment,
+  })), language);
+  const pending = descriptionPending || comments.some((comment) => comment.pending);
   const reviewDateFormatter = new Intl.DateTimeFormat(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short", year: "numeric" });
   return (
     <section id="recenzii" aria-labelledby="profile-reviews-title" className="scroll-mt-24 space-y-3">
+      {pending ? <TranslationRefresh key={language} /> : null}
       <div className="card-adjacent">
         <h2 id="profile-reviews-title" className="text-2xl font-semibold tracking-tight">{title ?? t("Recenzii", "Reviews", "Avis")}</h2>
         {showDescription ? (
@@ -32,7 +41,7 @@ export async function ProfileReviewList({
       </div>
       {data.reviews.length ? (
         <div className="grid items-start gap-3 md:grid-cols-2">
-          {data.reviews.map((review) => (
+          {data.reviews.map((review, index) => (
             <Card key={review.id} size="sm" className="self-start py-3">
               <CardContent className="space-y-2 px-4">
                 <div className="flex items-start gap-3">
@@ -58,7 +67,7 @@ export async function ProfileReviewList({
                   </div>
                 </div>
                 {review.comment ? (
-                  <ExpandableReviewComment comment={review.comment} />
+                  <ExpandableReviewComment key={language} comment={review.comment} translation={comments[index].translation} originalLanguage={comments[index].originalLanguage} />
                 ) : (
                   <p className="text-sm text-muted-foreground">{t("Rating fără comentariu.", "Rating without a comment.", "Note sans commentaire.")}</p>
                 )}

@@ -7,8 +7,9 @@ import { PublicStudentLocationCard } from "@/components/public-students/public-s
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
+import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
+import { TranslatableDescription } from "@/components/translations/translatable-description";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { BackLink } from "@/components/ui/back-link";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
 import { getSeoStudentProfile } from "@/lib/seo/public-data";
@@ -19,7 +20,7 @@ import { studentStudyDescription } from "@/lib/seo/public-answers";
 import { isPublicDeployment } from "@/lib/seo/config";
 import { getLanguage } from "@/lib/language/server";
 import { translator } from "@/lib/language/language";
-import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
+import { catalogDescriptionText, treatmentName } from "@/lib/language/treatments";
 
 type PublicStudentProfilePageProps = {
   params: Promise<{ studentSlug: string }>;
@@ -49,7 +50,7 @@ export default async function PublicStudentProfilePage({
   const language = await getLanguage();
   const t = translator(language);
   const [{ studentSlug }, query] = await Promise.all([params, searchParams]);
-  const profile = await getPublicStudentProfile(studentSlug);
+  const profile = await getPublicStudentProfile(studentSlug, language);
 
   if (!profile) notFound();
 
@@ -75,8 +76,6 @@ export default async function PublicStudentProfilePage({
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <StructuredData data={studentProfileStructuredData(seoProfile, language)} />
       <div className="w-full max-w-6xl space-y-8">
-        <BackLink />
-
         <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <PublicStudentAvatar
             name={profile.name}
@@ -105,22 +104,11 @@ export default async function PublicStudentProfilePage({
           </div>
         </header>
 
-        {profile.bio ? (
-          <section aria-labelledby="public-profile-bio" className="max-w-3xl space-y-3">
-            <h2 id="public-profile-bio" className="card-adjacent text-2xl font-semibold tracking-tight">
-              {t("Despre student", "About the student", "À propos de l’étudiant")}
-            </h2>
-            <Card size="sm">
-              <CardContent>
-                <p className="whitespace-pre-line break-words text-base text-muted-foreground">
-                  {profile.bio}
-                </p>
-              </CardContent>
-            </Card>
-          </section>
-        ) : null}
+        <ProfileDescriptionCard key={language} headingId="public-profile-bio"
+          title={t("Despre student", "About the student", "À propos de l’étudiant")}
+          content={profile.bioContent ?? { original: profile.bio }} />
 
-        <ProfileReviewList data={profile.reviewData} showDescription={false} />
+        <ProfileReviewList data={profile.reviewData} showDescription={false} descriptionPending={profile.translationPending} />
 
         <section id="tratamente" aria-labelledby="public-profile-treatments" className="scroll-mt-24 space-y-5">
           <h2 id="public-profile-treatments" className="card-adjacent text-2xl font-semibold tracking-tight">
@@ -154,9 +142,11 @@ export default async function PublicStudentProfilePage({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-5">
-                    <p className="text-sm text-muted-foreground">
-                      {treatmentDescription(treatment, language)}
-                    </p>
+                    <div>
+                      <TranslatableDescription key={language}
+                        content={treatment.descriptionContent?.original ? treatment.descriptionContent : catalogDescriptionText(treatment, language)}
+                        className="whitespace-pre-line break-words text-sm text-muted-foreground" />
+                    </div>
 
                     <ul className="space-y-3">
                       {treatment.locations.map((location) => (

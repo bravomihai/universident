@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
-import { evaluateWorkerHealth, HEALTH_MAX_AGE_MS, isProcessingResult, readWorkerHealth, writeWorkerHealth } from "./chat-email-worker-health.mjs";
+import { evaluateWorkerHealth, HEALTH_MAX_AGE_MS, isProcessingResult, readWorkerHealth, writeWorkerHealth } from "./ai-worker-health.mjs";
 
 const result = { sent: 0, failed: 0, failedBatches: 0, overdueBatches: 0 };
 const now = 1_800_000_000_000;
@@ -28,6 +28,8 @@ test("worker health reports failed delivery, exhausted batches and overdue work 
   assert.equal(evaluateWorkerHealth({ ...healthyState, lastErrorCode: "HTTP_401" }, now).reason, "HTTP_401");
   assert.equal(evaluateWorkerHealth({ ...healthyState, lastErrorCode: "STOPPED" }, now).healthy, false);
   assert.equal(evaluateWorkerHealth(healthyState, now).reason, "OK");
+  assert.equal(evaluateWorkerHealth({ ...healthyState, translation: { lastErrorCode: "TRANSLATION_PROCESSING_UNAVAILABLE" } }, now).reason, "TRANSLATION_PROCESSING_UNAVAILABLE");
+  assert.equal(evaluateWorkerHealth({ ...healthyState, translation: { lastSuccessAt: now } }, now).healthy, true);
 });
 
 test("an incomplete or invalid processing response cannot mark a worker healthy", () => {
@@ -49,35 +51,35 @@ test("health files fail closed when missing or malformed and recover after an at
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test("real worker writes health, CLI checks it, and graceful shutdown clears healthy state", { timeout: 15_000 }, async () => {
+test("real worker writes health, CLI checks it, and graceful shutdown clears healthy state", { timeout: 25_000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), "universident-worker-test-"));
   const file = join(directory, "status.json");
   const secret = "fixture-worker-secret-".repeat(3);
-  let received = 0;
+  const received = new Set();
   const server = createServer((request, response) => {
     assert.equal(request.method, "POST");
-    assert.equal(request.url, "/api/internal/chat-emails");
+    assert.ok(["/api/internal/chat-emails", "/api/internal/content-translations"].includes(request.url));
     assert.equal(request.headers.authorization, `Bearer ${secret}`);
-    received++;
+    received.add(request.url);
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify(result));
+    response.end(JSON.stringify(request.url === "/api/internal/chat-emails" ? result : { translated: 0, failed: 0 }));
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const env = { ...process.env, CHAT_WORKER_URL: `http://127.0.0.1:${server.address().port}`, CHAT_WORKER_SECRET: secret, CHAT_WORKER_HEALTH_FILE: file };
-  const worker = spawn(process.execPath, ["scripts/chat-email-worker.mjs"], { env, stdio: "ignore" });
+  const worker = spawn(process.execPath, ["scripts/ai-worker.mjs"], { env, stdio: "ignore" });
   const stopped = once(worker, "exit");
   try {
-    const deadline = Date.now() + 5_000;
+    const deadline = Date.now() + 20_000;
     while (!(await readWorkerHealth(file)).healthy && Date.now() < deadline) await delay(25);
     assert.equal((await readWorkerHealth(file)).healthy, true);
-    assert.equal(received, 1);
-    const check = spawn(process.execPath, ["scripts/chat-email-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
+    assert.deepEqual(received, new Set(["/api/internal/chat-emails", "/api/internal/content-translations"]));
+    const check = spawn(process.execPath, ["scripts/ai-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
     assert.equal((await once(check, "exit"))[0], 0);
     worker.kill("SIGTERM");
     await stopped;
     assert.equal((await readWorkerHealth(file)).reason, "STOPPED");
-    const checkStopped = spawn(process.execPath, ["scripts/chat-email-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
+    const checkStopped = spawn(process.execPath, ["scripts/ai-worker.mjs", "--healthcheck"], { env, stdio: "ignore" });
     assert.equal((await once(checkStopped, "exit"))[0], 1);
   } finally {
     if (worker.exitCode === null && worker.signalCode === null) { worker.kill("SIGTERM"); await stopped; }

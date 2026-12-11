@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import { PublicBookingPanel } from "@/components/public-students/public-booking-panel";
 import { PublicStudentAvatar } from "@/components/public-students/public-student-avatar";
 import { RatingSummaryLink } from "@/components/reviews/rating-summary";
-import { BackLink } from "@/components/ui/back-link";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
 import { parsePublicBookingLocation } from "@/lib/public-students/public-booking-location";
 import { publicStudentProfileHref } from "@/lib/public-students/public-student-profile-navigation";
@@ -57,8 +56,6 @@ export default async function StudentBookingPage({ params, searchParams }: Props
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-6xl space-y-8">
-        <BackLink />
-
         <header className="flex flex-col gap-5 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center">
           <PublicStudentAvatar
             name={profile.name}

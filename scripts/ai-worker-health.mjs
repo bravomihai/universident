@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const HEALTH_MAX_AGE_MS = 120_000;
-export const workerHealthFile = () => process.env.CHAT_WORKER_HEALTH_FILE || join(tmpdir(), "universident-chat-email-worker-health.json");
+export const workerHealthFile = () => process.env.CHAT_WORKER_HEALTH_FILE || join(tmpdir(), "universident-ai-worker-health.json");
 
 export function isProcessingResult(value) {
   return value !== null && typeof value === "object" &&
@@ -19,6 +19,11 @@ export function evaluateWorkerHealth(state, now = Date.now()) {
   if (state.result.failedBatches > 0) return { healthy: false, reason: "FAILED_BATCHES" };
   if (state.result.overdueBatches > 0) return { healthy: false, reason: "OVERDUE_BATCHES" };
   if (state.result.failed > 0) return { healthy: false, reason: "DELIVERY_RETRY_PENDING" };
+  if (state.translation) {
+    if (state.translation.lastErrorCode) return { healthy: false, reason: state.translation.lastErrorCode };
+    const translationAge = now - (state.translation.lastSuccessAt ?? 0);
+    if (translationAge < 0 || translationAge > HEALTH_MAX_AGE_MS) return { healthy: false, reason: "STALE_TRANSLATION_WORKER" };
+  }
   return { healthy: true, reason: "OK" };
 }
 

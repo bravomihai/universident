@@ -182,8 +182,10 @@ try {
   assert.equal((await listChatConversations(patient, false, slug)).conversations.length, 0);
   assert.equal((await getChatPage(appointment.routeSlug, patient)).conversation.slug, slug, "legacy appointment links resolve to the canonical chat identifier");
   assert.equal((await getChatPage(slug, patient)).conversation.appointmentSlug, appointment.routeSlug);
-  const firstInput = input("Bună ziua! Confirm programarea.");
+  const firstInput = input("Bună ziua! Confirm programarea. ".repeat(100).trim());
+  assert.ok(firstInput.text.length > 2000);
   const first = await sendChatMessage(slug, patient, firstInput, allow);
+  assert.equal(first.text, firstInput.text);
   const repeated = await sendChatMessage(slug, patient, firstInput, async () => { throw new Error("Moderation must not run on a saved retry"); });
   assert.equal(first.id, repeated.id);
   await assert.rejects(sendChatMessage(slug, patient, { ...firstInput, text: "Alt mesaj" }, allow), code("IDEMPOTENCY_CONFLICT"));
@@ -193,7 +195,13 @@ try {
   assert.equal(await db.chatEmailBatch.count(), 1);
   assert.equal(await unreadChatCount(student), 1);
   assert.equal(await unreadChatCount(patient), 0);
-  const serialized = JSON.stringify(await getChatPage(slug, student));
+  const studentChat = await getChatPage(slug, student);
+  assert.equal(studentChat.counterpartHref, `/pacienti/${pp.profileSlug}`);
+  const patientChat = await getChatPage(slug, patient);
+  assert.equal(patientChat.counterpartHref, null, "an unpublished student profile has no link");
+  assert.ok(!JSON.stringify(patientChat).includes(pp.profileSlug), "chat responses to patients omit private profile slugs");
+  assert.ok(!JSON.stringify(await listChatConversations(student)).includes(pp.profileSlug), "inbox previews omit private profile slugs");
+  const serialized = JSON.stringify(studentChat);
   for (const privateValue of [patient.email, student.email, patient.id, student.id, pp.id, sp.id]) assert.equal(serialized.includes(privateValue), false);
   await acknowledgeChatMessages(slug, patient, [first.id]);
   assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).readAt, null);
@@ -206,6 +214,85 @@ try {
   const future = new Date(Date.now() + 185_000);
   await processChatEmails(deliver, future);
   assert.equal(calls, 0, "read messages must not generate email");
+  const { POST: translate } = await import("../src/app/api/mesaje/[conversationSlug]/traduceri/route");
+  const translateRequest = (cookie: string, messageId: string, language = "fr", origin = authOrigin) =>
+    new Request(`${authOrigin}/api/mesaje/${slug}/traduceri`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie, origin },
+      body: JSON.stringify({ messageId, language }),
+    });
+  const conversationParams = { params: Promise.resolve({ conversationSlug: slug }) };
+  const studentCookie = accountCookies.get(student.id)!;
+  const patientCookie = accountCookies.get(patient.id)!;
+  const previousKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "test-only-mocked-translation";
+  const provider = mock.method(globalThis, "fetch", async (_input: RequestInfo | URL, options?: RequestInit) => {
+    const body = JSON.parse(String(options?.body));
+    const input = JSON.parse(body.input);
+    const isChat = input.text === firstInput.text;
+    assert.deepEqual(input.targets, isChat ? ["French"] : ["Romanian", "English", "French"]);
+    const translations = isChat
+      ? { fr: "Bonjour ! Je confirme le rendez-vous." }
+      : { ro: "Descriere nouă", en: "New description", fr: "Nouvelle description" };
+    return Response.json({
+      status: "completed",
+      output: [{ type: "message", content: [{
+        type: "output_text",
+        text: JSON.stringify({ sourceLanguage: "ro", translations }),
+      }] }],
+    });
+  });
+  try {
+    assert.equal((await translate(translateRequest("", first.id), conversationParams)).status, 401);
+    assert.equal((await translate(translateRequest(studentCookie, first.id, "fr", "https://example.invalid"), conversationParams)).status, 403);
+    assert.equal((await translate(translateRequest(studentCookie, first.id, "de"), conversationParams)).status, 400);
+    assert.equal((await translate(translateRequest(studentCookie, randomUUID()), conversationParams)).status, 404);
+    assert.equal(provider.mock.callCount(), 0);
+    for (const cookie of [studentCookie, patientCookie]) {
+      const response = await translate(translateRequest(cookie, first.id), conversationParams);
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous.", language: "fr" });
+    }
+    assert.equal(provider.mock.callCount(), 1, "both participants reuse a translation of the same version");
+    assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).text, firstInput.text);
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: "Mesaj redactat" } });
+    assert.equal(await db.contentTranslation.count({ where: { chatMessageId: first.id } }), 0);
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
+
+    const { POST: translateContent } = await import("../src/app/api/internal/content-translations/route");
+    const { loadContentTranslations } = await import("../src/lib/translations/content");
+    const workerRoute = `${authOrigin}/api/internal/content-translations`;
+    assert.equal((await translateContent(new Request(workerRoute, { method: "POST" }))).status, 401);
+    const bio = "Descriere nouă";
+    await db.patientProfile.update({ where: { id: pp.id }, data: { bio } });
+    await db.contentTranslation.deleteMany({ where: { patientProfileId: pp.id } });
+    const review = await db.appointmentReview.create({ data: {
+      appointmentId: appointment.id, authorUserId: patient.id, targetUserId: student.id, authorRole: "PATIENT",
+      rating: 5, comment: "O recenzie pentru acest test",
+    } });
+    assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 0, "blind reviews stay off the queue");
+    await db.appointmentReview.update({ where: { id: review.id }, data: { publishedAt: new Date() } });
+    assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 1);
+    const source = { field: "patientProfileId" as const, id: pp.id, original: bio };
+    assert.deepEqual((await loadContentTranslations([source], "fr")).map(({ text, pending }) => ({ text, pending })),
+      [{ text: bio, pending: true }]);
+    const response = await translateContent(new Request(workerRoute, {
+      method: "POST", headers: { authorization: `Bearer ${process.env.CHAT_WORKER_SECRET}` },
+    }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { translated: 2, failed: 0 });
+    assert.ok((await db.contentTranslation.findFirstOrThrow({ where: { reviewId: review.id } })).result);
+    await db.appointmentReview.delete({ where: { id: review.id } });
+    assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 0);
+    assert.equal((await loadContentTranslations([source], "fr"))[0].text, "Nouvelle description");
+    assert.equal((await loadContentTranslations([source], "en"))[0].text, "New description");
+    assert.equal((await loadContentTranslations([source], "ro"))[0].translation, null);
+    await db.patientProfile.update({ where: { id: pp.id }, data: { bio: null } });
+    assert.equal(await db.contentTranslation.count({ where: { patientProfileId: pp.id } }), 0);
+  } finally {
+    provider.mock.restore();
+    process.env.OPENAI_API_KEY = previousKey;
+  }
   const second = await sendChatMessage(slug, patient, input("Mai am o întrebare despre programare."), allow);
   const secondRecord = await db.chatMessage.findUniqueOrThrow({ where: { id: second.id } });
   const secondBatch = secondRecord.emailBatchId!;
@@ -437,7 +524,7 @@ try {
     fetchResend.mock.restore();
   }
 
-  console.log("PASS: isolated database tests — access, moderation, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
+  console.log("PASS: isolated database tests — access, moderation, translations, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
   if (process.env.CHAT_KEEP_TEST_DB === "1") {
     const config = Object.fromEntries(["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "CHAT_WORKER_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY"].map((key) => [key, process.env[key] ?? ""]));
     config.CHAT_TEST_PASSWORD = testPassword;

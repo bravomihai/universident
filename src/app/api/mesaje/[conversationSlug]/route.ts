@@ -19,7 +19,7 @@ export async function POST(request: Request, context: Context) {
   if (!auth.ok) return auth.response;
   try {
     const input = parseChatMessage(await readChatJson(request));
-    if (!input) throw new ChatError("INVALID_INPUT", "Scrie un mesaj de maximum 2.000 de caractere.");
+    if (!input) throw new ChatError("INVALID_INPUT", "Datele trimise nu sunt valide.");
     const { conversationSlug } = await context.params;
     return chatJson({ message: await sendChatMessage(conversationSlug, auth.user, input) }, 201);
   } catch (error) { return chatErrorResponse(error); }

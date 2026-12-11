@@ -17,7 +17,6 @@ import {
   ArchivedTreatmentRestoreDialog,
 } from "@/components/student/student-archived-resource-dialogs";
 import { useCardFeedback } from "@/components/student/use-card-feedback";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 
 type StudentArchivedResourcesManagerProps = {
@@ -169,8 +168,6 @@ export function StudentArchivedResourcesManager({
 
   return (
     <>
-      <BackLink />
-
       <div className="card-adjacent space-y-2">
         <div className="flex items-center gap-3">
           <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">

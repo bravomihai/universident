@@ -9,7 +9,7 @@ const envFiles = [".env", ".env.development", ".env.local", ".env.development.lo
 const web = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", ...process.argv.slice(2)], {
   stdio: "inherit", windowsHide: true,
 });
-const emails = spawn(process.execPath, [...envFiles, "scripts/chat-email-worker.mjs"], {
+const worker = spawn(process.execPath, [...envFiles, "scripts/ai-worker.mjs"], {
   stdio: "inherit", windowsHide: true,
 });
 let stopping = false;
@@ -18,22 +18,22 @@ function stop(signal = "SIGTERM") {
   if (stopping) return;
   stopping = true;
   web.kill(signal);
-  emails.kill(signal);
+  worker.kill(signal);
 }
 process.on("SIGINT", () => stop("SIGINT"));
 process.on("SIGTERM", () => stop());
 web.on("error", () => { console.error("The local server could not start."); stop(); process.exitCode = 1; });
 web.on("exit", (code) => { stop(); process.exitCode ??= code ?? 0; });
-emails.on("error", () => {
-  console.error("The chat email worker could not start.");
+worker.on("error", () => {
+  console.error("The AI worker could not start.");
   if (controlSocket) {
     process.exitCode = 1;
     stop();
   }
 });
-emails.on("exit", (code) => {
+worker.on("exit", (code) => {
   if (stopping) return;
-  console.error(`The chat email worker stopped (exit code: ${code ?? "unknown"}). Check the configuration and restart the local stack.`);
+  console.error(`The AI worker stopped (exit code: ${code ?? "unknown"}). Check the configuration and restart the local stack.`);
   if (controlSocket) {
     process.exitCode = code || 1;
     stop();

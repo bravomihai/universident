@@ -22,6 +22,7 @@ export type ChatConversationDto = {
 
 export type ChatPageDto = {
   conversation: ChatConversationDto;
+  counterpartHref: string | null;
   messages: ChatMessageDto[];
   olderCursor: string | null;
 };
