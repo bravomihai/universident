@@ -1,4 +1,4 @@
-import { GraduationCap, MapPin } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
 import { TranslatableDescription, type DescriptionText } from "@/components/translations/translatable-description";
@@ -23,7 +23,6 @@ type ProfileCardStudent = {
   imageUrl: string | null;
   bio?: string | null;
   bioContent?: DescriptionText;
-  cities: string[];
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating?: RatingSummaryValue;
@@ -60,9 +59,6 @@ export async function PublicStudentProfileCard({
           </div>
           <Heading className={styles.name}>{student.name}</Heading>
           <p className={styles.meta}><GraduationCap aria-hidden="true" />{student.university}</p>
-          {student.cities.length > 0 ? (
-            <p className={styles.meta}><MapPin aria-hidden="true" />{student.cities.join(" · ")}</p>
-          ) : null}
           {student.bio ? <TranslatableDescription key={language} content={student.bioContent ?? { original: student.bio }}
             className={cn(styles.bio, "line-clamp-3")} toggleClassName="relative z-20 mt-1" /> : null}
           {student.treatments.length > 0 ? (

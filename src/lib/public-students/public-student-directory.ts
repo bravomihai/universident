@@ -39,7 +39,6 @@ export type PublicStudentDirectoryCardData = {
   imageUrl: string | null;
   bio: string | null;
   bioContent?: LocalizedText;
-  cities: string[];
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating: RatingSummaryValue;
@@ -101,10 +100,6 @@ export async function listPublicStudentDirectory({
       select: {
         id: true,
         bio: true,
-        locations: {
-          where: { deletedAt: null, city: { isActive: true } },
-          select: { city: { select: { name: true } } },
-        },
         studentTreatments: {
           where: { deletedAt: null, treatment: { isActive: true } },
           select: { treatment: { select: { name: true, slug: true } } },
@@ -116,7 +111,6 @@ export async function listPublicStudentDirectory({
     const results = profiles.flatMap<{ profileId: string; card: PublicStudentDirectoryCardData }>((profile) => {
       const detail = detailsById.get(profile.id);
       if (!profile.publicSlug || !detail) return [];
-      const cities = new Set(detail.locations.map((location) => location.city.name));
       return [{
         profileId: profile.id,
         card: {
@@ -126,7 +120,6 @@ export async function listPublicStudentDirectory({
           studyYear: profile.studyYear,
           imageUrl: studentProfileImageUrl(profile.profileImage),
           bio: detail.bio,
-          cities: [...cities].sort((a, b) => a.localeCompare(b, "ro")),
           treatments: detail.studentTreatments.map(({ treatment }) => treatment).sort((a, b) => a.name.localeCompare(b.name, "ro")),
           refreshedAt: profile.lastRefreshedAt?.toISOString() ?? null,
           rating: ratings.get(profile.user.id) ?? emptyPublicStudentRating,
