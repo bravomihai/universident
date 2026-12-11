@@ -3,9 +3,8 @@
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
-import { AuthFormField } from "@/components/auth/auth-form-field";
+import { SecurityFormField } from "@/components/account/security-form-field";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
-import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 
 const genericErrorMessage =
@@ -95,51 +94,45 @@ export function ChangePasswordForm() {
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
-      <AuthFormField
-        htmlFor="current-password"
+      <SecurityFormField
+        id="current-password"
         label={ui("Parola actuală")}
-      >
-        <PasswordInput
-          id="current-password"
-          name="currentPassword"
-          autoComplete="current-password"
-          minLength={8}
-          maxLength={128}
-          disabled={isPending}
-          required
-        />
-      </AuthFormField>
+        name="currentPassword"
+        autoComplete="current-password"
+        minLength={8}
+        maxLength={128}
+        disabled={isPending}
+        password
+        required
+      />
 
-      <AuthFormField htmlFor="new-password" label={ui("Parola nouă")}>
-        <PasswordInput
-          id="new-password"
-          name="newPassword"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={128}
-          disabled={isPending}
-          required
-        />
-      </AuthFormField>
+      <SecurityFormField
+        id="new-password"
+        label={ui("Parola nouă")}
+        name="newPassword"
+        autoComplete="new-password"
+        minLength={8}
+        maxLength={128}
+        disabled={isPending}
+        password
+        required
+      />
 
-      <AuthFormField
-        htmlFor="confirm-new-password"
+      <SecurityFormField
+        id="confirm-new-password"
         label={ui("Confirmă parola nouă")}
-      >
-        <PasswordInput
-          id="confirm-new-password"
-          name="confirmNewPassword"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={128}
-          aria-describedby={
-            passwordMatch ? undefined : "confirm-new-password-error"
-          }
-          aria-invalid={!passwordMatch}
-          disabled={isPending}
-          required
-        />
-      </AuthFormField>
+        name="confirmNewPassword"
+        autoComplete="new-password"
+        minLength={8}
+        maxLength={128}
+        aria-describedby={
+          passwordMatch ? undefined : "confirm-new-password-error"
+        }
+        aria-invalid={!passwordMatch}
+        disabled={isPending}
+        password
+        required
+      />
 
       {!passwordMatch ? (
         <p

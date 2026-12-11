@@ -3,10 +3,8 @@
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
-import { AuthFormField } from "@/components/auth/auth-form-field";
+import { SecurityFormField } from "@/components/account/security-form-field";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
 
 const genericErrorMessage =
   "Adresa de email nu a putut fi schimbată. Încearcă din nou.";
@@ -113,32 +111,28 @@ export function ChangeEmailForm({
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
-      <AuthFormField htmlFor="new-email" label={ui("Noua adresă de email")}>
-        <Input
-          id="new-email"
-          name="newEmail"
-          type="email"
-          autoComplete="email"
-          maxLength={320}
-          disabled={isPending}
-          required
-        />
-      </AuthFormField>
+      <SecurityFormField
+        id="new-email"
+        label={ui("Noua adresă de email")}
+        name="newEmail"
+        type="email"
+        autoComplete="email"
+        maxLength={320}
+        disabled={isPending}
+        required
+      />
 
-      <AuthFormField
-        htmlFor="email-current-password"
+      <SecurityFormField
+        id="email-current-password"
         label={ui("Parola actuală")}
-      >
-        <PasswordInput
-          id="email-current-password"
-          name="currentPassword"
-          autoComplete="current-password"
-          minLength={8}
-          maxLength={128}
-          disabled={isPending}
-          required
-        />
-      </AuthFormField>
+        name="currentPassword"
+        autoComplete="current-password"
+        minLength={8}
+        maxLength={128}
+        disabled={isPending}
+        password
+        required
+      />
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
