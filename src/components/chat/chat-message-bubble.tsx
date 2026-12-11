@@ -6,9 +6,10 @@ import type { ChatMessageDto } from "@/lib/chat/types";
 import { languageLocale } from "@/lib/language/language";
 import { cn } from "@/lib/utils";
 
-export function ChatMessageBubble({ message, endpoint, showActions, onToggleActions }: {
+export function ChatMessageBubble({ message, endpoint, translation, showActions, onToggleActions }: {
   message: ChatMessageDto;
   endpoint: string;
+  translation: string | null;
   showActions: boolean;
   onToggleActions: () => void;
 }) {
@@ -22,8 +23,8 @@ export function ChatMessageBubble({ message, endpoint, showActions, onToggleActi
           className={cn("block w-full cursor-pointer select-text rounded-2xl border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             message.own ? "border-primary/20 bg-primary/10 hover:bg-primary/15" : "bg-muted/40 hover:bg-muted/70",
             showActions && "border-ring/60")}>
-          <span className="block whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-            {message.text}
+          <span className="block whitespace-pre-wrap text-sm [overflow-wrap:anywhere]" lang={translation ? language : undefined}>
+            {translation ?? message.text}
           </span>
           <span className="mt-1 block text-right text-[11px] text-muted-foreground">
             <time dateTime={message.createdAt}>
