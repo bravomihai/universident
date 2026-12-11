@@ -4,6 +4,7 @@ import { useUiMessages, useUiFeedback } from "@/components/layout/language-provi
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
 
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -161,13 +162,11 @@ export function StudentProfileForm({
 
       <div className="space-y-2">
         <Label htmlFor="bio">{ui("Descriere")}</Label>
-        <textarea
+        <AutosizeTextarea
           id="bio"
           name="bio"
           defaultValue={initialProfile?.bio ?? ""}
           maxLength={1000}
-          rows={6}
-          className="flex w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
       </div>
 
