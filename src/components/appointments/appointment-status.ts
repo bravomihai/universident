@@ -13,14 +13,19 @@ export const appointmentStatusLabels = {
   CLOSED_ACCOUNT_DELETED: "Închisă după ștergerea contului",
 } as const;
 
-export function formatAppointmentInterval(startsAt: string | Date, endsAt: string | Date, language: Language = "ro") {
+export function formatAppointmentInterval(
+  startsAt: string | Date,
+  endsAt: string | Date,
+  language: Language = "ro",
+  { compact = false } = {},
+) {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
   const date = new Intl.DateTimeFormat(languageLocale[language], {
     timeZone: "Europe/Bucharest",
-    weekday: "long",
+    weekday: compact ? undefined : "long",
     day: "numeric",
-    month: "long",
+    month: compact ? "short" : "long",
     year: "numeric",
   }).format(start);
   const time = new Intl.DateTimeFormat(languageLocale[language], {

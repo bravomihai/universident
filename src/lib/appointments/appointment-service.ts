@@ -609,6 +609,7 @@ export async function listAppointmentsForUser(
       })
     : [];
   const notificationData = {
+    unreadNotifications,
     unreadNotificationCount: unreadNotifications.length,
     unreadNotificationIds: unreadNotifications.map(
       (notification) => notification.id,

@@ -4,9 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { AppointmentInformationGrid } from "@/components/appointments/appointment-information-grid";
-import { AppointmentStatusBadges } from "@/components/appointments/appointment-status-badges";
+import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { AppointmentSummaryCard } from "@/components/appointments/appointment-summary-card";
-import { Button } from "@/components/ui/button";
 import { appointmentCounterpart, type AppointmentCardSource } from "./appointment-card-data";
 
 const appointment: AppointmentCardSource = {
@@ -119,36 +118,51 @@ test("details handle missing notes and withdrawn profiles without fake interacti
   assert.match(markup, /Profilul nu este disponibil public/);
 });
 
-test("summary cards keep only the detail link and cancel action, with the required summary data", () => {
+test("the compact summary links to details and exposes status without listing actions or location", () => {
   for (const role of ["PATIENT", "STUDENT"] as const) {
     const counterpart = layoutCounterpart(appointment, role);
     const markup = renderToStaticMarkup(createElement(AppointmentSummaryCard, {
-      appointment, counterpart, role, isUnread: true, needsAttention: false,
-      cancelAction: createElement(Button, { variant: "destructive" }, "Anulează"),
+      appointment, counterpart, isUnread: true, needsAttention: false,
     }));
     assert.equal((markup.match(/<a\s/g) ?? []).length, 1);
-    assert.equal((markup.match(/<button\s/g) ?? []).length, 1);
+    assert.doesNotMatch(markup, /<button\s|Anulează|Vezi detaliile|\/cont\/mesaje/);
     assert.match(markup, /href="\/cont\/programari\/programare-test"/);
-    assert.ok(markup.indexOf("Vezi detaliile") < markup.indexOf("Anulează"));
-    for (const visible of [counterpart.name, "Confirmată", "Nou", appointment.treatmentNameSnapshot, appointment.locationNameSnapshot, "13:00–14:00", "2026"]) assert.ok(markup.includes(visible));
-    for (const omitted of [appointment.patientNote!, "Tratament supervizat de un cadru didactic UMF Cluj-Napoca", "Vezi recenziile", "Trimite recenzia"]) assert.equal(markup.includes(omitted), false);
+    assert.match(markup, /lucide-check(?: |")/);
+    assert.match(markup, /class="sr-only">Confirmată<\/span>/);
+    assert.match(markup, /class="sr-only">Nou<\/span>/);
+    for (const text of [counterpart.name, appointment.treatmentNameSnapshot, "13:00–14:00", "2026"]) assert.ok(markup.includes(text));
+    for (const omitted of [appointment.locationNameSnapshot, appointment.patientNote!, "Tratament supervizat de un cadru didactic UMF Cluj-Napoca", "Vezi recenziile", "Trimite recenzia"]) assert.equal(markup.includes(omitted), false);
   }
 });
 
 test("closed summaries keep details without inventing a cancel action", () => {
   const markup = renderToStaticMarkup(createElement(AppointmentSummaryCard, {
     appointment: { ...appointment, status: "COMPLETED" }, counterpart: layoutCounterpart(appointment, "PATIENT"),
-    role: "PATIENT", isUnread: false, needsAttention: false, cancelAction: null,
+    isUnread: false, needsAttention: false,
   }));
   assert.match(markup, /Finalizată/);
   assert.doesNotMatch(markup, /<button\s|Anulează/);
 });
 
-test("attention markers no longer replace the actual appointment status", () => {
-  const markup = renderToStaticMarkup(createElement(AppointmentStatusBadges, { status: "CONFIRMED", role: "STUDENT", needsAttention: true }));
-  assert.match(markup, /Confirmată/);
-  assert.match(markup, /Necesită închidere/);
-  const review = renderToStaticMarkup(createElement(AppointmentStatusBadges, { status: "COMPLETED", role: "PATIENT", needsAttention: true }));
-  assert.match(review, /Finalizată/);
-  assert.match(review, /Recenzie necesară/);
+test("a required review is the only displayed status even when a student still has to record the outcome", () => {
+  for (const status of ["CONFIRMED", "COMPLETED"] as const) {
+    const detail = renderToStaticMarkup(createElement(AppointmentStatusBadge, { status, needsAttention: true }));
+    assert.match(detail, />Recenzie necesară<\/span>/);
+    assert.doesNotMatch(detail, /Confirmată|Finalizată|Necesită închidere/);
+    const compact = renderToStaticMarkup(createElement(AppointmentStatusBadge, { status, needsAttention: true, compact: true }));
+    assert.match(compact, /<svg[^>]*lucide-star/);
+    assert.match(compact, /text-orange-700/);
+    assert.doesNotMatch(compact, /rounded-full|\bborder\b|\bbg-/);
+    assert.match(compact, /class="sr-only">Recenzie necesară<\/span>/);
+    assert.equal((compact.match(/<svg\b/g) ?? []).length, 1);
+  }
+});
+
+test("superseded requests show a red X with a localized status", () => {
+  const markup = renderToStaticMarkup(createElement(AppointmentStatusBadge, {
+    status: "SUPERSEDED", compact: true, language: "en",
+  }));
+  assert.match(markup, /<svg[^>]*lucide-x/);
+  assert.match(markup, /text-red-700/);
+  assert.match(markup, /class="sr-only">Superseded<\/span>/);
 });
