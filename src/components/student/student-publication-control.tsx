@@ -101,16 +101,11 @@ export function StudentPublicationControl({
 
   return (
     <div className={cn("flex flex-col gap-3 border-t pt-4", className)}>
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
           <Globe2 className="size-4" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="font-semibold">{ui("Vizibilitate publică")}</h2>
-          <p className="text-sm text-muted-foreground">
-            {ui("Controlează dacă profilul tău poate fi găsit de pacienți.")}
-          </p>
-        </div>
+        <h2 className="min-w-0 flex-1 font-semibold">{ui("Vizibilitate publică")}</h2>
         <span
           className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
             label === "Publicat"
