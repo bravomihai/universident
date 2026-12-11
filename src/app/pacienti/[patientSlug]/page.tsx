@@ -3,9 +3,11 @@ import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 
 import { getUiMessages, getLanguage } from "@/lib/language/server";
+import { TranslatableDescription } from "@/components/translations/translatable-description";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingSummaryLink } from "@/components/reviews/rating-summary";
 import { SchedulingReputationCard } from "@/components/reviews/scheduling-reputation-card";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { UserRole } from "@/generated/prisma/enums";
@@ -15,6 +17,7 @@ import { patientProfileAccessWhere } from "@/lib/patient/patient-profile-access"
 import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { prisma } from "@/lib/prisma";
 import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
+import { loadContentTranslations } from "@/lib/translations/content";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,7 +50,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
 
   const isOwner = session.user.role === UserRole.PATIENT && patient.user.id === session.user.id;
 
-  const [reviewData, recentConfirmedAppointments] = await Promise.all([
+  const [reviewData, recentConfirmedAppointments, [bio]] = await Promise.all([
     getPublishedProfileReviews(patient.user.id, "PATIENT"),
     prisma.appointment.findMany({
       where: { patientProfileId: patient.id, confirmedAt: { not: null } },
@@ -55,6 +58,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
       take: 10,
       select: { isLateCancellation: true },
     }),
+    loadContentTranslations([{ field: "patientProfileId", id: patient.id, original: patient.bio }], language),
   ]);
   const lateCancellationsLast10 = recentConfirmedAppointments.filter(
     (appointment) => appointment.isLateCancellation,
@@ -80,10 +84,10 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
           {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>
 
-        {patient.bio ? (
+        {bio.original ? (
           <section aria-labelledby="patient-profile-bio" className="card-adjacent max-w-3xl">
             <h2 id="patient-profile-bio" className="text-xl font-semibold">{ui("Despre pacient")}</h2>
-            <p className="mt-3 whitespace-pre-line text-muted-foreground">{patient.bio}</p>
+            <TranslatableDescription key={language} content={bio} className="mt-3 whitespace-pre-line text-muted-foreground" />
           </section>
         ) : null}
 
@@ -93,7 +97,7 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
           value={formatLateCancellationReputation(lateCancellationsLast10, language)}
         />
 
-        <ProfileReviewList data={reviewData} title={ui("Recenziile pacientului")} />
+        <ProfileReviewList data={reviewData} descriptionPending={bio.pending} title={ui("Recenziile pacientului")} />
       </div>
     </main>
   );

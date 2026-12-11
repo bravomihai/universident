@@ -1,5 +1,6 @@
-import { getTranslations } from "@/lib/language/server";
+import { getLanguage, getTranslations } from "@/lib/language/server";
 import { unstable_rethrow } from "next/navigation";
+import { TranslationRefresh } from "@/components/translations/translation-refresh";
 import { PublicStudentDirectoryGrid } from "@/components/public-students/public-student-directory-grid";
 import { Card, CardContent } from "@/components/ui/card";
 import { listPublicStudentDirectory } from "@/lib/public-students/public-student-directory";
@@ -8,9 +9,10 @@ const HOME_STUDENT_LIMIT = 8;
 
 export async function RecentStudents({ excludedUserId }: { excludedUserId?: string }) {
   const t = await getTranslations();
+  const language = await getLanguage();
   let directory;
   try {
-    directory = await listPublicStudentDirectory({ page: 1, sort: "recent", excludedUserId });
+    directory = await listPublicStudentDirectory({ page: 1, sort: "recent", excludedUserId, language });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Home public profiles unavailable:", error instanceof Error ? error.name : "UnknownError");
@@ -27,7 +29,10 @@ export async function RecentStudents({ excludedUserId }: { excludedUserId?: stri
     );
   }
 
-  return <PublicStudentDirectoryGrid students={directory.results.slice(0, HOME_STUDENT_LIMIT)} heading="h3" />;
+  return <>
+    {directory.translationPending ? <TranslationRefresh key={language} /> : null}
+    <PublicStudentDirectoryGrid students={directory.results.slice(0, HOME_STUDENT_LIMIT)} heading="h3" />
+  </>;
 }
 
 export async function RecentStudentsLoading() {

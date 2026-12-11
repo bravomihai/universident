@@ -28,6 +28,8 @@ import {
   hasAppointmentReview,
 } from "@/lib/appointments/appointment-presentation";
 import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
+import { TranslationRefresh } from "@/components/translations/translation-refresh";
+import { loadContentTranslations } from "@/lib/translations/content";
 import { prisma } from "@/lib/prisma";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +52,9 @@ export default async function AppointmentDetailPage({ params }: Props) {
   const role = session.user.role === UserRole.PATIENT ? "PATIENT" : "STUDENT";
   const reviewedByActor = hasAppointmentReview(appointment, role);
   const ownReview = appointment.reviews.find((review) => review.authorRole === role);
+  const ownComment = ownReview?.publishedAt && ownReview.comment
+    ? (await loadContentTranslations([{ field: "reviewId", id: ownReview.id, original: ownReview.comment }], language))[0]
+    : null;
   const counterpart = appointmentCounterpart(appointment, role, language);
   const studentPatientContext = role === "STUDENT" && !appointment.participantDeleted
     ? await (async () => {
@@ -146,7 +151,11 @@ export default async function AppointmentDetailPage({ params }: Props) {
                 {"★".repeat(ownReview.rating)}{"☆".repeat(5 - ownReview.rating)}
               </p>
               {ownReview.comment ? (
-                <ExpandableReviewComment comment={ownReview.comment} />
+                <>
+                  {ownComment?.pending ? <TranslationRefresh key={language} /> : null}
+                  <ExpandableReviewComment key={language} comment={ownReview.comment}
+                    translation={ownComment?.translation} originalLanguage={ownComment?.originalLanguage} />
+                </>
               ) : (
                 <p className="text-sm text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
               )}

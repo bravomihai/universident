@@ -52,6 +52,7 @@ export default async function ModerationInformationPage() {
               </h2>
               <div className="space-y-3 pl-8 text-muted-foreground leading-relaxed">
                 <p>{ui("Universident transmite textul către OpenAI pentru verificarea automată a limbajului abuziv înainte de livrarea mesajului. Cererea include informațiile scrise de autor în mesaj. Datele contului și detaliile programării nu sunt adăugate la cerere.")}</p>
+                <p>{ui("Când un participant cere traducerea, Universident trimite la OpenAI textul acelui mesaj și limba de afișare. Traducerea se păstrează împreună cu mesajul și este accesibilă doar participanților la conversație.")}</p>
                 <p>{ui("Universident blochează mesajele identificate ca jignitoare, amenințătoare, discriminatorii, hărțuitoare sau spam. Verificarea încearcă să detecteze și detaliile medicale personale sau solicitările de a le transmite. Mesajele despre organizarea programării și nemulțumirile exprimate respectuos sunt permise.")}</p>
                 <p>{ui("Verificarea automată poate greși. Un mesaj blocat rămâne în formular, unde autorul îl poate reformula. Destinatarul nu primește mesajul blocat. Dacă verificarea este indisponibilă, trimiterea mesajului este oprită, iar autorul poate încerca din nou mai târziu.")}</p>
                 <p>{ui("Mesajele trimise sunt păstrate în istoricul privat al programării. După încheierea programării, conversația apare la „Conversații trecute”. După 7 zile nu se mai pot trimite mesaje, dar istoricul poate fi citit.")}</p>

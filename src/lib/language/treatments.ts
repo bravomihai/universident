@@ -78,3 +78,9 @@ export function treatmentDescription(treatment: TreatmentDetails, language: Lang
   const translation = language === "ro" ? undefined : treatments[treatment.slug]?.[language]?.description;
   return treatment.studentDescription ?? translation ?? treatment.catalogDescription;
 }
+
+export function catalogDescriptionText(treatment: TreatmentDetails, language: Language) {
+  const original = treatment.catalogDescription;
+  const text = treatmentDescription({ ...treatment, studentDescription: null }, language);
+  return { original, originalLanguage: "ro" as const, translation: text !== original ? text : null };
+}

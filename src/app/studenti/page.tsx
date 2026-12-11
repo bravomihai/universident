@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "@/components/navigation/app-link";
 
+import { TranslationRefresh } from "@/components/translations/translation-refresh";
 import { PublicStudentDirectoryGrid } from "@/components/public-students/public-student-directory-grid";
 import { PublicStudentDirectorySort } from "@/components/public-students/public-student-directory-sort";
 import { PublicStudentResultCard } from "@/components/public-students/public-student-result-card";
@@ -84,7 +85,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
   const sort = parseStudentDirectorySort(params.sortare);
   const excludedUserId = session?.user.role === UserRole.STUDENT ? session.user.id : undefined;
   const directory = !hasRequestedFilters && !hasInvalidFilter
-    ? await listPublicStudentDirectory({ page, sort, excludedUserId })
+    ? await listPublicStudentDirectory({ page, sort, excludedUserId, language })
     : null;
 
   const search =
@@ -94,6 +95,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
           citySlug: city.slug,
           page,
           excludedUserId,
+          language,
         })
       : null;
 
@@ -107,6 +109,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
 
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+      {directory?.translationPending || search?.translationPending ? <TranslationRefresh key={JSON.stringify([language, params])} /> : null}
       <StructuredData data={session ? null : studentSearchStructuredData({
         language,
         params, treatment, city, results: search?.results ?? [], pageSize: PUBLIC_STUDENTS_PAGE_SIZE,

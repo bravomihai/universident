@@ -1,6 +1,7 @@
 import { GraduationCap, MapPin } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
+import { TranslatableDescription, type DescriptionText } from "@/components/translations/translatable-description";
 import { PublicStudentCardFooter } from "@/components/public-students/public-student-card-footer";
 import type { RatingSummaryValue } from "@/components/reviews/rating-summary";
 import { Card } from "@/components/ui/card";
@@ -21,6 +22,7 @@ type ProfileCardStudent = {
   studyYear: number;
   imageUrl: string | null;
   bio?: string | null;
+  bioContent?: DescriptionText;
   cities: string[];
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
@@ -46,7 +48,10 @@ export async function PublicStudentProfileCard({
   });
 
   return (
-    <Link href={publicStudentProfileHref(student.publicSlug)} prefetch={directory ? false : undefined} className={cn(clickableCardLinkClassName, layout.frame)}>
+    <div className={cn(clickableCardLinkClassName, layout.frame, "relative")}>
+      <Link href={publicStudentProfileHref(student.publicSlug)} prefetch={directory ? false : undefined}
+        aria-label={t(`Vezi profilul: ${student.name}`, `View profile: ${student.name}`, `Voir le profil de ${student.name}`)}
+        className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring" />
       <Card className={cn(clickableCardClassName, layout.frame, styles.card, directory && styles.compact)}>
         <div>
           <div className={styles.top}>
@@ -58,7 +63,8 @@ export async function PublicStudentProfileCard({
           {student.cities.length > 0 ? (
             <p className={styles.meta}><MapPin aria-hidden="true" />{student.cities.join(" · ")}</p>
           ) : null}
-          {student.bio ? <p className={cn(styles.bio, "line-clamp-3")}>{student.bio}</p> : null}
+          {student.bio ? <TranslatableDescription key={language} content={student.bioContent ?? { original: student.bio }}
+            className={cn(styles.bio, "line-clamp-3")} toggleClassName="relative z-20 mt-1" /> : null}
           {student.treatments.length > 0 ? (
             <ul className={styles.treatments}>
               {student.treatments.map((treatment) => <li key={treatment.slug}>{treatmentName(treatment, language)}</li>)}
@@ -75,6 +81,6 @@ export async function PublicStudentProfileCard({
           arrowClassName={styles.arrow}
         />
       </Card>
-    </Link>
+    </div>
   );
 }

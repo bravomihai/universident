@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { Language } from "@/lib/language/language";
+import { loadContentTranslations, type LocalizedText } from "@/lib/translations/content";
 import type { Prisma } from "@/generated/prisma/client";
 import type { RatingSummaryValue } from "@/components/reviews/rating-summary";
 import { prisma } from "@/lib/prisma";
@@ -36,6 +38,7 @@ export type PublicStudentDirectoryCardData = {
   studyYear: number;
   imageUrl: string | null;
   bio: string | null;
+  bioContent?: LocalizedText;
   cities: string[];
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
@@ -44,11 +47,12 @@ export type PublicStudentDirectoryCardData = {
 };
 
 export async function listPublicStudentDirectory({
-  page, sort, excludedUserId,
+  page, sort, excludedUserId, language,
 }: {
   page: number;
   sort: StudentDirectorySort;
   excludedUserId?: string;
+  language: Language;
 }) {
   const where = {
     ...publiclyEligibleStudentProfileWhere(),
@@ -56,7 +60,7 @@ export async function listPublicStudentDirectory({
     ...(excludedUserId ? { userId: { not: excludedUserId } } : {}),
   };
 
-  return prisma.$transaction(async (db) => {
+  const { results, ...pagination } = await prisma.$transaction(async (db) => {
     const totalResults = await db.studentProfile.count({ where });
     const totalPages = Math.max(1, Math.ceil(totalResults / PUBLIC_STUDENTS_PAGE_SIZE));
     if (page > totalPages) return { results: [], totalResults, totalPages, page };
@@ -109,25 +113,38 @@ export async function listPublicStudentDirectory({
     }) : [];
     const detailsById = new Map(details.map((profile) => [profile.id, profile]));
 
-    const results = profiles.flatMap<PublicStudentDirectoryCardData>((profile) => {
+    const results = profiles.flatMap<{ profileId: string; card: PublicStudentDirectoryCardData }>((profile) => {
       const detail = detailsById.get(profile.id);
       if (!profile.publicSlug || !detail) return [];
       const cities = new Set(detail.locations.map((location) => location.city.name));
       return [{
-        publicSlug: profile.publicSlug,
-        name: profile.user.name,
-        university: profile.university,
-        studyYear: profile.studyYear,
-        imageUrl: studentProfileImageUrl(profile.profileImage),
-        bio: detail.bio?.trim() || null,
-        cities: [...cities].sort((a, b) => a.localeCompare(b, "ro")),
-        treatments: detail.studentTreatments.map(({ treatment }) => treatment).sort((a, b) => a.name.localeCompare(b.name, "ro")),
-        refreshedAt: profile.lastRefreshedAt?.toISOString() ?? null,
-        rating: ratings.get(profile.user.id) ?? emptyPublicStudentRating,
-        completedAppointmentsCount: profile.showCompletedAppointmentsCount ? profile._count.appointments : null,
+        profileId: profile.id,
+        card: {
+          publicSlug: profile.publicSlug,
+          name: profile.user.name,
+          university: profile.university,
+          studyYear: profile.studyYear,
+          imageUrl: studentProfileImageUrl(profile.profileImage),
+          bio: detail.bio,
+          cities: [...cities].sort((a, b) => a.localeCompare(b, "ro")),
+          treatments: detail.studentTreatments.map(({ treatment }) => treatment).sort((a, b) => a.name.localeCompare(b.name, "ro")),
+          refreshedAt: profile.lastRefreshedAt?.toISOString() ?? null,
+          rating: ratings.get(profile.user.id) ?? emptyPublicStudentRating,
+          completedAppointmentsCount: profile.showCompletedAppointmentsCount ? profile._count.appointments : null,
+        },
       }];
     });
 
     return { results, totalResults, totalPages, page };
   }, { isolationLevel: "RepeatableRead" });
+  const bios = await loadContentTranslations(results.map((profile) => ({
+    field: "studentProfileId", id: profile.profileId, original: profile.card.bio,
+  })), language);
+  return {
+    ...pagination,
+    results: results.map(({ card }, index) => ({
+      ...card, bio: bios[index].text?.trim() || null, bioContent: bios[index],
+    })),
+    translationPending: bios.some((bio) => bio.pending),
+  };
 }

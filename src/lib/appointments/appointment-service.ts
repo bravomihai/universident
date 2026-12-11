@@ -139,6 +139,7 @@ function privateAppointmentInclude(userId: string) {
     reviews: {
       where: { authorUserId: userId },
       select: {
+        id: true,
         authorRole: true,
         rating: true,
         comment: true,

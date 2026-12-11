@@ -5,6 +5,7 @@ import {
   MapPin,
 } from "lucide-react";
 import Link from "@/components/navigation/app-link";
+import { TranslatableDescription } from "@/components/translations/translatable-description";
 
 import { PublicStudentAvatar } from "@/components/public-students/public-student-avatar";
 import { PublicStudentCardFooter } from "@/components/public-students/public-student-card-footer";
@@ -18,7 +19,7 @@ import { publicStudentBookingHref } from "@/lib/public-students/public-student-b
 import { cn } from "@/lib/utils";
 import { getLanguage } from "@/lib/language/server";
 import { translator } from "@/lib/language/language";
-import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
+import { catalogDescriptionText, treatmentName } from "@/lib/language/treatments";
 
 import layout from "./public-student-card-layout.module.css";
 
@@ -53,10 +54,10 @@ export async function PublicStudentResultCard({
   const profileHref = publicStudentBookingHref(student.publicSlug, treatmentSlug, student.city.slug);
 
   return (
-    <Link
-      href={profileHref}
-      className={cn(clickableCardLinkClassName, layout.frame)}
-    >
+    <div className={cn(clickableCardLinkClassName, layout.frame, "relative")}>
+      <Link href={profileHref}
+        aria-label={t(`Alege o programare cu ${student.name}`, `Book with ${student.name}`, `Prendre rendez-vous avec ${student.name}`)}
+        className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring" />
       <Card className={cn("public-student-card gap-0", clickableCardClassName, layout.frame)}>
         <div className="flex flex-1 flex-col gap-(--card-spacing)">
           <CardHeader className="pb-3">
@@ -86,9 +87,13 @@ export async function PublicStudentResultCard({
 
           <CardContent className="flex flex-col gap-4">
             {student.bio ? (
-              <p className="text-sm text-muted-foreground">
-                {compactBio(student.bio)}
-              </p>
+              <div>
+                <TranslatableDescription key={language} content={{
+                  ...student.bioContent,
+                  original: compactBio(student.bioContent?.original ?? student.bio),
+                  translation: student.bioContent?.translation ? compactBio(student.bioContent.translation) : null,
+                }} className="text-sm text-muted-foreground" toggleClassName="relative z-20 mt-1" />
+              </div>
             ) : null}
 
             <div className="space-y-2">
@@ -99,9 +104,9 @@ export async function PublicStudentResultCard({
                   {student.treatment.durationMinutes} min
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {treatmentDescription(student.treatment, language)}
-              </p>
+              <TranslatableDescription key={language}
+                content={student.treatment.descriptionContent?.original ? student.treatment.descriptionContent : catalogDescriptionText(student.treatment, language)}
+                className="whitespace-pre-line break-words text-sm text-muted-foreground" toggleClassName="relative z-20 mt-1" />
             </div>
 
             <div className="rounded-xl border bg-muted/15 p-3">
@@ -135,6 +140,6 @@ export async function PublicStudentResultCard({
           className={cn("mx-(--card-spacing) border-t pt-4", layout.searchFooter)}
         />
       </Card>
-    </Link>
+    </div>
   );
 }

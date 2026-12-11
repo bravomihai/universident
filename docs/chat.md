@@ -37,8 +37,9 @@ Keep server configuration in the untracked `.env` or a secret store:
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Moderation provider credential |
+| `OPENAI_API_KEY` | Moderation and translation provider credential |
 | `OPENAI_MODERATION_MODEL` | Contextual model; defaults to `gpt-4.1-mini` |
+| `OPENAI_TRANSLATION_MODEL` | Translation model. Defaults to `gpt-4.1-mini` |
 | `CHAT_WORKER_SECRET` | Shared random secret of at least 32 characters for app and worker |
 | `CHAT_WORKER_URL` | Internal application origin reachable by the worker |
 | `BETTER_AUTH_URL` | Final public origin for authentication and email links |
@@ -46,7 +47,13 @@ Keep server configuration in the untracked `.env` or a secret store:
 
 `npm run dev` starts Next.js and the AI worker together; stopping it stops both. `npm run dev:web` starts only Next.js. With the application already running, `npm run ai:worker` starts the worker separately. The worker can send real emails: use an isolated test database for QA.
 
-Production runs the separate `chat-email-worker` service from the `prod` profile in [`compose.yaml`](../compose.yaml). Its state survives restarts in PostgreSQL. Apply reviewed migrations once, before updating the application and worker, following the [deployment procedure](deployment.md#manual-migrations-failure-recovery-and-rollback). The chat migrations are `20260911100000_add_moderated_appointment_chat` and `20260912100000_add_chat_conversation_slug`; the latter backfills identifiers without changing message history.
+Production runs the separate `ai-worker` service from the `prod` profile in [`compose.yaml`](../compose.yaml). Its state survives restarts in PostgreSQL. Apply reviewed migrations once, before updating the application and worker, following the [deployment procedure](deployment.md#manual-migrations-failure-recovery-and-rollback). The chat migrations are `20260911100000_add_moderated_appointment_chat` and `20260912100000_add_chat_conversation_slug`; the latter backfills identifiers without changing message history.
+
+## Translation
+
+Descriptions and published review comments are translated in the background. The active site language determines which version is displayed. The AI worker claims translation jobs independently of the email loop. Existing descriptions and comments enter the queue when first displayed.
+
+An authorized chat participant can request a translation of one message in the current site language. The application stores it with the original message and version for reuse by participants. Editing or deleting the original invalidates its saved translations. Requests send the selected text and target language to OpenAI using `store: false`.
 
 ## Email delivery and recovery
 

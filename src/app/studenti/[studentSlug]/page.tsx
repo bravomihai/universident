@@ -7,6 +7,7 @@ import { PublicStudentLocationCard } from "@/components/public-students/public-s
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
+import { TranslatableDescription } from "@/components/translations/translatable-description";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
@@ -18,7 +19,7 @@ import { studentStudyDescription } from "@/lib/seo/public-answers";
 import { isPublicDeployment } from "@/lib/seo/config";
 import { getLanguage } from "@/lib/language/server";
 import { translator } from "@/lib/language/language";
-import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
+import { catalogDescriptionText, treatmentName } from "@/lib/language/treatments";
 
 type PublicStudentProfilePageProps = {
   params: Promise<{ studentSlug: string }>;
@@ -48,7 +49,7 @@ export default async function PublicStudentProfilePage({
   const language = await getLanguage();
   const t = translator(language);
   const [{ studentSlug }, query] = await Promise.all([params, searchParams]);
-  const profile = await getPublicStudentProfile(studentSlug);
+  const profile = await getPublicStudentProfile(studentSlug, language);
 
   if (!profile) notFound();
 
@@ -109,15 +110,14 @@ export default async function PublicStudentProfilePage({
             </h2>
             <Card size="sm">
               <CardContent>
-                <p className="whitespace-pre-line break-words text-base text-muted-foreground">
-                  {profile.bio}
-                </p>
+                <TranslatableDescription key={language} content={profile.bioContent ?? { original: profile.bio }}
+                  className="whitespace-pre-line break-words text-base text-muted-foreground" />
               </CardContent>
             </Card>
           </section>
         ) : null}
 
-        <ProfileReviewList data={profile.reviewData} showDescription={false} />
+        <ProfileReviewList data={profile.reviewData} showDescription={false} descriptionPending={profile.translationPending} />
 
         <section id="tratamente" aria-labelledby="public-profile-treatments" className="scroll-mt-24 space-y-5">
           <h2 id="public-profile-treatments" className="card-adjacent text-2xl font-semibold tracking-tight">
@@ -151,9 +151,11 @@ export default async function PublicStudentProfilePage({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-5">
-                    <p className="text-sm text-muted-foreground">
-                      {treatmentDescription(treatment, language)}
-                    </p>
+                    <div>
+                      <TranslatableDescription key={language}
+                        content={treatment.descriptionContent?.original ? treatment.descriptionContent : catalogDescriptionText(treatment, language)}
+                        className="whitespace-pre-line break-words text-sm text-muted-foreground" />
+                    </div>
 
                     <ul className="space-y-3">
                       {treatment.locations.map((location) => (
