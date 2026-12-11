@@ -2,7 +2,6 @@
 
 import { useLanguage, useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { treatmentName } from "@/lib/language/treatments";
-import { Archive } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useEffect, useRef, useState } from "react";
@@ -18,11 +17,11 @@ import {
   ArchivedTreatmentRestoreDialog,
 } from "@/components/student/student-archived-resource-dialogs";
 import { useCardFeedback } from "@/components/student/use-card-feedback";
-import { Card, CardContent } from "@/components/ui/card";
 
 type StudentArchivedResourcesManagerProps = {
-  initialLocations: ArchivedStudentLocationCardData[];
-  initialTreatments: ArchivedStudentTreatmentCardData[];
+  archive:
+    | { kind: "location"; resources: ArchivedStudentLocationCardData[] }
+    | { kind: "treatment"; resources: ArchivedStudentTreatmentCardData[] };
   hasStudentProfile: boolean;
 };
 
@@ -73,16 +72,18 @@ function genericRestoreSuccess(kind: RestoreCandidate["kind"]) {
 }
 
 export function StudentArchivedResourcesManager({
-  initialLocations,
-  initialTreatments,
+  archive,
   hasStudentProfile,
 }: StudentArchivedResourcesManagerProps) {
   const localizeFeedback = useUiFeedback();
   const language = useLanguage();
   const ui = useUiMessages();
   const router = useRouter();
-  const [locations, setLocations] = useState(initialLocations);
-  const [treatments, setTreatments] = useState(initialTreatments);
+  const [resources, setResources] = useState<RestoreCandidate[]>(() =>
+    archive.kind === "location"
+      ? archive.resources.map((resource) => ({ kind: "location", resource }))
+      : archive.resources.map((resource) => ({ kind: "treatment", resource })),
+  );
   const [restoreCandidate, setRestoreCandidate] =
     useState<RestoreCandidate | null>(null);
   const [pendingRestore, setPendingRestore] =
@@ -141,15 +142,7 @@ export function StudentArchivedResourcesManager({
         return;
       }
 
-      if (candidate.kind === "location") {
-        setLocations((current) =>
-          current.filter((resource) => resource.id !== resourceId),
-        );
-      } else {
-        setTreatments((current) =>
-          current.filter((resource) => resource.id !== resourceId),
-        );
-      }
+      setResources((current) => current.filter(({ resource }) => resource.id !== resourceId));
 
       clearFeedback(resourceFeedbackKey);
       setPageMessage(result.message ?? genericRestoreSuccess(candidate.kind));
@@ -165,22 +158,8 @@ export function StudentArchivedResourcesManager({
     }
   }
 
-  const hasArchivedResources =
-    locations.length > 0 || treatments.length > 0;
-
   return (
     <>
-      <div className="card-adjacent">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
-            <Archive className="size-5" aria-hidden="true" />
-          </span>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {ui("Resurse arhivate")}
-          </h1>
-        </div>
-      </div>
-
       {pageMessage ? (
         <p
           role="status"
@@ -204,79 +183,29 @@ export function StudentArchivedResourcesManager({
         </p>
       ) : null}
 
-      {!hasArchivedResources ? (
-        <Card className="border-dashed bg-muted/20">
-          <CardContent className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="mb-4 inline-flex size-12 items-center justify-center rounded-full border bg-background">
-              <Archive className="size-5" aria-hidden="true" />
-            </span>
-            <h2 className="text-lg font-semibold">{ui("Nu ai resurse arhivate.")}</h2>
-          </CardContent>
-        </Card>
+      {resources.length ? (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {resources.map((candidate) => {
+            const { kind, resource } = candidate;
+            const key = feedbackKey(kind, resource.id);
+            const props = {
+              isPending: pendingRestore?.kind === kind && pendingRestore.resourceId === resource.id,
+              isDisabled: pendingRestore !== null,
+              feedback: feedbackById[key] ?? null,
+              onRestore: () => openRestoreDialog(candidate),
+            };
+            return candidate.kind === "location" ? (
+              <ArchivedStudentLocationCard key={key} location={candidate.resource} {...props} />
+            ) : (
+              <ArchivedStudentTreatmentCard key={key} treatment={candidate.resource} {...props} />
+            );
+          })}
+        </div>
+      ) : hasStudentProfile ? (
+        <p className="rounded-xl border border-dashed bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
+          {archive.kind === "location" ? ui("Nu ai locații arhivate.") : ui("Nu ai tratamente arhivate.")}
+        </p>
       ) : null}
-
-      <div className="grid gap-8 lg:grid-cols-3">
-        <section aria-labelledby="archived-treatments-title" className="space-y-4">
-          <div className="card-adjacent heading-actions flex items-center justify-between gap-3">
-            <h2 id="archived-treatments-title" className="text-xl font-semibold tracking-tight">
-              {ui("Tratamente")}
-            </h2>
-            <span className="text-sm text-muted-foreground">{treatments.length}</span>
-          </div>
-          {treatments.length > 0 ? (
-            <div className="space-y-4">
-              {treatments.map((treatment) => {
-                const key = feedbackKey("treatment", treatment.id);
-                return (
-                  <ArchivedStudentTreatmentCard
-                    key={treatment.id}
-                    treatment={treatment}
-                    isPending={pendingRestore?.kind === "treatment" && pendingRestore.resourceId === treatment.id}
-                    isDisabled={pendingRestore !== null}
-                    feedback={feedbackById[key] ?? null}
-                    onRestore={(resource) => openRestoreDialog({ kind: "treatment", resource })}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-              {ui("Nu ai tratamente arhivate.")}
-            </p>
-          )}
-        </section>
-
-        <section aria-labelledby="archived-locations-title" className="space-y-4">
-          <div className="card-adjacent heading-actions flex items-center justify-between gap-3">
-            <h2 id="archived-locations-title" className="text-xl font-semibold tracking-tight">
-              {ui("Locații")}
-            </h2>
-            <span className="text-sm text-muted-foreground">{locations.length}</span>
-          </div>
-          {locations.length > 0 ? (
-            <div className="space-y-4">
-              {locations.map((location) => {
-                const key = feedbackKey("location", location.id);
-                return (
-                  <ArchivedStudentLocationCard
-                    key={location.id}
-                    location={location}
-                    isPending={pendingRestore?.kind === "location" && pendingRestore.resourceId === location.id}
-                    isDisabled={pendingRestore !== null}
-                    feedback={feedbackById[key] ?? null}
-                    onRestore={(resource) => openRestoreDialog({ kind: "location", resource })}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-              {ui("Nu ai locații arhivate.")}
-            </p>
-          )}
-        </section>
-
-      </div>
 
       <ArchivedLocationRestoreDialog
         locationName={restoreCandidate?.kind === "location" ? restoreCandidate.resource.name : null}
