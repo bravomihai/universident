@@ -6,8 +6,7 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingSummaryLink } from "@/components/reviews/rating-summary";
-import { SchedulingReputationCard } from "@/components/reviews/scheduling-reputation-card";
-import { BackLink } from "@/components/ui/back-link";
+import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { UserRole } from "@/generated/prisma/enums";
@@ -80,17 +79,17 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
               {age !== null ? <p className="mt-1 text-muted-foreground">{age}{" "}{ui("ani")}</p> : null}
             </div>
           </div>
-          <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+            <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
+            <CancellationReputationLabel
+              count={lateCancellationsLast10}
+              value={formatLateCancellationReputation(lateCancellationsLast10, language)}
+            />
+          </div>
           {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>
 
         <ProfileDescriptionCard key={language} headingId="patient-profile-bio" title={ui("Despre pacient")} content={bio} />
-
-        <SchedulingReputationCard
-          count={lateCancellationsLast10}
-          description={ui("Sunt luate în calcul ultimele 10 programări confirmate.")}
-          value={formatLateCancellationReputation(lateCancellationsLast10, language)}
-        />
 
         <ProfileReviewList data={reviewData} descriptionPending={bio.pending} title={ui("Recenziile pacientului")} />
       </div>

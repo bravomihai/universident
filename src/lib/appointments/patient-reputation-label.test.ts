@@ -6,7 +6,9 @@ import { ageOnDate } from "@/lib/availability/bucharest-time";
 
 test("late cancellation reputation uses correct Romanian singular and plural", () => {
   assert.equal(formatLateCancellationReputation(0), "0 anulări târzii în ultimele 10 programări");
-  assert.equal(formatLateCancellationReputation(1), "o anulare târzie în ultimele 10 programări");
+  assert.equal(formatLateCancellationReputation(1), "1 anulare târzie în ultimele 10 programări");
+  assert.equal(formatLateCancellationReputation(1, "en"), "1 late cancellation in the last 10 appointments");
+  assert.equal(formatLateCancellationReputation(1, "fr"), "1 annulation tardive sur les 10 derniers rendez-vous");
   assert.equal(formatLateCancellationReputation(2), "2 anulări târzii în ultimele 10 programări");
 });
 
