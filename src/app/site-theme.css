@@ -28,8 +28,6 @@
 .app-page a:focus-visible { outline-offset: 4px; }
 .public-search-form { padding: 1.5rem; border-radius: 1.5rem; border-color: var(--surface-edge); box-shadow: var(--surface-shadow); }
 .public-student-card { height: 100%; }
-.professional-navigation { border-color: var(--surface-edge); background: color-mix(in srgb, var(--card) 65%, var(--background)); }
-.professional-navigation a[aria-current="page"] { background: var(--card); color: var(--primary); }
 .auth-page { padding-block: clamp(2.5rem, 7vw, 5.5rem); }
 .auth-card h1 { font-size: clamp(1.5rem, 3vw, 1.875rem); text-wrap: initial; }
 .skip-to-content { position: fixed; top: 1rem; left: 1rem; z-index: 100; transform: translateY(-200%); border: 2px solid var(--ring); border-radius: .8rem; padding: .75rem 1rem; color: var(--foreground); background: var(--card); font-size: 1rem; }

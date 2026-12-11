@@ -9,7 +9,6 @@ import { useState } from "react";
 
 import { StudentTreatmentCard, type StudentTreatmentCardData } from "@/components/student/student-treatment-card";
 import { StudentTreatmentArchiveDialog } from "@/components/student/student-treatment-dialogs";
-import { StudentProfessionalNavigation } from "@/components/student/student-professional-navigation";
 import { useCardFeedback } from "@/components/student/use-card-feedback";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,7 +32,6 @@ export function StudentTreatmentsManager({ initialTreatments, hasStudentProfile 
     finally { setPendingId(null); }
   }
   return <>
-    <StudentProfessionalNavigation current="treatments" />
     <div className="card-adjacent heading-actions flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div className="flex items-center gap-3"><span className="inline-flex size-10 items-center justify-center rounded-full border bg-card"><Stethoscope className="size-5" aria-hidden="true" /></span><h1 className="text-3xl font-semibold tracking-tight">{ui("Tratamente")}</h1></div><Button asChild><Link href="/cont/tratamente/nou"><Plus />{ui("Adaugă tratament")}</Link></Button></div>
     {!hasStudentProfile ? <p className="rounded-2xl border p-4 text-sm text-muted-foreground">{ui("Completează mai întâi profilul profesional.")}</p> : null}
     {treatments.length ? <div className="grid gap-4 lg:grid-cols-2">{treatments.map((treatment) => <StudentTreatmentCard key={treatment.id} treatment={treatment} isPending={pendingId === treatment.id} isDisabled={pendingId !== null} feedback={feedbackById[treatment.id] ?? null} onArchive={setCandidate} />)}</div> : <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><Stethoscope className="mb-3 size-6" /><h2 className="font-semibold">{ui("Nu ai adăugat niciun tratament")}</h2></CardContent></Card>}

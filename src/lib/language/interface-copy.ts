@@ -374,7 +374,6 @@ export const interfaceCopy = {
   "Detalii (opțional)": ["Details (optional)", "Précisions (facultatives)"],
   "Locația nu a putut fi arhivată.": ["The location could not be archived.", "Impossible d’archiver le lieu."],
   "Nu ai adăugat nicio locație": ["You have not added any locations", "Vous n’avez ajouté aucun lieu"],
-  "Administrare profil profesional": ["Professional profile management", "Gestion du profil professionnel"],
   "Alege universitatea": ["Choose your university", "Choisir votre université"],
   "Alege anul de studiu": ["Choose your year of study", "Choisir votre année d’études"],
   "Descriere": ["Description", "Description"],
