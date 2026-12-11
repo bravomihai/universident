@@ -22,7 +22,7 @@ export default async function NewStudentTreatmentPage() {
     prisma.treatment.findMany({
       where: { isActive: true },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, description: true },
+      select: { id: true, name: true, slug: true },
     }),
   ]);
   const used = new Set(profile?.studentTreatments.map((item) => item.treatmentId) ?? []);

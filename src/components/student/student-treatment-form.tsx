@@ -1,6 +1,6 @@
 "use client";
 
-import { treatmentSnapshotDescription, treatmentSnapshotName } from "@/lib/language/treatments";
+import { treatmentDescription, treatmentName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { type FormEvent } from "react";
 
@@ -10,10 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export type StudentTreatmentCatalogOption = { id: string; name: string; description: string };
+export type StudentTreatmentCatalogOption = { id: string; name: string; slug: string };
 export type StudentTreatmentFormValues = { treatmentId: string; description: string; durationMinutes: number };
 export type StudentTreatmentFormInitialValues = {
   treatmentId: string;
+  slug: string;
   name: string;
   catalogDescription: string;
   description: string | null;
@@ -53,19 +54,24 @@ export function StudentTreatmentForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{initialValues ? ui("Editează {0}", treatmentSnapshotName(initialValues.name, language)) : ui("Adaugă un tratament")}</CardTitle>
+        <CardTitle>{initialValues ? ui("Editează {0}", treatmentName(initialValues, language)) : ui("Adaugă un tratament")}</CardTitle>
         <CardDescription>{ui("Durata și descrierea sunt folosite când tratamentul este bifat într-un interval din calendar.")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-5" onSubmit={submit}>
           {initialValues ? (
-            <div className="rounded-xl border bg-muted/20 p-4"><p className="font-medium">{treatmentSnapshotName(initialValues.name, language)}</p><p className="mt-1 text-sm text-muted-foreground">{treatmentSnapshotDescription(initialValues.name, initialValues.catalogDescription, language)}</p></div>
+            <div className="rounded-xl border bg-muted/20 p-4">
+              <p className="font-medium">{treatmentName(initialValues, language)}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {treatmentDescription({ ...initialValues, studentDescription: null }, language)}
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
               <Label htmlFor="treatmentId">{ui("Tratament")}</Label>
               <Select name="treatmentId" disabled={disabled} required>
                 <SelectTrigger id="treatmentId" className="w-full"><SelectValue placeholder={ui("Selectează tratamentul")} /></SelectTrigger>
-                <SelectContent>{catalogTreatments.map((item) => <SelectItem key={item.id} value={item.id}>{treatmentSnapshotName(item.name, language)}</SelectItem>)}</SelectContent>
+                <SelectContent>{catalogTreatments.map((item) => <SelectItem key={item.id} value={item.id}>{treatmentName(item, language)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}

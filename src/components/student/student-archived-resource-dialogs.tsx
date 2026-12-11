@@ -1,7 +1,6 @@
 "use client";
 
-import { treatmentSnapshotName } from "@/lib/language/treatments";
-import { useUiMessages, useLanguage } from "@/components/layout/language-provider";
+import { useUiMessages } from "@/components/layout/language-provider";
 import { RotateCcw } from "lucide-react";
 
 import {
@@ -85,7 +84,6 @@ export function ArchivedTreatmentRestoreDialog({
   onConfirm,
 }: ArchivedTreatmentRestoreDialogProps) {
   const ui = useUiMessages();
-  const language = useLanguage();
   return (
     <AlertDialog
       open={treatmentName !== null}
@@ -101,7 +99,7 @@ export function ArchivedTreatmentRestoreDialog({
             <RotateCcw aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>
-            {ui("Restaurezi tratamentul „{0}”?", treatmentSnapshotName(treatmentName ?? "", language))}
+            {ui("Restaurezi tratamentul „{0}”?", treatmentName ?? "")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
