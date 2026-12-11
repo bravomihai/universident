@@ -9,7 +9,6 @@ import { Send, LockKeyhole } from "lucide-react";
 import { MedicalDataReportButton } from "@/components/chat/medical-data-report-button";
 import { chatRulesPath } from "@/lib/account/policy-confirmations";
 import { Button } from "@/components/ui/button";
-import { CHAT_MAX_LENGTH } from "@/lib/chat/policy";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
 import type { ChatMessageDto, ChatPageDto } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -175,8 +174,8 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
       {error ? <p role="alert" className="mb-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       {conversation.canSend ? <form onSubmit={send}>
         <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
-        <textarea ref={input} id="chat-message" value={text} onChange={(e) => setText(e.target.value)} maxLength={CHAT_MAX_LENGTH} disabled={sending} rows={3} placeholder={ui("Scrie un mesaj…")} className="chat-input block w-full resize-none rounded-xl border bg-background p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm" />
-        <div className="chat-composer-actions mt-2 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{text.length} / {new Intl.NumberFormat(languageLocale[language]).format(CHAT_MAX_LENGTH)}</span><Button type="submit" disabled={sending || !text.trim()}><Send className="size-4" aria-hidden="true" />{sending ? ui("Se verifică mesajul…") : ui("Trimite")}</Button></div>
+        <textarea ref={input} id="chat-message" value={text} onChange={(e) => setText(e.target.value)} disabled={sending} rows={3} placeholder={ui("Scrie un mesaj…")} className="chat-input block w-full resize-none rounded-xl border bg-background p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm" />
+        <div className="chat-composer-actions mt-2 flex items-center justify-between gap-3"><Button type="submit" disabled={sending || !text.trim()}><Send className="size-4" aria-hidden="true" />{sending ? ui("Se verifică mesajul…") : ui("Trimite")}</Button></div>
       </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
       <p className="chat-disclosure mt-3 text-xs leading-relaxed text-muted-foreground">{ui("Doar detalii organizatorice.")}{" "}<Link href={chatRulesPath} className="underline underline-offset-2">{ui("Regulile chatului și verificarea mesajelor")}</Link></p>
     </div>

@@ -182,8 +182,10 @@ try {
   assert.equal((await listChatConversations(patient, false, slug)).conversations.length, 0);
   assert.equal((await getChatPage(appointment.routeSlug, patient)).conversation.slug, slug, "legacy appointment links resolve to the canonical chat identifier");
   assert.equal((await getChatPage(slug, patient)).conversation.appointmentSlug, appointment.routeSlug);
-  const firstInput = input("Bună ziua! Confirm programarea.");
+  const firstInput = input("Bună ziua! Confirm programarea. ".repeat(100).trim());
+  assert.ok(firstInput.text.length > 2000);
   const first = await sendChatMessage(slug, patient, firstInput, allow);
+  assert.equal(first.text, firstInput.text);
   const repeated = await sendChatMessage(slug, patient, firstInput, async () => { throw new Error("Moderation must not run on a saved retry"); });
   assert.equal(first.id, repeated.id);
   await assert.rejects(sendChatMessage(slug, patient, { ...firstInput, text: "Alt mesaj" }, allow), code("IDEMPOTENCY_CONFLICT"));

@@ -6,7 +6,7 @@
 
 Conversations use `/cont/mesaje/{chatSlug}`. `Appointment.chatSlug` is a stable, database-generated 12-character lowercase hexadecimal identifier with format and uniqueness constraints. Appointment creation retries chat-slug collisions only. The appointment's `routeSlug` remains separate. Legacy chat links resolve after authorization and redirect to the canonical URL; previously frozen email retry URLs remain unchanged.
 
-Terminal appointments move to past conversations immediately. Sending closes exactly seven elapsed days after `statusChangedAt`; new messages do not extend that deadline. History remains readable. Messages are plain text, limited to 2,000 characters.
+Terminal appointments move to past conversations immediately. Sending closes exactly seven elapsed days after `statusChangedAt`; new messages do not extend that deadline. History remains readable. Messages are plain text. The chat API accepts JSON requests of up to 16 KiB.
 
 The sign-up form writes the notice or declaration version and its timestamp with the account. Later confirmations are recorded in `account_policy_confirmation`, keyed by account, policy, and version. Existing accounts start without a confirmation for the new text. Change the relevant version in `src/lib/account/policy-confirmations.ts` when the corresponding public text changes materially. Retain the old wording in version history.
 

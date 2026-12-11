@@ -25,11 +25,17 @@ test("email batches wait three minutes and respect recipient cooldown", () => {
   assert.equal(nextEmailDueAt(ended, null).getTime(), ended.getTime() + 3 * 60_000);
   assert.equal(nextEmailDueAt(ended, ended).getTime(), ended.getTime() + 15 * 60_000);
 });
-test("message parsing rejects blank, oversized, malformed IDs and control characters", () => {
+test("message parsing rejects blank messages, malformed IDs and control characters", () => {
   const clientId = "a-valid-client-id-00001";
-  for (const text of ["  ", "x".repeat(2001), "hello\u0000"]) assert.equal(parseChatMessage({ text, clientId }), null);
+  for (const text of ["  ", "hello\u0000"]) assert.equal(parseChatMessage({ text, clientId }), null);
   assert.equal(parseChatMessage({ text: "Salut", clientId: "small" }), null);
   assert.deepEqual(parseChatMessage({ text: "  Bună!\nMulțumesc.  ", clientId }), { text: "Bună!\nMulțumesc.", clientId });
+});
+test("messages beyond the former 2,000-character limit remain intact", () => {
+  const clientId = "a-valid-client-id-00001";
+  const text = "Detalii de programare. ".repeat(120).trim();
+  assert.ok(text.length > 2000);
+  assert.deepEqual(parseChatMessage({ text, clientId }), { text, clientId });
 });
 test("email return paths cannot redirect off-site or to arbitrary private routes", () => {
   for (const path of ["https://evil.example", "//evil.example", "/\\evil", "/cont/mesaje/%2f%2fevil", "/cont/mesaje/../securitate", "/cont/securitate", ["/cont/mesaje"]]) assert.equal(safeChatReturnTo(path), null);

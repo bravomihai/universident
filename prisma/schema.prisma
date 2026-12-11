@@ -577,7 +577,7 @@ model ChatMessage {
   senderUserId    String
   recipientUserId String
   clientId        String   @db.VarChar(64)
-  text            String   @db.VarChar(2000)
+  text            String   @db.Text
   moderationVersion String @db.VarChar(64)
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   readAt          DateTime? @db.Timestamptz(3)
