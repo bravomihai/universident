@@ -5,7 +5,7 @@ import Link from "@/components/navigation/app-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { AccountMenuIdentity, AccountMenuItems, type AccountMenuProps } from "@/components/account/account-menu";
+import { AccountMenuItems, type AccountMenuProps } from "@/components/account/account-menu";
 import { compactHeaderIconControlClassName, headerIconControlClassName } from "@/components/layout/header-action-styles";
 import { HomeSectionLink } from "@/components/layout/home-section-link";
 import { useTranslations } from "@/components/layout/language-provider";
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 type HeaderMobileNavigationProps = {
-  account?: AccountMenuProps;
+  account?: Pick<AccountMenuProps, "showStudentNavigation">;
 };
 
 function isCurrentPath(pathname: string, href: string) {
@@ -77,7 +77,6 @@ export function HeaderMobileNavigation({
       >
         {account ? (
           <DropdownMenuGroup className="min-[340px]:hidden">
-            <AccountMenuIdentity name={account.name} roleLabel={account.roleLabel} />
             <AccountMenuItems showStudentNavigation={account.showStudentNavigation} />
             <DropdownMenuSeparator />
           </DropdownMenuGroup>

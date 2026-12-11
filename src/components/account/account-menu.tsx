@@ -33,7 +33,7 @@ export type AccountMenuProps = {
     showStudentNavigation: boolean;
 };
 
-export function AccountMenuIdentity({
+function AccountMenuIdentity({
     name,
     roleLabel,
     className,
