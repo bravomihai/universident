@@ -33,19 +33,6 @@ export type AccountMenuProps = {
     showStudentNavigation: boolean;
 };
 
-function AccountMenuIdentity({
-    name,
-    roleLabel,
-    className,
-}: Pick<AccountMenuProps, "name" | "roleLabel"> & { className?: string }) {
-    return (
-        <DropdownMenuLabel className={className}>
-            <span className="block truncate">{name}</span>
-            <span className="block text-xs font-normal text-muted-foreground">{roleLabel}</span>
-        </DropdownMenuLabel>
-    );
-}
-
 export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProps, "showStudentNavigation">) {
     const t = useTranslations();
     const router = useRouter();
@@ -194,8 +181,6 @@ export function AccountMenu({
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-2rem))]">
-                <AccountMenuIdentity name={name} roleLabel={roleLabel} className="sm:hidden" />
-                <DropdownMenuSeparator className="sm:hidden" />
                 <AccountMenuItems showStudentNavigation={showStudentNavigation} />
             </DropdownMenuContent>
         </DropdownMenu>
