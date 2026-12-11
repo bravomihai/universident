@@ -195,7 +195,13 @@ try {
   assert.equal(await db.chatEmailBatch.count(), 1);
   assert.equal(await unreadChatCount(student), 1);
   assert.equal(await unreadChatCount(patient), 0);
-  const serialized = JSON.stringify(await getChatPage(slug, student));
+  const studentChat = await getChatPage(slug, student);
+  assert.equal(studentChat.counterpartHref, `/pacienti/${pp.profileSlug}`);
+  const patientChat = await getChatPage(slug, patient);
+  assert.equal(patientChat.counterpartHref, null, "an unpublished student profile has no link");
+  assert.ok(!JSON.stringify(patientChat).includes(pp.profileSlug), "chat responses to patients omit private profile slugs");
+  assert.ok(!JSON.stringify(await listChatConversations(student)).includes(pp.profileSlug), "inbox previews omit private profile slugs");
+  const serialized = JSON.stringify(studentChat);
   for (const privateValue of [patient.email, student.email, patient.id, student.id, pp.id, sp.id]) assert.equal(serialized.includes(privateValue), false);
   await acknowledgeChatMessages(slug, patient, [first.id]);
   assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).readAt, null);

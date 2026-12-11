@@ -5,10 +5,11 @@ import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Send, LockKeyhole } from "lucide-react";
+import { CalendarDays, LockKeyhole, Send, UserRound } from "lucide-react";
 import { MedicalDataReportButton } from "@/components/chat/medical-data-report-button";
 import { chatRulesPath } from "@/lib/account/policy-confirmations";
 import { Button } from "@/components/ui/button";
+import { clickableCardClassName, clickableCardIndicatorClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
 import type { ChatMessageDto, ChatPageDto } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -141,11 +142,39 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
     finally { setSending(false); requestAnimationFrame(() => input.current?.focus()); }
   }
   const conversation = data.conversation;
+  const appointmentTime = new Date(conversation.startsAt).toLocaleString(languageLocale[language], {
+    timeZone: "Europe/Bucharest", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
+  });
+  const counterpartCard = (
+    <>
+      <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="min-w-0 flex-1 break-words text-sm font-semibold">{conversation.counterpartName}</h2>
+      {data.counterpartHref ? <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span> : null}
+    </>
+  );
+  const summaryClassName = "flex min-h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5";
+  const summaryLinkClassName = cn(clickableCardLinkClassName, "h-auto");
+
   return <section className="flex min-h-0 min-w-0 flex-col" aria-label={ui("Conversație cu {0}", conversation.counterpartName)}>
-    <header className="chat-conversation-header shrink-0 border-b px-4 py-3 sm:px-5">
-      <h2 className="truncate text-lg font-semibold" title={conversation.counterpartName}>{conversation.counterpartName}</h2>
-      <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} title={treatmentSnapshotName(conversation.treatment, language)} className="chat-appointment-link mt-1 block truncate text-sm text-muted-foreground underline-offset-4 hover:underline">{treatmentSnapshotName(conversation.treatment, language)} · {new Date(conversation.startsAt).toLocaleDateString(languageLocale[language], { timeZone: "Europe/Bucharest" })} &gt;</Link>
-      {conversation.past ? <p className="mt-2 text-xs text-muted-foreground">{ui("Conversație trecută")}{conversation.canSend && conversation.closesAt ? ` · ${ui("Poți scrie până la {0}", new Date(conversation.closesAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short", hourCycle: "h23" }))}` : ` · ${ui("Doar citire")}`}</p> : null}
+    <header className="space-y-2 border-b px-4 py-3 sm:px-5">
+      <div className="grid gap-1.5">
+        {data.counterpartHref ? (
+          <Link href={data.counterpartHref} prefetch={false} className={summaryLinkClassName}>
+            <div className={cn(summaryClassName, clickableCardClassName, "h-auto")}>{counterpartCard}</div>
+          </Link>
+        ) : <div className={summaryClassName}>{counterpartCard}</div>}
+        <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} className={summaryLinkClassName}>
+          <div className={cn(summaryClassName, clickableCardClassName, "h-auto")}>
+            <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="break-words text-sm font-medium">{treatmentSnapshotName(conversation.treatment, language)}</span>
+              <time className="text-xs text-muted-foreground" dateTime={conversation.startsAt}>{appointmentTime}</time>
+            </div>
+            <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
+          </div>
+        </Link>
+      </div>
+      {conversation.past ? <p className="text-xs text-muted-foreground">{ui("Conversație trecută")}{conversation.canSend && conversation.closesAt ? ` · ${ui("Poți scrie până la {0}", new Date(conversation.closesAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short", hourCycle: "h23" }))}` : ` · ${ui("Doar citire")}`}</p> : null}
     </header>
     {connectionError ? <p className="shrink-0 border-b px-4 py-2 text-sm text-destructive" role="status">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</p> : null}
     <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5" onScroll={() => {

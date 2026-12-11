@@ -1,6 +1,9 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
+import { patientProfileAccessWhere } from "@/lib/patient/patient-profile-access";
+import { publiclyEligibleStudentProfileWhere } from "@/lib/student-publication/student-publication-readiness";
 import { prisma } from "@/lib/prisma";
 import { ChatError } from "./errors";
 import { moderateChatMessage, MODERATION_PROMPT_VERSION } from "./moderation";
@@ -80,17 +83,40 @@ export async function listChatConversations(actor: Actor, past = false, cursor?:
   };
 }
 
-export async function getChatPage(slug: string, actor: Actor, cursor?: string) {
+async function conversationProfileHref(appointment: Appointment, actor: Actor & { emailVerified?: boolean }) {
+  if (appointment.participantDeleted || !actor.emailVerified) return null;
+  if (actor.role === UserRole.STUDENT) {
+    const patient = await prisma.patientProfile.findFirst({
+      where: {
+        ...patientProfileAccessWhere({ ...actor, role: UserRole.STUDENT, emailVerified: true }),
+        userId: appointment.patientProfile.userId,
+        user: { emailVerified: true },
+      },
+      select: { profileSlug: true },
+    });
+    return patient ? `/pacienti/${encodeURIComponent(patient.profileSlug)}` : null;
+  }
+  const student = await prisma.studentProfile.findFirst({
+    where: { ...publiclyEligibleStudentProfileWhere(), userId: appointment.studentProfile.userId },
+    select: { publicSlug: true },
+  });
+  return student?.publicSlug ? `/studenti/${encodeURIComponent(student.publicSlug)}` : null;
+}
+
+export async function getChatPage(slug: string, actor: Actor & { emailVerified?: boolean }, cursor?: string) {
   const appointment = await chatAppointment(slug, actor);
   if (cursor && !await prisma.chatMessage.findFirst({ where: { id: cursor, appointmentId: appointment.id }, select: { id: true } })) {
     throw new ChatError("INVALID_CURSOR", "Reîncarcă conversația.");
   }
-  const messages = await prisma.chatMessage.findMany({
-    where: { appointmentId: appointment.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 51,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-  });
+  const [messages, counterpartHref] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where: { appointmentId: appointment.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 51,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    }),
+    cursor ? null : conversationProfileHref(appointment, actor),
+  ]);
   const page = messages.slice(0, 50);
-  return { conversation: conversationDto(appointment, actor), messages: page.toReversed().map((m) => messageDto(m, actor.id)), olderCursor: messages.length > 50 ? page.at(-1)!.id : null };
+  return { conversation: conversationDto(appointment, actor), counterpartHref, messages: page.toReversed().map((m) => messageDto(m, actor.id)), olderCursor: messages.length > 50 ? page.at(-1)!.id : null };
 }
 
 export async function acknowledgeChatMessages(slug: string, actor: Actor, ids: string[]) {
