@@ -42,7 +42,7 @@ export default async function ModerationInformationPage() {
                 <Flag className="mt-1 size-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
                 <span>{ui("Dacă au fost trimise date medicale din greșeală")}</span>
               </h2>
-              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Participanții pot folosi butonul „Raportează date medicale” de sub mesajul respectiv. Raportarea indică mesajul existent, fără a necesita copierea textului sau trimiterea unor explicații medicale suplimentare.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Selectează mesajul, deschide meniul cu trei puncte și alege „Raportează date medicale”. Raportarea indică mesajul respectiv.")}</p>
             </section>
 
             <section aria-labelledby="chat-rules-moderation" className="space-y-2 pt-5">

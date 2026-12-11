@@ -27,7 +27,7 @@ Blocked messages are not persisted or included in emails. Timeouts, refusals, ma
 
 ## Reports of accidentally shared medical information
 
-Either participant can report a message from their conversation, including their own message. The report stores the message and reporter IDs and the time of the report. It adds no copy of the message and requests no free-text explanation.
+Either participant can select a message in their conversation and report it from its three-dot menu, including their own messages. The report stores the message and reporter IDs and the time of the report. It adds no copy of the message and requests no free-text explanation.
 
 Assign a reviewer before relaunch. Review the unresolved records in `chat_medical_data_report` (`resolvedAt IS NULL`) in a restricted operator session. Verify the report in place, without copying text into tickets or ordinary logs. When the authorized reviewer decides a message should be redacted, redact it in place so replies, read receipts, and batch links keep their identifiers, then mark all related reports resolved in the same transaction. Keep only the incident metadata required under the approved procedure and assess whether any further action is needed under that procedure. The app does not notify a reviewer automatically.
 

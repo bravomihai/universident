@@ -6,7 +6,7 @@ import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/l
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LockKeyhole, Send, UserRound } from "lucide-react";
-import { MedicalDataReportButton } from "@/components/chat/medical-data-report-button";
+import { ChatMessageList } from "@/components/chat/chat-message-list";
 import { Button } from "@/components/ui/button";
 import { clickableCardClassName, clickableCardIndicatorClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
@@ -33,6 +33,7 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
   const [error, setError] = useState("");
   const [connectionError, setConnectionError] = useState(false);
   const [unseenCount, setUnseenCount] = useState(0);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const history = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -69,6 +70,16 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
       } catch { if (!signal.aborted) setConnectionError(true); }
     });
   }, [endpoint]);
+
+  useEffect(() => {
+    if (!selectedMessageId) return;
+    function dismissActions(event: PointerEvent) {
+      if (event.target instanceof Element && event.target.closest("[data-chat-message], [data-chat-message-menu]")) return;
+      setSelectedMessageId(null);
+    }
+    document.addEventListener("pointerdown", dismissActions);
+    return () => document.removeEventListener("pointerdown", dismissActions);
+  }, [selectedMessageId]);
 
   useLayoutEffect(() => {
     const scroll = scrollAfterUpdate.current;
@@ -216,15 +227,8 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
     <div ref={history} className="min-h-64 flex-1 p-4 sm:p-5" role="region" aria-label={ui("Istoricul mesajelor")}>
       {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? ui("Se încarcă…") : ui("Încarcă mesaje mai vechi")}</Button></div> : null}
       {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Aici puteți discuta detaliile programării. Trimite primul mesaj pentru a începe conversația.")}</p> : null}
-      <div className="space-y-3" role="log" aria-live="polite" aria-relevant="additions">
-        {data.messages.map((message) => <div key={message.id} className={cn("flex", message.own ? "justify-end" : "justify-start")} data-chat-message="" data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
-          <div className={cn("max-w-[90%] rounded-2xl border px-3 py-2 sm:max-w-[80%]", message.own ? "border-primary/20 bg-primary/10" : "bg-muted/40")}>
-            <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{message.text}</p>
-            <p className="mt-1 text-right text-[11px] text-muted-foreground"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</time>{message.own ? ` · ${message.readAt ? ui("Citit") : ui("Trimis")}` : ""}</p>
-            <MedicalDataReportButton endpoint={endpoint} messageId={message.id} />
-          </div>
-        </div>)}
-      </div>
+      <ChatMessageList messages={data.messages} endpoint={endpoint} selectedMessageId={selectedMessageId}
+        onToggleMessage={(id) => setSelectedMessageId((selected) => selected === id ? null : id)} />
     </div>
     <div ref={composer} className="rounded-b-2xl border-t bg-card px-3 py-2.5 sm:px-4">
       {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
