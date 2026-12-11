@@ -5,7 +5,6 @@ import { getUiMessages } from "@/lib/language/server";
 import { ChangeEmailForm } from "@/components/account/change-email-form";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { UserRole } from "@/generated/prisma/enums";
@@ -40,8 +39,6 @@ export default async function AccountSecurityPage({
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-4xl space-y-6">
-        <BackLink />
-
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">
             {ui("Securitatea contului")}

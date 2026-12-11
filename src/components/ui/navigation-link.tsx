@@ -4,35 +4,18 @@ import Link from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type NavigationLinkProps = ComponentProps<typeof Link> & {
-  direction?: "forward" | "back";
-};
-
 export function NavigationLink({
   href,
   children,
   className,
-  direction = "forward",
   ...props
-}: NavigationLinkProps) {
-  const arrow = (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-block font-semibold transition-transform duration-150",
-        direction === "back"
-          ? "group-hover/navigation:-translate-x-0.5 group-focus-visible/navigation:-translate-x-0.5"
-          : "group-hover/navigation:translate-x-0.5 group-focus-visible/navigation:translate-x-0.5",
-      )}
-    >
-      {direction === "back" ? "<" : ">"}
-    </span>
-  );
+}: ComponentProps<typeof Link>) {
   const content = (
     <>
-      {direction === "back" ? arrow : null}
       <span>{children}</span>
-      {direction === "forward" ? arrow : null}
+      <span aria-hidden="true" className="inline-block font-semibold transition-transform duration-150 group-hover/navigation:translate-x-0.5 group-focus-visible/navigation:translate-x-0.5">
+        {">"}
+      </span>
     </>
   );
 

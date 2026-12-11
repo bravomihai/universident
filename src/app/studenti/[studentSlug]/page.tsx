@@ -8,7 +8,6 @@ import { CancellationReputationLabel } from "@/components/reviews/cancellation-r
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { BackLink } from "@/components/ui/back-link";
 import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
 import { getSeoStudentProfile } from "@/lib/seo/public-data";
@@ -75,8 +74,6 @@ export default async function PublicStudentProfilePage({
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <StructuredData data={studentProfileStructuredData(seoProfile, language)} />
       <div className="w-full max-w-6xl space-y-8">
-        <BackLink />
-
         <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <PublicStudentAvatar
             name={profile.name}

@@ -2,7 +2,6 @@ import { CalendarDays, MessageSquare, UserRound } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
 import { getUiMessages } from "@/lib/language/server";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { chatRulesPath, privacyNoticeTitle } from "@/lib/account/policy-confirmations";
 
@@ -16,7 +15,6 @@ export default async function PrivacyUpdatePage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <article className="w-full max-w-6xl" aria-labelledby="privacy-title">
-        <BackLink className="mb-6" />
         <header className="mb-6">
           <h1 id="privacy-title">{ui(privacyNoticeTitle)}</h1>
         </header>

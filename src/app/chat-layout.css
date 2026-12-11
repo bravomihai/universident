@@ -51,7 +51,6 @@ body:has(.chat-page) > .site-footer {
   .chat-page { padding-block: .5rem; }
   .chat-page .chat-conversation-header { padding: .375rem .75rem; }
   .chat-page .chat-conversation-header h2 { font-size: 1rem; line-height: 1.4; }
-  .chat-page .chat-back { float: right; margin: 0 0 0 .5rem; font-size: .75rem; }
   .chat-page .chat-appointment-link { font-size: .75rem; }
   .chat-page .chat-composer form {
     display: grid;

@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { isLanguage, languageCookie } from "@/lib/language/language";
 import { uiMessages } from "@/lib/language/ui-messages";
-import Link from "@/components/navigation/app-link";
 import "./global-error.css";
 
 type GlobalErrorProps = {
@@ -39,7 +38,6 @@ export default function GlobalError({ reset }: GlobalErrorProps) {
             </p>
             <div className="global-error-actions">
               <button type="button" onClick={reset}>{ui("Încearcă din nou")}</button>
-              <Link href="/">{ui("< Înapoi acasă")}</Link>
             </div>
           </section>
         </main>

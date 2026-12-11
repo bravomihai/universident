@@ -1,7 +1,6 @@
 import { Flag, GraduationCap, ShieldCheck, UserRound } from "lucide-react";
 
 import { getUiMessages } from "@/lib/language/server";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { policyConfirmations } from "@/lib/account/policy-confirmations";
 
@@ -17,7 +16,6 @@ export default async function ModerationInformationPage() {
   return (
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <article className="w-full max-w-6xl" aria-labelledby="chat-rules-title">
-        <BackLink className="mb-6" />
         <header className="mb-6">
           <h1 id="chat-rules-title">{ui(title)}</h1>
         </header>
