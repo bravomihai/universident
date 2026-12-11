@@ -3,12 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import Link from "@/components/navigation/app-link";
-import { chatRulesPath, privacyNoticePath } from "@/lib/account/policy-confirmations";
+import { chatRulesPath } from "@/lib/account/policy-confirmations";
 
-export function ResponsiveFooter({ children, year, privacyLabel, rulesLabel }: {
+export function ResponsiveFooter({ children, year, rulesLabel }: {
   children: ReactNode;
   year: number;
-  privacyLabel: string;
   rulesLabel: string;
 }) {
   const pathname = usePathname();
@@ -21,6 +20,8 @@ export function ResponsiveFooter({ children, year, privacyLabel, rulesLabel }: {
   const compactLink = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
+    if (!isChat) return;
+
     const frame = footer.current;
     const fullRow = details.current;
     const shortRow = compact.current;
@@ -48,8 +49,11 @@ export function ResponsiveFooter({ children, year, privacyLabel, rulesLabel }: {
     observer.observe(shortRow);
     observer.observe(copyrightText);
     observer.observe(shortLink);
-    return () => observer.disconnect();
-  }, [isChat, privacyLabel, rulesLabel]);
+    return () => {
+      observer.disconnect();
+      frame.removeAttribute("data-compact");
+    };
+  }, [isChat, rulesLabel]);
 
   return (
     <footer ref={footer} className="site-footer">
@@ -58,16 +62,18 @@ export function ResponsiveFooter({ children, year, privacyLabel, rulesLabel }: {
         {children}
         {isChat ? <Link href={chatRulesPath} className="underline underline-offset-4">{rulesLabel}</Link> : null}
       </div>
-      <div className="site-footer-short px-4 py-1.5 text-xs text-muted-foreground sm:px-6">
-        <div ref={compact} className="site-footer-short-row relative mx-auto flex max-w-6xl items-center justify-between gap-2 whitespace-nowrap">
-          <span ref={copyright} className="site-footer-short-copyright shrink-0">© {year} Universident</span>
-          <span ref={compactLink} className="shrink-0">
-            <Link href={isChat ? chatRulesPath : privacyNoticePath} className="underline underline-offset-2">
-              {isChat ? rulesLabel : privacyLabel}
-            </Link>
-          </span>
+      {isChat ? (
+        <div className="site-footer-short px-4 py-1.5 text-xs text-muted-foreground sm:px-6">
+          <div ref={compact} className="site-footer-short-row relative mx-auto flex max-w-6xl items-center justify-between gap-2 whitespace-nowrap">
+            <span ref={copyright} className="site-footer-short-copyright shrink-0">© {year} Universident</span>
+            <span ref={compactLink} className="shrink-0">
+              <Link href={chatRulesPath} className="underline underline-offset-2">
+                {rulesLabel}
+              </Link>
+            </span>
+          </div>
         </div>
-      </div>
+      ) : null}
     </footer>
   );
 }
