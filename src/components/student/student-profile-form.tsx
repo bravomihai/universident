@@ -109,9 +109,6 @@ export function StudentProfileForm({
           maxLength={100}
           required
         />
-        <p className="text-xs text-muted-foreground">
-          {ui("Numele apare pe profilul profesional și în programările viitoare.")}
-        </p>
       </div>
 
       <div className="space-y-2">
@@ -136,9 +133,6 @@ export function StudentProfileForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          {ui("Sunt afișate universitățile din România care au program de Medicină Dentară în nomenclatorul curent.")}
-        </p>
       </div>
 
       <div className="space-y-2">
@@ -175,9 +169,6 @@ export function StudentProfileForm({
           rows={6}
           className="flex w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
-        <p className="text-xs text-muted-foreground">
-          {ui("Maximum 1000 de caractere.")}
-        </p>
       </div>
 
       <label className="flex items-start gap-3 text-sm font-medium">

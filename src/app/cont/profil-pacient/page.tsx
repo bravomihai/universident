@@ -41,20 +41,15 @@ export default async function PatientProfilePage() {
     <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-5xl space-y-6">
         <header className="space-y-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <ProfileAvatar
-                name={session.user.name}
-                imageUrl={imageUrl}
-                className="size-10 text-sm"
-              />
-              <h1 className="text-3xl font-semibold tracking-tight">
-                {ui("Profilul pacientului")}
-              </h1>
-            </div>
-            <p className="mt-2 text-muted-foreground">
-              {ui("Datele profilului și recenziile tale.")}
-            </p>
+          <div className="flex items-center gap-3">
+            <ProfileAvatar
+              name={session.user.name}
+              imageUrl={imageUrl}
+              className="size-10 text-sm"
+            />
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {ui("Profilul pacientului")}
+            </h1>
           </div>
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
             <RatingStars {...reviewData.summary} />
@@ -68,9 +63,6 @@ export default async function PatientProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle>{ui("Fotografie de profil (opțional)")}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {ui("O poți adăuga sau șterge oricând. Numele și fotografia ta apar și lângă recenziile publicate pe profilurile studenților. Restul profilului rămâne vizibil doar pentru tine și studenții cu care ai avut o cerere de programare sau o programare. Fără fotografie, afișăm inițialele tale.")}
-            </p>
           </CardHeader>
           <CardContent>
             <ProfileImageForm
@@ -94,7 +86,7 @@ export default async function PatientProfilePage() {
           </CardContent>
         </Card>
 
-        <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
+        <ProfileReviewList data={reviewData} showDescription={false} title={ui("Recenziile tale")} />
       </div>
     </main>
   );

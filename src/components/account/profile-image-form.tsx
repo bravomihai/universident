@@ -17,12 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const maximumImageBytes = 2 * 1024 * 1024;
-const acceptedImageTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+import {
+  MAX_PROFILE_IMAGE_BYTES,
+  validateProfileImage,
+} from "@/lib/student-profile/profile-image-validation";
 
 type ProfileImageFormProps = {
   name: string;
@@ -53,6 +51,7 @@ export function ProfileImageForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [invalidFile, setInvalidFile] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -68,25 +67,29 @@ export function ProfileImageForm({
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function selectImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0] ?? null;
+  async function selectImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setInvalidFile(false);
     setErrorMessage(null);
     setStatusMessage(null);
+    if (!file) return;
 
-    if (!file) {
-      resetSelection();
-      return;
+    let valid = false;
+    try {
+      if (file.size <= MAX_PROFILE_IMAGE_BYTES) {
+        valid = validateProfileImage(new Uint8Array(await file.arrayBuffer())).ok;
+      }
+    } catch {
+      // An unreadable file uses the same feedback as an invalid image.
     }
 
-    if (!acceptedImageTypes.has(file.type)) {
+    if (inputRef.current !== input || input.files?.[0] !== file) return;
+    if (!valid) {
       resetSelection();
-      setErrorMessage("Folosește o imagine JPEG, PNG sau WebP.");
-      return;
-    }
-
-    if (file.size > maximumImageBytes) {
-      resetSelection();
-      setErrorMessage("Imaginea poate avea cel mult 2 MB.");
+      setInvalidFile(true);
       return;
     }
 
@@ -136,6 +139,7 @@ export function ProfileImageForm({
     if (!currentImageUrl || isPending) return;
 
     setIsPending(true);
+    setInvalidFile(false);
     setErrorMessage(null);
     setStatusMessage(null);
 
@@ -185,11 +189,15 @@ export function ProfileImageForm({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={!canUpload || isPending}
+            aria-invalid={invalidFile || undefined}
+            aria-describedby={invalidFile ? `${imageInputId}-error` : undefined}
             onChange={selectImage}
           />
-          <p className="text-xs text-muted-foreground">
-            {ui("JPEG, PNG sau WebP, între 64 și 4096 px, maximum 2 MB.")}
-          </p>
+          {invalidFile ? (
+            <p id={`${imageInputId}-error`} role="alert" className="text-xs text-destructive">
+              {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
+            </p>
+          ) : null}
           {!canUpload && unavailableMessage ? (
             <p className="text-xs text-muted-foreground">
               {unavailableMessage}

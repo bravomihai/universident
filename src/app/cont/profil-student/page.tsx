@@ -12,7 +12,6 @@ import { RatingStars } from "@/components/reviews/rating-summary";
 import {
     Card,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
@@ -105,9 +104,6 @@ export default async function StudentProfilePage() {
                         </h1>
                     </div>
 
-                    <p className="text-muted-foreground">
-                        {ui("Gestionează informațiile profesionale valabile pentru toate locațiile și tratamentele tale.")}
-                    </p>
                     <div className="flex flex-col items-start gap-2">
                         <RatingStars {...reviewData.summary} />
                         <CancellationReputationLabel
@@ -120,9 +116,6 @@ export default async function StudentProfilePage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>{ui("Fotografie de profil")}</CardTitle>
-                        <CardDescription>
-                            {ui("Fotografia apare în rezultate și pe profilul tău public. Dacă nu adaugi una, vor fi afișate inițialele numelui.")}
-                        </CardDescription>
                     </CardHeader>
 
                     <CardContent>
@@ -137,10 +130,6 @@ export default async function StudentProfilePage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>{ui("Informații profesionale")}</CardTitle>
-
-                        <CardDescription>
-                            {ui("Completează universitatea, anul de studiu și o scurtă descriere profesională.")}
-                        </CardDescription>
                     </CardHeader>
 
                     <CardContent>
@@ -161,7 +150,7 @@ export default async function StudentProfilePage() {
                     </CardContent>
                 </Card>
 
-                <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
+                <ProfileReviewList data={reviewData} showDescription={false} title={ui("Recenziile tale")} />
             </div>
         </main>
     );
