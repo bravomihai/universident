@@ -8,7 +8,7 @@ import { StudentProfileForm } from "@/components/student/student-profile-form";
 import { StudentProfileImageForm } from "@/components/student/student-profile-image-form";
 import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
-import { RatingSummaryLink } from "@/components/reviews/rating-summary";
+import { RatingStars } from "@/components/reviews/rating-summary";
 import {
     Card,
     CardContent,
@@ -108,8 +108,8 @@ export default async function StudentProfilePage() {
                     <p className="text-muted-foreground">
                         {ui("Gestionează informațiile profesionale valabile pentru toate locațiile și tratamentele tale.")}
                     </p>
-                    <RatingSummaryLink summary={reviewData.summary} href="#recenzii" />
-                    <div>
+                    <div className="flex flex-col items-start gap-2">
+                        <RatingStars {...reviewData.summary} />
                         <CancellationReputationLabel
                             count={cancellationsLast10}
                             value={formatStudentCancellationReputation(cancellationsLast10, language)}
