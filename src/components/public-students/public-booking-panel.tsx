@@ -16,6 +16,7 @@ import { formatAppointmentInterval } from "@/components/appointments/appointment
 import { PublicBookingSlotDetails } from "@/components/public-students/public-booking-slot-details";
 import { CalendarToolbar } from "@/components/student-calendar/calendar-toolbar";
 import { marketplaceCalendarTheme } from "@/components/student-calendar/calendar-theme";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -211,12 +212,11 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
               <>
                 <div className="space-y-2">
                   <Label htmlFor="booking-note">{t("Mesaj pentru student (opțional)", "Message for the student (optional)", "Message pour l’étudiant (facultatif)")}</Label>
-                  <textarea
+                  <AutosizeTextarea
                     id="booking-note"
                     maxLength={1000}
                     value={patientNote}
                     onChange={(event) => { setPatientNote(event.target.value); idempotencyKeyRef.current = crypto.randomUUID(); }}
-                    className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                   />
                 </div>
                 {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
