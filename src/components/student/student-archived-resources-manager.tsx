@@ -1,6 +1,7 @@
 "use client";
 
-import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
+import { useLanguage, useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
+import { treatmentName } from "@/lib/language/treatments";
 import { Archive } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -77,6 +78,7 @@ export function StudentArchivedResourcesManager({
   hasStudentProfile,
 }: StudentArchivedResourcesManagerProps) {
   const localizeFeedback = useUiFeedback();
+  const language = useLanguage();
   const ui = useUiMessages();
   const router = useRouter();
   const [locations, setLocations] = useState(initialLocations);
@@ -291,7 +293,7 @@ export function StudentArchivedResourcesManager({
         }}
       />
       <ArchivedTreatmentRestoreDialog
-        treatmentName={restoreCandidate?.kind === "treatment" ? restoreCandidate.resource.treatment.name : null}
+        treatmentName={restoreCandidate?.kind === "treatment" ? treatmentName(restoreCandidate.resource.treatment, language) : null}
         isPending={pendingRestore !== null}
         onCancel={() => setRestoreCandidate(null)}
         onConfirm={() => {

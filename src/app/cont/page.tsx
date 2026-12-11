@@ -450,14 +450,14 @@ export default async function AccountPage() {
               href="/cont/tratamente"
               icon={Stethoscope}
               title={ui("Tratamente")}
-              description={ui("Serviciile oferite și asocierile lor.")}
+              description={ui("Tratamentele pe care le oferi și durata lor.")}
               action={ui("Gestionează tratamentele")}
             >
               <p className="font-medium">
                 {resourceCountLabel(
                   studentData.activeTreatments,
-                  "tratament",
-                  "tratamente",
+                  ui("tratament"),
+                  ui("tratamente"),
                 )}
               </p>
             </DashboardLinkCard>
@@ -554,8 +554,8 @@ export default async function AccountPage() {
                 <span>
                   {resourceCountLabel(
                     studentData.archivedTreatments,
-                    "tratament",
-                    "tratamente",
+                    ui("tratament"),
+                    ui("tratamente"),
                   )}
                 </span>
                 <span>

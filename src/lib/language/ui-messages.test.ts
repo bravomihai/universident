@@ -7,10 +7,10 @@ import { treatmentSnapshotName } from "./treatments";
 import { uiMessages } from "./ui-messages";
 
 test("the selected locale applies to account, chat and calendar controls", () => {
-  const keys = ["Contul meu", "Conversații active", "Săptămână"] as const;
+  const keys = ["Contul meu", "Tratamente", "tratament", "tratamente", "Conversații active", "Săptămână"] as const;
   assert.deepEqual(keys.map((key) => uiMessages("ro")(key)), [...keys]);
-  assert.deepEqual(keys.map((key) => uiMessages("en")(key)), ["My account", "Active conversations", "Week"]);
-  assert.deepEqual(keys.map((key) => uiMessages("fr")(key)), ["Mon compte", "Conversations actives", "Semaine"]);
+  assert.deepEqual(keys.map((key) => uiMessages("en")(key)), ["My account", "Treatments", "treatment", "treatments", "Active conversations", "Week"]);
+  assert.deepEqual(keys.map((key) => uiMessages("fr")(key)), ["Mon compte", "Soins", "soin", "soins", "Conversations actives", "Semaine"]);
 });
 
 test("feedback translates known server responses and interpolates treatment duration", () => {
