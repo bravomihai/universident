@@ -105,8 +105,6 @@ export const interfaceCopy = {
   "Salvată": ["Saved", "Enregistré"],
   "Ai trimis ratingul fără comentariu.": ["You submitted a rating without a comment.", "Vous avez envoyé une note sans commentaire."],
   "Recenzia este salvată și va deveni vizibilă după ce răspunde și cealaltă persoană.": ["Your review has been saved and will be visible after the other person submits theirs.", "Votre avis a été enregistré et sera visible lorsque l’autre personne aura envoyé le sien."],
-  "Contextul pacientului": ["Patient information", "Informations sur le patient"],
-  "Sunt luate în calcul ultimele 10 programări confirmate ale pacientului. O anulare este târzie dacă pacientul anulează cu mai puțin de două ore înainte; cererile retrase nu intră în indicator.": ["Based on the patient’s last 10 confirmed appointments. A patient cancellation is late if it occurs less than two hours before the appointment. Withdrawn requests are excluded.", "Le calcul porte sur les 10 derniers rendez-vous confirmés du patient. Une annulation est tardive si le patient annule moins de deux heures avant le rendez-vous. Les demandes retirées sont exclues."],
   "Istoric între voi": ["Shared appointment history", "Historique de vos rendez-vous"],
   "Nu aveți alte programări.": ["You have no other appointments together.", "Vous n’avez pas d’autre rendez-vous ensemble."],
   "Cererile și programările tale Universident.": ["Your Universident requests and appointments.", "Vos demandes et rendez-vous sur Universident."],
