@@ -76,7 +76,7 @@ export default async function AccountPage() {
         {isStudent ? (
           <section
             aria-label={ui("Profil profesional")}
-            className={`grid gap-4 ${needsPublication ? "md:grid-rows-[1fr_auto_1fr_auto]" : "md:grid-rows-[1fr_1fr_auto]"}`}
+            className="grid gap-4"
           >
             <AccountLinkCard
               href="/cont/profil-student"
@@ -102,7 +102,7 @@ export default async function AccountPage() {
               </p>
             ) : null}
 
-            <Card className="justify-center">
+            <Card size="sm" className="justify-center py-3">
               <CardContent>
                 <StudentProfileRefreshControl
                   hasProfile={studentProfileComplete}
