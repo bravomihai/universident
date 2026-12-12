@@ -1,4 +1,19 @@
-.chat-page {
+.app-page.chat-page {
+  flex: 1;
   min-width: 0;
   overflow-anchor: none;
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (width >= 48rem) {
+    .chat-conversation-layout {
+      grid-template-rows: auto 1fr;
+    }
+
+    .chat-conversation-layout > section {
+      display: grid;
+      grid-row: 1 / span 2;
+      grid-template-rows: subgrid;
+    }
+  }
 }

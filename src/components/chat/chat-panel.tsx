@@ -4,12 +4,14 @@ import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
+import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LockKeyhole, Send, UserRound } from "lucide-react";
 import { ChatMessageList } from "@/components/chat/chat-message-list";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
-import { clickableCardClassName, clickableCardIndicatorClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
+import { clickableCardClassName, clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { CHAT_CHANGED_EVENT, startChatPolling } from "@/lib/chat/polling";
 import type { ChatMessageDto, ChatPageDto } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -27,6 +29,7 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const language = useLanguage();
+  const router = useRouter();
   const [data, setData] = useState(initialData);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -45,6 +48,18 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
   const seenMessageIds = useRef(new Set(initialData.messages.map((message) => message.id)));
   const slug = initialData.conversation.slug;
   const endpoint = `/api/mesaje/${encodeURIComponent(slug)}`;
+  const inboxHref = data.conversation.past ? "/cont/mesaje?trecute=1" : "/cont/mesaje";
+
+  useEffect(() => {
+    function exitConversation(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      router.replace(inboxHref);
+    }
+    window.addEventListener("keydown", exitConversation);
+    return () => window.removeEventListener("keydown", exitConversation);
+  }, [inboxHref, router]);
 
   useEffect(() => {
     return startChatPolling(async (signal) => {
@@ -192,63 +207,63 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
   const counterpartCard = (
     <>
       <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <h2 className="min-w-0 flex-1 break-words text-sm font-semibold">{conversation.counterpartName}</h2>
-      {data.counterpartHref ? <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span> : null}
+      <h2 className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">{conversation.counterpartName}</h2>
+      {data.counterpartHref ? <NavigationChevron className="text-muted-foreground" /> : null}
     </>
   );
-  const summaryClassName = "flex min-h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5";
-  const summaryLinkClassName = cn(clickableCardLinkClassName, "h-auto");
+  const summaryClassName = "flex h-full min-h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5";
 
   return <section className="flex min-w-0 flex-col" aria-label={ui("Conversație cu {0}", conversation.counterpartName)}>
-    <header className="space-y-2 border-b px-4 py-3 sm:px-5">
-      <div className="grid gap-1.5">
+    <header className="@container grid content-center border-b px-4 py-3 sm:px-5">
+      <div className="grid gap-1.5 @min-[30rem]:grid-cols-2">
         {data.counterpartHref ? (
-          <Link href={data.counterpartHref} prefetch={false} className={summaryLinkClassName}>
-            <div className={cn(summaryClassName, clickableCardClassName, "h-auto")}>{counterpartCard}</div>
+          <Link href={data.counterpartHref} prefetch={false} className={clickableCardLinkClassName}>
+            <div className={cn(summaryClassName, clickableCardClassName)}>{counterpartCard}</div>
           </Link>
         ) : <div className={summaryClassName}>{counterpartCard}</div>}
-        <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} className={summaryLinkClassName}>
-          <div className={cn(summaryClassName, clickableCardClassName, "h-auto")}>
+        <Link href={`/cont/programari/${encodeURIComponent(conversation.appointmentSlug)}`} className={clickableCardLinkClassName}>
+          <div className={cn(summaryClassName, clickableCardClassName)}>
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <span className="break-words text-sm font-medium">{treatmentSnapshotName(conversation.treatment, language)}</span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 [overflow-wrap:anywhere]">
+              <span className="text-sm font-medium">{treatmentSnapshotName(conversation.treatment, language)}</span>
               <time className="text-xs text-muted-foreground" dateTime={conversation.startsAt}>{appointmentTime}</time>
             </div>
-            <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
+            <NavigationChevron className="text-muted-foreground" />
           </div>
         </Link>
       </div>
-      {conversation.past ? <p className="text-xs text-muted-foreground">{ui("Conversație trecută")}{conversation.canSend && conversation.closesAt ? ` · ${ui("Poți scrie până la {0}", new Date(conversation.closesAt).toLocaleString(languageLocale[language], { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short", hourCycle: "h23" }))}` : ` · ${ui("Doar citire")}`}</p> : null}
     </header>
-    {connectionError ? <p className="border-b px-4 py-2 text-sm text-destructive" role="status">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</p> : null}
-    {unseenCount > 0 ? <div className="border-b px-4 py-2 text-center" role="status"><Button size="sm" variant="secondary" onClick={() => {
-      composer.current?.scrollIntoView({ block: "end" });
-      setUnseenCount(0);
-    }}>{unseenCount === 1 ? ui("Un mesaj nou") : ui("{0} mesaje noi", unseenCount)}{" "}{ui("· Vezi ultimele mesaje")}</Button></div> : null}
-    <div ref={history} className="min-h-64 flex-1 p-4 sm:p-5" role="region" aria-label={ui("Istoricul mesajelor")}>
-      {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? ui("Se încarcă…") : ui("Încarcă mesaje mai vechi")}</Button></div> : null}
-      {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Niciun mesaj încă.")}</p> : null}
-      <ChatMessageList key={language} messages={data.messages} endpoint={endpoint} selectedMessageId={selectedMessageId}
-        onToggleMessage={(id) => setSelectedMessageId((selected) => selected === id ? null : id)} />
-    </div>
-    <div ref={composer} className="rounded-b-2xl border-t bg-card px-3 py-2.5 sm:px-4">
-      {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
-      {conversation.canSend ? <form className="flex items-end gap-2" onSubmit={send}>
-        <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
-        <AutosizeTextarea
-          ref={input}
-          id="chat-message"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          disabled={sending}
-          placeholder={ui("Scrie un mesaj…")}
-          className="min-h-(--control-height) flex-1 rounded-xl border-border focus-within:ring-2"
-        />
-        <Button type="submit" size="icon" className="shrink-0" disabled={sending || !text.trim()}
-          aria-label={sending ? ui("Se verifică mesajul…") : ui("Trimite")} aria-busy={sending} title={ui("Trimite")}>
-          <Send aria-hidden="true" />
-        </Button>
-      </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
+    <div className="flex min-w-0 flex-1 flex-col">
+      {connectionError ? <p className="border-b px-4 py-2 text-sm text-destructive" role="status">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</p> : null}
+      {unseenCount > 0 ? <div className="border-b px-4 py-2 text-center" role="status"><Button size="sm" variant="secondary" onClick={() => {
+        composer.current?.scrollIntoView({ block: "end" });
+        setUnseenCount(0);
+      }}>{unseenCount === 1 ? ui("Un mesaj nou") : ui("{0} mesaje noi", unseenCount)}{" "}{ui("· Vezi ultimele mesaje")}</Button></div> : null}
+      <div ref={history} className="min-h-64 flex-1 p-4 sm:p-5" role="region" aria-label={ui("Istoricul mesajelor")}>
+        {data.olderCursor ? <div className="mb-4 text-center"><Button size="sm" variant="ghost" disabled={olderLoading} onClick={loadOlder}>{olderLoading ? ui("Se încarcă…") : ui("Încarcă mesaje mai vechi")}</Button></div> : null}
+        {!data.messages.length ? <p className="mx-auto max-w-sm py-12 text-center text-sm text-muted-foreground">{ui("Niciun mesaj încă.")}</p> : null}
+        <ChatMessageList key={language} messages={data.messages} endpoint={endpoint} selectedMessageId={selectedMessageId}
+          onToggleMessage={(id) => setSelectedMessageId((selected) => selected === id ? null : id)} />
+      </div>
+      <div ref={composer} className="rounded-b-2xl border-t bg-card px-3 py-2.5 sm:px-4">
+        {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+        {conversation.canSend ? <form className="flex items-end gap-2" onSubmit={send}>
+          <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
+          <AutosizeTextarea
+            ref={input}
+            id="chat-message"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            disabled={sending}
+            placeholder={ui("Scrie un mesaj…")}
+            className="min-h-(--control-height) flex-1 rounded-xl border-border focus-within:ring-2"
+          />
+          <Button type="submit" size="icon" className="shrink-0" disabled={sending || !text.trim()}
+            aria-label={sending ? ui("Se verifică mesajul…") : ui("Trimite")} aria-busy={sending} title={ui("Trimite")}>
+            <Send aria-hidden="true" />
+          </Button>
+        </form> : <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" />{ui("Au trecut cele 7 zile. Istoricul rămâne disponibil pentru citire.")}</p>}
+      </div>
     </div>
   </section>;
 }

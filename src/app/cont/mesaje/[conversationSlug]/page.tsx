@@ -21,13 +21,16 @@ export default async function ConversationPage({ params }: { params: Promise<{ c
   if (conversationSlug !== data.conversation.slug) redirect(`/cont/mesaje/${data.conversation.slug}`);
   const inbox = await listChatConversations(session.user, data.conversation.past);
   return (
-    <main id="main-content" className="app-page chat-page flex flex-1 justify-center px-4 py-4 sm:px-6 sm:py-6">
+    <main id="main-content" className="app-page chat-page flex justify-center px-4 sm:px-6">
       <div className="flex min-h-0 w-full max-w-6xl flex-col">
         <h1 className="sr-only">{ui("Conversație cu")}{" "}{data.conversation.counterpartName}</h1>
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] rounded-2xl border bg-card md:grid-cols-[19rem_minmax(0,1fr)]">
-          <div className="hidden min-w-0 border-r md:block">
-            <ChatInbox initialData={inbox} initialPast={data.conversation.past} selectedSlug={conversationSlug} />
-          </div>
+        <div className="chat-conversation-layout grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] rounded-2xl border bg-card md:grid-cols-[19rem_minmax(0,1fr)]">
+          <ChatInbox
+            initialData={inbox}
+            initialPast={data.conversation.past}
+            selectedSlug={conversationSlug}
+            className="hidden min-w-0 border-r md:flex"
+          />
           <ChatPanel key={conversationSlug} initialData={data} />
         </div>
       </div>
