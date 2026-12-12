@@ -4,9 +4,6 @@ import { useLanguage, useTranslations } from "@/components/layout/language-provi
 import { languageLocale } from "@/lib/language/language";
 import { Star } from "lucide-react";
 
-import Link from "@/components/navigation/app-link";
-
-import { Button } from "@/components/ui/button";
 import { completedAppointmentCountLabel } from "@/lib/public-students/public-student-directory-order";
 import { cn } from "@/lib/utils";
 
@@ -73,29 +70,5 @@ export function RatingStars({
         </span>
       ) : null}
     </span>
-  );
-}
-
-export function RatingSummaryLink({
-  summary,
-  completedAppointmentsCount,
-  showReviewCount,
-  href,
-  className,
-}: {
-  summary: RatingSummaryValue;
-  completedAppointmentsCount?: number | null;
-  showReviewCount?: boolean;
-  href: string;
-  className?: string;
-}) {
-  const t = useTranslations();
-  return (
-    <div className={cn("flex flex-wrap items-center gap-3", className)}>
-      <RatingStars {...summary} completedAppointmentsCount={completedAppointmentsCount} showReviewCount={showReviewCount} />
-      <Button asChild variant="outline" size="sm">
-        <Link href={href}>{t("Vezi recenziile", "Read reviews", "Lire les avis")}</Link>
-      </Button>
-    </div>
   );
 }

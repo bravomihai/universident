@@ -30,8 +30,10 @@ export function SiteBrand() {
   const t = useTranslations();
   const ui = useUiMessages();
   const pathname = usePathname();
+  const isBookingCalendar = /^\/studenti\/[^/]+\/programare\/[^/]+\/[^/]+\/?$/.test(pathname ?? "");
   const sectionTitle = pageTitles.find(([route]) => pathname === route)?.[1]
-    ?? accountSectionTitles.find(([route]) => pathname === route || pathname?.startsWith(`${route}/`))?.[1];
+    ?? accountSectionTitles.find(([route]) => pathname === route || pathname?.startsWith(`${route}/`))?.[1]
+    ?? (isBookingCalendar ? "Calendar" : undefined);
   const title = sectionTitle ? ui(sectionTitle) : null;
   const linkName = title ?? "Universident";
   const homeLabel = t(`${linkName} — pagina principală`, `${linkName} — home page`, `${linkName} — accueil`);
