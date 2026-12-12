@@ -6,7 +6,6 @@ import { type SubmitEvent, useState } from "react";
 
 import { AccountTypeSwitcher } from "@/components/auth/account-type-switcher";
 import { AuthFormCard } from "@/components/auth/auth-form-card";
-import { AuthFormField } from "@/components/auth/auth-form-field";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -37,6 +36,10 @@ export function SignUpForm({
   const isStudent = selectedAccountType === "student";
   const privacyPolicy = isStudent ? policyConfirmations.studentPrivacy : policyConfirmations.patientPrivacy;
   const declaration = policyConfirmations.studentDeclaration;
+  const nameLabel = t("Nume", "Name", "Nom");
+  const emailLabel = t("Adresă de email", "Email address", "Adresse e-mail");
+  const passwordLabel = t("Parolă", "Password", "Mot de passe");
+  const confirmPasswordLabel = t("Confirmă parola", "Confirm password", "Confirmez le mot de passe");
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,15 +112,11 @@ export function SignUpForm({
 
   return (
     <AuthFormCard
+      hideHeader
       title={
         isStudent
           ? t("Creează un cont de student", "Create a student account", "Créer un compte étudiant")
           : t("Creează un cont de pacient", "Create a patient account", "Créer un compte patient")
-      }
-      description={
-        isStudent
-          ? t("Completează datele pentru a crea un cont de student.", "Enter your details to create a student account.", "Saisissez vos informations pour créer un compte étudiant.")
-          : t("Completează datele pentru a crea un cont de pacient.", "Enter your details to create a patient account.", "Saisissez vos informations pour créer un compte patient.")
       }
     >
       <div className="space-y-4">
@@ -127,53 +126,48 @@ export function SignUpForm({
         />
 
         <form className="space-y-4" onSubmit={handleSubmit}>
-          <AuthFormField htmlFor="name" label={t("Nume", "Name", "Nom")}>
-            <Input
-              id="name"
-              name="name"
-              autoComplete="name"
-              required
-            />
-          </AuthFormField>
+          <Input
+            id="name"
+            name="name"
+            autoComplete="name"
+            placeholder={nameLabel}
+            aria-label={nameLabel}
+            required
+          />
 
-          <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-            />
-          </AuthFormField>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder={emailLabel}
+            aria-label={emailLabel}
+            required
+          />
 
-          <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
-            <PasswordInput
-              id="password"
-              name="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              required
-            />
-          </AuthFormField>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="new-password"
+            placeholder={passwordLabel}
+            aria-label={passwordLabel}
+            minLength={8}
+            maxLength={128}
+            required
+          />
 
-          <AuthFormField
-            htmlFor="confirm-password"
-            label={t("Confirmă parola", "Confirm password", "Confirmez le mot de passe")}
-          >
-            <PasswordInput
-              id="confirm-password"
-              name="confirmPassword"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              aria-describedby={
-                passwordMatch ? undefined : "confirm-password-error"
-              }
-              aria-invalid={!passwordMatch}
-              required
-            />
-          </AuthFormField>
+          <PasswordInput
+            id="confirm-password"
+            name="confirmPassword"
+            autoComplete="new-password"
+            placeholder={confirmPasswordLabel}
+            aria-label={confirmPasswordLabel}
+            minLength={8}
+            maxLength={128}
+            aria-describedby={passwordMatch ? undefined : "confirm-password-error"}
+            aria-invalid={!passwordMatch}
+            required
+          />
 
           {isStudent ? (
             <label className="flex cursor-pointer items-start gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -216,6 +210,12 @@ export function SignUpForm({
               ? t("Creează cont de student", "Create student account", "Créer un compte étudiant")
               : t("Creează cont de pacient", "Create patient account", "Créer un compte patient")}
           </PendingSubmitButton>
+          <p className="text-center text-sm text-muted-foreground">
+            {t("Ai deja cont?", "Already have an account?", "Vous avez déjà un compte ?")}{" "}
+            <Link href="/autentificare" className="font-medium text-foreground underline underline-offset-4">
+              {t("Autentifică-te", "Sign in", "Connectez-vous")}
+            </Link>.
+          </p>
         </form>
       </div>
     </AuthFormCard>
