@@ -51,8 +51,8 @@ export function PatientProfileForm({
   }
 
   return <form className="space-y-4" onSubmit={submit}>
-    <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6">
-      <div className="min-w-0 max-w-sm space-y-4 md:max-w-none">
+    <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+      <div className="min-w-0 space-y-4">
         <div className="min-w-0 space-y-2">
           <Label htmlFor="patient-name">{ui("Nume")}</Label>
           <Input
@@ -90,6 +90,8 @@ export function PatientProfileForm({
     </div>
     {saved ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{ui("Profilul a fost salvat.")}</p> : null}
     {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
-    <Button disabled={pending}>{pending ? ui("Se salvează…") : ui("Salvează")}</Button>
+    <Button type="submit" className="w-full" disabled={pending}>
+      {pending ? ui("Se salvează…") : ui("Salvează")}
+    </Button>
   </form>;
 }

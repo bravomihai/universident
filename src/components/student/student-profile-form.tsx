@@ -170,19 +170,14 @@ export function StudentProfileForm({
             maxLength={1000}
           />
         </div>
-        <div className="grid gap-4 md:contents lg:col-start-2 lg:row-start-3 lg:flex lg:items-end lg:justify-between">
-          <label className="flex cursor-pointer items-start gap-3 text-sm font-medium md:col-start-2 md:row-start-3 md:min-h-(--control-height) md:items-center md:self-end">
-            <Checkbox
-              name="showCompletedAppointmentsCount"
-              defaultChecked={initialProfile?.showCompletedAppointmentsCount ?? false}
-              className="mt-0.5 md:mt-0"
-            />
-            {ui("Afișează numărul de programări finalizate")}
-          </label>
-          <Button type="submit" disabled={isPending} className="w-full md:col-start-1 md:row-start-4 md:w-auto md:justify-self-start lg:shrink-0">
-            {isPending ? ui("Se salvează...") : ui("Salvează")}
-          </Button>
-        </div>
+        <label className="flex cursor-pointer items-start gap-3 text-sm font-medium md:col-start-2 md:row-start-3 md:min-h-(--control-height) md:items-center md:self-end">
+          <Checkbox
+            name="showCompletedAppointmentsCount"
+            defaultChecked={initialProfile?.showCompletedAppointmentsCount ?? false}
+            className="mt-0.5 md:mt-0"
+          />
+          {ui("Afișează numărul de programări finalizate")}
+        </label>
       </div>
 
       {errorMessage ? (
@@ -196,6 +191,9 @@ export function StudentProfileForm({
           {successMessage}
         </p>
       ) : null}
+      <Button type="submit" disabled={isPending} className="w-full">
+        {isPending ? ui("Se salvează...") : ui("Salvează")}
+      </Button>
     </form>
   );
 }
