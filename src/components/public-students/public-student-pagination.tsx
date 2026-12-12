@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 
-import { publicStudentDirectoryHref, type StudentDirectorySort } from "@/lib/public-students/public-student-directory-order";
+import { publicStudentDirectoryHref } from "@/lib/public-students/public-student-directory-order";
 import { Button } from "@/components/ui/button";
 import { translator, type Language } from "@/lib/language/language";
 import {
@@ -14,15 +14,15 @@ type PublicStudentPaginationProps = {
   totalPages: number;
   language?: Language;
 } & (
-  | { treatmentSlug: string; citySlug: string; sort?: never }
-  | { treatmentSlug?: never; citySlug?: never; sort?: StudentDirectorySort }
+  | { treatmentSlug: string; citySlug: string }
+  | { treatmentSlug?: never; citySlug?: never }
 );
 
-function PaginationList({ page, totalPages, treatmentSlug, citySlug, sort, compact, language = "ro" }: PublicStudentPaginationProps & { compact: boolean }) {
+function PaginationList({ page, totalPages, treatmentSlug, citySlug, compact, language = "ro" }: PublicStudentPaginationProps & { compact: boolean }) {
   const t = translator(language);
   const href = (target: number) => treatmentSlug && citySlug
     ? publicStudentSearchHref(treatmentSlug, citySlug, target)
-    : publicStudentDirectoryHref(target, sort);
+    : publicStudentDirectoryHref(target);
   return (
     <ul className={`${compact ? "flex sm:hidden" : "hidden sm:flex"} items-center justify-center gap-1`}>
       <li>

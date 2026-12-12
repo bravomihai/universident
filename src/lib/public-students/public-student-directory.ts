@@ -7,7 +7,6 @@ import type { RatingSummaryValue } from "@/components/reviews/rating-summary";
 import { prisma } from "@/lib/prisma";
 import { emptyPublicStudentRating, getPublicStudentRatings } from "@/lib/public-students/public-student-ratings";
 import { PUBLIC_STUDENTS_PAGE_SIZE } from "@/lib/public-students/public-student-service";
-import type { StudentDirectorySort } from "@/lib/public-students/public-student-directory-order";
 import { isPublicDeployment } from "@/lib/seo/config";
 import { realStudentProfileWhere } from "@/lib/seo/eligible-students";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
@@ -46,10 +45,9 @@ export type PublicStudentDirectoryCardData = {
 };
 
 export async function listPublicStudentDirectory({
-  page, sort, excludedUserId, language,
+  page, excludedUserId, language,
 }: {
   page: number;
-  sort: StudentDirectorySort;
   excludedUserId?: string;
   language: Language;
 }) {
@@ -65,35 +63,17 @@ export async function listPublicStudentDirectory({
     if (page > totalPages) return { results: [], totalResults, totalPages, page };
     const offset = (page - 1) * PUBLIC_STUDENTS_PAGE_SIZE;
 
-    let profiles = await db.studentProfile.findMany({
+    const profiles = await db.studentProfile.findMany({
       where,
       orderBy,
       select: profileSelect,
-      // Sorting by recency can paginate directly. The other modes sort aggregates
-      // across the directory before taking a page.
-      ...(sort === "recent" ? { skip: offset, take: PUBLIC_STUDENTS_PAGE_SIZE } : {}),
+      skip: offset,
+      take: PUBLIC_STUDENTS_PAGE_SIZE,
     });
 
-    if (sort === "completed") {
-      const visibleCount = (profile: (typeof profiles)[number]) =>
-        profile.showCompletedAppointmentsCount ? profile._count.appointments : -1;
-      profiles = profiles.sort((left, right) => visibleCount(right) - visibleCount(left))
-        .slice(offset, offset + PUBLIC_STUDENTS_PAGE_SIZE);
-    }
-
     const ratings = profiles.length > 0
-      ? await getPublicStudentRatings(db, sort === "rating"
-        ? { target: { studentProfile: where } }
-        : { targetUserId: { in: profiles.map((profile) => profile.user.id) } })
+      ? await getPublicStudentRatings(db, { targetUserId: { in: profiles.map((profile) => profile.user.id) } })
       : new Map<string, RatingSummaryValue>();
-
-    if (sort === "rating") {
-      profiles = profiles.sort((left, right) => {
-        const a = ratings.get(left.user.id);
-        const b = ratings.get(right.user.id);
-        return (b?.averageRating ?? 0) - (a?.averageRating ?? 0) || (b?.reviewCount ?? 0) - (a?.reviewCount ?? 0);
-      }).slice(offset, offset + PUBLIC_STUDENTS_PAGE_SIZE);
-    }
 
     const details = profiles.length > 0 ? await db.studentProfile.findMany({
       where: { id: { in: profiles.map((profile) => profile.id) } },

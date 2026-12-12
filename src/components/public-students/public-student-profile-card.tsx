@@ -55,10 +55,12 @@ export async function PublicStudentProfileCard({
         <div>
           <div className={styles.top}>
             <ProfileAvatar name={student.name} imageUrl={student.imageUrl} className={styles.avatar} />
-            <span className={styles.year}>{t(`Anul ${student.studyYear}`, `Year ${student.studyYear}`, `Année ${student.studyYear}`)}</span>
           </div>
           <Heading className={styles.name}>{student.name}</Heading>
-          <p className={styles.meta}><GraduationCap aria-hidden="true" />{student.university}</p>
+          <p className={styles.meta}>
+            <GraduationCap aria-hidden="true" />
+            <span>{student.university}, {t(`anul ${student.studyYear}`, `year ${student.studyYear}`, `année ${student.studyYear}`)}</span>
+          </p>
           {student.bio ? <TranslatableDescription key={language} content={student.bioContent ?? { original: student.bio }}
             className={cn(styles.bio, "line-clamp-3")} toggleClassName="relative z-20 mt-1" /> : null}
           {student.treatments.length > 0 ? (
@@ -74,7 +76,6 @@ export async function PublicStudentProfileCard({
           rating={student.rating}
           completedAppointmentsCount={student.completedAppointmentsCount}
           className={styles.bottom}
-          arrowClassName={styles.arrow}
         />
       </Card>
     </div>

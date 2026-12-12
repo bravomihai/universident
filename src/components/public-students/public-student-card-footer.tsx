@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { RatingStars, type RatingSummaryValue } from "@/components/reviews/rating-summary";
-import { clickableCardIndicatorClassName } from "@/components/ui/clickable-card-styles";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { completedAppointmentCountLabel } from "@/lib/public-students/public-student-directory-order";
 import { cn } from "@/lib/utils";
 import { getLanguage } from "@/lib/language/server";
@@ -13,13 +13,11 @@ export async function PublicStudentCardFooter({
   rating,
   completedAppointmentsCount,
   className,
-  arrowClassName,
 }: {
   lead?: ReactNode;
   rating?: RatingSummaryValue;
   completedAppointmentsCount?: number | null;
   className?: string;
-  arrowClassName?: string;
 }) {
   const language = await getLanguage();
   return (
@@ -33,7 +31,7 @@ export async function PublicStudentCardFooter({
       {completedAppointmentsCount != null ? (
         <p className={styles.count}>{completedAppointmentCountLabel(completedAppointmentsCount, language)}</p>
       ) : null}
-      <span className={cn(styles.arrow, clickableCardIndicatorClassName, arrowClassName)} aria-hidden="true">&gt;</span>
+      <NavigationChevron className={cn(styles.arrow, "text-muted-foreground")} />
     </div>
   );
 }

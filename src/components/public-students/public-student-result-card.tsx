@@ -77,7 +77,7 @@ export async function PublicStudentResultCard({
                       aria-hidden="true"
                     />
                     <span>
-                      {student.university} · {t(`Anul ${studyYear}`, `Year ${studyYear}`, `Année ${studyYear}`)}
+                      {student.university}, {t(`anul ${studyYear}`, `year ${studyYear}`, `année ${studyYear}`)}
                     </span>
                   </p>
                 </div>
