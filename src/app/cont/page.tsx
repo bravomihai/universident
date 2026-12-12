@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { AccountLinkCard } from "@/components/account/account-link-card";
 import { AccountMessagesCard } from "@/components/chat/account-messages-card";
-import { StudentPublicationControl } from "@/components/student/student-publication-control";
+import Link from "@/components/navigation/app-link";
 import { StudentProfileRefreshControl } from "@/components/student/student-profile-refresh-control";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
@@ -198,24 +198,15 @@ export default async function AccountPage() {
             </Card>
 
             <div className="grid gap-4">
-              <Card>
-                <CardContent>
-                  {publication ? (
-                    <StudentPublicationControl
-                      className="border-t-0 pt-0"
-                      initialState={{
-                        isPublished: publication.isPublished,
-                        isPubliclyVisible: publication.isPubliclyVisible,
-                        canPublish: publication.canPublish,
-                        publicPath: publication.publicSlug
-                          ? `/studenti/${publication.publicSlug}`
-                          : null,
-                        missingRequirements: publication.missingRequirements,
-                      }}
-                    />
-                  ) : null}
-                </CardContent>
-              </Card>
+              {publication && !publication.isPubliclyVisible ? (
+                <p className="px-4 text-sm">
+                  <Link href="/cont/profil-student#vizibilitate-publica" className="font-medium underline underline-offset-4">
+                    {publication.canPublish && !publication.isPublished
+                      ? ui("Publică profilul")
+                      : ui("Verifică cerințele de publicare")}
+                  </Link>
+                </p>
+              ) : null}
 
               {securityCard}
 

@@ -51,9 +51,43 @@ export function PatientProfileForm({
   }
 
   return <form className="space-y-4" onSubmit={submit}>
-    <div className="max-w-sm space-y-2"><Label htmlFor="patient-name">{ui("Nume")}</Label><Input id="patient-name" name="name" autoComplete="name" minLength={2} maxLength={100} required value={name} onChange={(event) => setName(event.target.value)} /></div>
-    <div className="max-w-sm space-y-2"><Label htmlFor="patient-date-of-birth">{ui("Data nașterii")}</Label><Input id="patient-date-of-birth" type="date" required value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></div>
-    <div className="max-w-2xl space-y-2"><Label htmlFor="patient-bio">{ui("Despre tine (opțional)")}</Label><AutosizeTextarea id="patient-bio" maxLength={1000} value={bio} onChange={(event) => setBio(event.target.value)} /></div>
+    <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6">
+      <div className="min-w-0 max-w-sm space-y-4 md:max-w-none">
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="patient-name">{ui("Nume")}</Label>
+          <Input
+            id="patient-name"
+            name="name"
+            autoComplete="name"
+            minLength={2}
+            maxLength={100}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="patient-date-of-birth">{ui("Data nașterii")}</Label>
+          <Input
+            id="patient-date-of-birth"
+            type="date"
+            required
+            value={dateOfBirth}
+            onChange={(event) => setDateOfBirth(event.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label htmlFor="patient-bio">{ui("Descriere")}</Label>
+        <AutosizeTextarea
+          id="patient-bio"
+          className="md:grow"
+          maxLength={1000}
+          value={bio}
+          onChange={(event) => setBio(event.target.value)}
+        />
+      </div>
+    </div>
     {saved ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{ui("Profilul a fost salvat.")}</p> : null}
     {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
     <Button disabled={pending}>{pending ? ui("Se salvează…") : ui("Salvează")}</Button>

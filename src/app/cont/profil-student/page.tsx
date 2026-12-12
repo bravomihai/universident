@@ -1,14 +1,14 @@
 import Link from "@/components/navigation/app-link";
 import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
-import { GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
 
 import { StudentProfileForm } from "@/components/student/student-profile-form";
 import { StudentProfileImageForm } from "@/components/student/student-profile-image-form";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
+import { StudentPublicationControl } from "@/components/student/student-publication-control";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
+import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
 import { listAppointmentsForUser } from "@/lib/appointments/appointment-service";
@@ -17,6 +17,7 @@ import { prisma } from "@/lib/prisma";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
+import { getStudentPublicationReadiness } from "@/lib/student-publication/student-publication-readiness";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = await getUiMessages();
@@ -35,11 +36,11 @@ function normalizeUniversityName(value: string) {
 }
 
 export default async function StudentProfilePage() {
-  const language = await getLanguage();
   const ui = await getUiMessages();
+  const language = await getLanguage();
     const session = await requireStudentPageSession();
 
-    const [profile, reviewData, universities, appointmentData] = await Promise.all([
+    const [profile, reviewData, universities, appointmentData, publication] = await Promise.all([
         prisma.studentProfile.findUnique({
             where: {
                 userId: session.user.id,
@@ -65,6 +66,7 @@ export default async function StudentProfilePage() {
             },
         }),
         listAppointmentsForUser(session.user.id, UserRole.STUDENT),
+        getStudentPublicationReadiness(session.user.id),
     ]);
     const normalizedProfileUniversity = profile?.university
         ? normalizeUniversityName(profile.university)
@@ -81,7 +83,7 @@ export default async function StudentProfilePage() {
     const cancellationsLast10 = appointmentData.studentReputation?.cancellationsLast10 ?? 0;
 
     return (
-        <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+        <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
             <div className="w-full max-w-6xl space-y-6">
                 {needsDeclaration ? (
                     <p className="rounded-xl border bg-muted/20 p-4 text-sm">
@@ -89,38 +91,25 @@ export default async function StudentProfilePage() {
                     </p>
                 ) : null}
 
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-                    <div className="card-adjacent min-w-0 space-y-2">
-                        <div className="flex items-center gap-3">
-                            <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
-                                <GraduationCap className="size-5" aria-hidden="true" />
-                            </span>
-                            <h1 className="text-3xl font-semibold tracking-tight">
-                                {ui("Date generale")}
-                            </h1>
-                        </div>
-
-                        <div className="flex flex-col items-start gap-2">
-                            <RatingStars {...reviewData.summary} />
-                            <CancellationReputationLabel
-                                count={cancellationsLast10}
-                                value={formatStudentCancellationReputation(cancellationsLast10, language)}
-                            />
-                        </div>
+                <header className="card-adjacent min-w-0 space-y-3">
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <StudentProfileImageForm
+                            name={session.user.name}
+                            hasProfile={Boolean(profile)}
+                            initialImageUrl={initialImageUrl}
+                        />
+                        <h1 className="min-w-0">{session.user.name}</h1>
                     </div>
+                    <div>
+                        <RatingStars {...reviewData.summary} />
+                        <CancellationReputationLabel
+                          count={cancellationsLast10}
+                          value={formatStudentCancellationReputation(cancellationsLast10, language)}
+                        />
+                    </div>
+                </header>
 
-                    <Card size="sm" className="min-w-0 md:max-w-sm md:flex-none">
-                        <CardContent>
-                            <StudentProfileImageForm
-                                name={session.user.name}
-                                hasProfile={Boolean(profile)}
-                                initialImageUrl={initialImageUrl}
-                            />
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <Card>
+                <Card id="date-profesionale">
                     <CardContent>
                         <StudentProfileForm
                             initialName={session.user.name}
@@ -135,6 +124,20 @@ export default async function StudentProfilePage() {
                                     : null
                             }
                             universities={universities}
+                        />
+                    </CardContent>
+                </Card>
+
+                <Card id="vizibilitate-publica">
+                    <CardContent>
+                        <StudentPublicationControl
+                            initialState={{
+                                isPublished: publication.isPublished,
+                                isPubliclyVisible: publication.isPubliclyVisible,
+                                canPublish: publication.canPublish,
+                                publicPath: publication.publicSlug ? `/studenti/${publication.publicSlug}` : null,
+                                missingRequirements: publication.missingRequirements,
+                            }}
                         />
                     </CardContent>
                 </Card>

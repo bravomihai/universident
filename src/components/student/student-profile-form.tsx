@@ -6,6 +6,7 @@ import { type SubmitEvent, useState } from "react";
 
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -98,87 +99,91 @@ export function StudentProfileForm({
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit}>
-      <div className="space-y-2">
-        <Label htmlFor="student-name">{ui("Nume")}</Label>
-        <Input
-          id="student-name"
-          name="name"
-          autoComplete="name"
-          defaultValue={initialName}
-          minLength={2}
-          maxLength={100}
-          required
-        />
-      </div>
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-3 md:gap-x-6">
+        <div className="flex min-w-0 flex-col gap-2 md:col-start-1 md:self-end">
+          <Label htmlFor="student-name">{ui("Nume")}</Label>
+          <Input
+            id="student-name"
+            name="name"
+            autoComplete="name"
+            defaultValue={initialName}
+            minLength={2}
+            maxLength={100}
+            required
+          />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="university">{ui("Universitate")}</Label>
-        <Select
-          name="universitySlug"
-          defaultValue={initialProfile?.universitySlug ?? undefined}
-          required
-        >
-          <SelectTrigger id="university" className="w-full">
-            <SelectValue placeholder={ui("Alege universitatea")} />
-          </SelectTrigger>
-          <SelectContent>
-            {universities.map((university) => (
-              <SelectItem
-                key={university.slug}
-                value={university.slug}
-                title={university.fullName}
-              >
-                {university.shortName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex min-w-0 flex-col gap-2 md:col-start-1 md:self-end">
+          <Label htmlFor="university">{ui("Universitate")}</Label>
+          <Select
+            name="universitySlug"
+            defaultValue={initialProfile?.universitySlug ?? undefined}
+            required
+          >
+            <SelectTrigger id="university" className="w-full">
+              <SelectValue placeholder={ui("Alege universitatea")} />
+            </SelectTrigger>
+            <SelectContent>
+              {universities.map((university) => (
+                <SelectItem
+                  key={university.slug}
+                  value={university.slug}
+                  title={university.fullName}
+                >
+                  {university.shortName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 md:col-start-1 md:row-start-3 md:self-end">
+          <Label htmlFor="studyYear">{ui("An de studiu")}</Label>
+          <Select
+            name="studyYear"
+            defaultValue={
+              initialProfile?.studyYear
+                ? String(initialProfile.studyYear)
+                : undefined
+            }
+            required
+          >
+            <SelectTrigger id="studyYear" className="w-full">
+              <SelectValue placeholder={ui("Alege anul de studiu")} />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: 6 }, (_, index) => index + 1).map((year) => (
+                <SelectItem key={year} value={String(year)}>
+                  {ui("Anul")}{" "}{year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="min-w-0 space-y-2 md:col-start-2 md:row-span-2 md:row-start-1">
+          <Label htmlFor="bio">{ui("Descriere")}</Label>
+          <AutosizeTextarea
+            id="bio"
+            className="md:min-h-[138px]"
+            name="bio"
+            defaultValue={initialProfile?.bio ?? ""}
+            maxLength={1000}
+          />
+        </div>
+        <div className="grid gap-4 md:contents lg:col-start-2 lg:row-start-3 lg:flex lg:items-end lg:justify-between">
+          <label className="flex cursor-pointer items-start gap-3 text-sm font-medium md:col-start-2 md:row-start-3 md:min-h-(--control-height) md:items-center md:self-end">
+            <Checkbox
+              name="showCompletedAppointmentsCount"
+              defaultChecked={initialProfile?.showCompletedAppointmentsCount ?? false}
+              className="mt-0.5 md:mt-0"
+            />
+            {ui("Afișează numărul de programări finalizate")}
+          </label>
+          <Button type="submit" disabled={isPending} className="w-full md:col-start-1 md:row-start-4 md:w-auto md:justify-self-start lg:shrink-0">
+            {isPending ? ui("Se salvează...") : ui("Salvează")}
+          </Button>
+        </div>
       </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="studyYear">{ui("An de studiu")}</Label>
-        <Select
-          name="studyYear"
-          defaultValue={
-            initialProfile?.studyYear
-              ? String(initialProfile.studyYear)
-              : undefined
-          }
-          required
-        >
-          <SelectTrigger id="studyYear" className="w-full">
-            <SelectValue placeholder={ui("Alege anul de studiu")} />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from({ length: 6 }, (_, index) => index + 1).map((year) => (
-              <SelectItem key={year} value={String(year)}>
-                {ui("Anul")}{" "}{year}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="bio">{ui("Descriere")}</Label>
-        <AutosizeTextarea
-          id="bio"
-          name="bio"
-          defaultValue={initialProfile?.bio ?? ""}
-          maxLength={1000}
-        />
-      </div>
-
-      <label className="flex items-start gap-3 text-sm font-medium">
-        <input
-          type="checkbox"
-          name="showCompletedAppointmentsCount"
-          defaultChecked={initialProfile?.showCompletedAppointmentsCount ?? false}
-          className="mt-0.5 size-4 shrink-0 accent-primary"
-        />
-        {ui("Afișează numărul de programări finalizate")}
-      </label>
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">
@@ -191,10 +196,6 @@ export function StudentProfileForm({
           {successMessage}
         </p>
       ) : null}
-
-      <Button type="submit" disabled={isPending}>
-        {isPending ? ui("Se salvează...") : ui("Salvează profilul")}
-      </Button>
     </form>
   );
 }
