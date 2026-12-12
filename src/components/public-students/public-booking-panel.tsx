@@ -225,7 +225,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
     <Dialog open={birthDateDialogOpen} onOpenChange={(open) => {
       if (!savingProfile) setBirthDateDialogOpen(open);
     }}>
-      <DialogContent aria-describedby={undefined} className="bg-card" overlayClassName="bg-black/50">
+      <DialogContent aria-describedby={undefined} className="bg-card">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
