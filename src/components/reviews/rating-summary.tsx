@@ -19,10 +19,12 @@ export function RatingStars({
   averageRating,
   reviewCount,
   completedAppointmentsCount = null,
+  showAverageRating = true,
   showReviewCount = true,
   className,
 }: RatingSummaryValue & {
   completedAppointmentsCount?: number | null;
+  showAverageRating?: boolean;
   showReviewCount?: boolean;
   className?: string;
 }) {
@@ -37,9 +39,10 @@ export function RatingStars({
   const reviewLabel = reviewCount === 1
     ? t("1 recenzie", "1 review", "1 avis")
     : t(`${reviewCount} recenzii`, `${reviewCount} reviews`, `${reviewCount} avis`);
-  const ratingLabel = showReviewCount
-    ? [averageLabel, reviewLabel].filter(Boolean).join(" · ")
-    : averageLabel;
+  const ratingLabel = [
+    showAverageRating ? averageLabel : null,
+    showReviewCount ? reviewLabel : null,
+  ].filter(Boolean).join(" · ");
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
       <span

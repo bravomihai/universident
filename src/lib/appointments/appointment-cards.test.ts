@@ -94,9 +94,16 @@ test("details place the patient note with the patient’s profile only in the st
     assert.ok(markup.includes(`href="${counterpart.href}"`));
     const profileLink = markup.slice(markup.indexOf("<a "), markup.indexOf("</a>"));
     assert.ok(!profileLink.includes(appointment.patientNote!));
+    if (role === "STUDENT") {
+      assert.doesNotMatch(profileLink, />Pacient<\/p>|27 ani la programare|4\.0 · 2 recenzii/);
+      assert.match(profileLink, /aria-label="4\.0 din 5 stele"/);
+      assert.match(profileLink, />2 recenzii<\/span>/);
+    } else {
+      assert.match(markup, /<div class="[^"]*\bsm:col-span-2\b[^"]*"><h2[^>]*>Mesaj:<\/h2>/);
+    }
     const labels = role === "STUDENT"
       ? [counterpart.name, "Mesaj:", appointment.patientNote!, "<time ", appointment.locationNameSnapshot]
-      : [counterpart.name, "<time ", appointment.locationNameSnapshot, "Mesajul pacientului", appointment.patientNote!];
+      : [counterpart.name, "<time ", appointment.locationNameSnapshot, "Mesaj:", appointment.patientNote!];
     const positions = labels.map((label) => markup.indexOf(label));
     assert.ok(positions.every((position) => position >= 0));
     assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
@@ -107,7 +114,12 @@ test("details place the patient note with the patient’s profile only in the st
 });
 
 test("details escape patient text, retain line breaks and display cancellation reasons", () => {
-  const source = { ...appointment, patientNote: "<script>alert(1)</script>\nA doua linie", statusReason: "Motivul anulării" };
+  const source = {
+    ...appointment,
+    status: "CANCELLED_BY_STUDENT",
+    patientNote: "<script>alert(1)</script>\nA doua linie",
+    statusReason: "Motivul anulării",
+  };
   for (const role of ["PATIENT", "STUDENT"] as const) {
     const markup = renderToStaticMarkup(createElement(AppointmentInformationGrid, { appointment: source, counterpart: layoutCounterpart(source, role), role }));
     assert.doesNotMatch(markup, /<script>/);
@@ -115,6 +127,34 @@ test("details escape patient text, retain line breaks and display cancellation r
     assert.match(markup, /whitespace-pre-wrap/);
     assert.match(markup, /Motivul anulării/);
   }
+});
+
+test("closed appointment details explain the outcome when there is no written reason", () => {
+  const cases = [
+    ["REJECTED", null, "The student declined the appointment request."],
+    ["SUPERSEDED", null, "Another overlapping request from the patient was confirmed."],
+    ["EXPIRED", null, "The request expired after 24 hours or at the scheduled time, whichever came first."],
+    ["CANCELLED_BY_PATIENT", null, "The patient withdrew the appointment request."],
+    ["CANCELLED_BY_PATIENT", "2026-09-07T10:00:00Z", "The patient cancelled the appointment."],
+    ["CANCELLED_BY_STUDENT", "2026-09-07T10:00:00Z", "The student cancelled the appointment."],
+    ["NO_SHOW", "2026-09-07T10:00:00Z", "The patient did not attend the appointment."],
+  ] as const;
+  for (const [status, confirmedAt, expected] of cases) {
+    const source = { ...appointment, status, confirmedAt };
+    const markup = renderToStaticMarkup(createElement(AppointmentInformationGrid, {
+      appointment: source, counterpart: layoutCounterpart(source, "STUDENT"), role: "STUDENT", language: "en",
+    }));
+    assert.match(markup, />Reason<\/h2>/);
+    assert.ok(markup.includes(expected), status);
+  }
+});
+
+test("completed appointment details omit the reason panel", () => {
+  const source = { ...appointment, status: "COMPLETED", statusReason: "Motiv salvat anterior" };
+  const markup = renderToStaticMarkup(createElement(AppointmentInformationGrid, {
+    appointment: source, counterpart: layoutCounterpart(source, "STUDENT"), role: "STUDENT",
+  }));
+  assert.doesNotMatch(markup, />Motiv<\/h2>|Motiv salvat anterior/);
 });
 
 test("details handle missing notes and withdrawn profiles without fake interactive controls", () => {

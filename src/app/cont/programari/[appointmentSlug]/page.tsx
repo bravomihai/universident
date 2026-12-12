@@ -10,12 +10,9 @@ import { AppointmentActions } from "@/components/appointments/appointment-action
 import { AppointmentInformationGrid } from "@/components/appointments/appointment-information-grid";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  clickableCardIndicatorClassName,
-  clickableCardLinkClassName,
-} from "@/components/ui/clickable-card-styles";
+import { clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { UserRole } from "@/generated/prisma/enums";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { appointmentCounterpart } from "@/lib/appointments/appointment-card-data";
@@ -75,8 +72,8 @@ export default async function AppointmentDetailPage({ params }: Props) {
     : null;
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
-      <div className="w-full max-w-4xl space-y-6">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
+      <div className="w-full max-w-4xl space-y-6 [--text-card-title:1.25rem]">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-3">
@@ -95,14 +92,12 @@ export default async function AppointmentDetailPage({ params }: Props) {
             </div>
           </CardHeader>
           <CardContent className="space-y-5">
-            <AppointmentInformationGrid appointment={appointment} counterpart={counterpart} role={role} language={language} />
-            {role === "PATIENT" && appointment.confirmedAt ? (
-              <Button asChild variant="outline">
-                <Link href={`/cont/mesaje/${appointment.chatSlug}`} prefetch={false}>
-                  {ui("Mesaje cu studentul")} &gt;
-                </Link>
-              </Button>
-            ) : null}
+            <AppointmentInformationGrid
+              appointment={appointment}
+              counterpart={counterpart}
+              role={role}
+              language={language}
+            />
             {!appointment.participantDeleted ? <div className="border-t pt-5 empty:hidden">
               <AppointmentActions
                 appointmentSlug={appointment.routeSlug}
@@ -135,14 +130,14 @@ export default async function AppointmentDetailPage({ params }: Props) {
               {ownReview.comment ? (
                 <>
                   {ownComment?.pending ? <TranslationRefresh key={language} /> : null}
-                  <ExpandableReviewComment key={language} comment={ownReview.comment}
+                  <ExpandableReviewComment key={language} comment={ownReview.comment} className="[&>p]:text-base"
                     translation={ownComment?.translation} originalLanguage={ownComment?.originalLanguage} />
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
+                <p className="text-base text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
               )}
               {!ownReview.publishedAt ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {ui("Recenzia este salvată și va deveni vizibilă după ce răspunde și cealaltă persoană.")}
                 </p>
               ) : null}
@@ -168,8 +163,8 @@ export default async function AppointmentDetailPage({ params }: Props) {
                       >
                         <div className="ui-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-[var(--card-radius)] border bg-muted/15 p-4">
                           <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-medium">{treatmentSnapshotName(item.treatmentNameSnapshot, language)}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="break-words text-base font-medium">{treatmentSnapshotName(item.treatmentNameSnapshot, language)}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">
                               {new Intl.DateTimeFormat(languageLocale[language], {
                                 dateStyle: "medium",
                                 timeZone: "Europe/Bucharest",
@@ -182,14 +177,14 @@ export default async function AppointmentDetailPage({ params }: Props) {
                             compact
                             language={language}
                           />
-                          <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
+                          <NavigationChevron className="text-muted-foreground" />
                         </div>
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-xl border bg-muted/15 p-4 text-sm text-muted-foreground">
+                <p className="rounded-xl border bg-muted/15 p-4 text-base text-muted-foreground">
                   {ui("Nu aveți alte programări.")}
                 </p>
               )}
