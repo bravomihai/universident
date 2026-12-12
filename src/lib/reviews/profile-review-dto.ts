@@ -8,7 +8,6 @@ export type PublishedProfileReview = {
   treatmentName: string;
   appointmentDate: Date;
   reviewerLabel: string;
-  reviewerHref: string | null;
   reviewerImageUrl: string | null;
 };
 
@@ -22,11 +21,7 @@ type ProfileReviewSource = {
   author: {
     name: string;
     patientProfile: { profileImage: ReviewImageReference | null } | null;
-    studentProfile: {
-      publicSlug: string | null;
-      isPublished: boolean;
-      profileImage: ReviewImageReference | null;
-    } | null;
+    studentProfile: { profileImage: ReviewImageReference | null } | null;
   };
   appointment: {
     treatmentNameSnapshot: string;
@@ -40,12 +35,10 @@ export function createPublishedProfileReview(
 ): PublishedProfileReview | null {
   if (!review.publishedAt) return null;
 
-  const studentAuthor = targetRole === "PATIENT" ? review.author.studentProfile : null;
   const image = targetRole === "STUDENT"
     ? review.author.patientProfile?.profileImage
-    : studentAuthor?.profileImage;
+    : review.author.studentProfile?.profileImage;
 
-  // Patient identity is visible on the review, but no private profile URL or ID is exposed.
   return {
     id: review.id,
     rating: review.rating,
@@ -54,9 +47,6 @@ export function createPublishedProfileReview(
     treatmentName: review.appointment.treatmentNameSnapshot,
     appointmentDate: review.appointment.scheduledStartsAt,
     reviewerLabel: review.author.name,
-    reviewerHref: studentAuthor?.isPublished && studentAuthor.publicSlug
-      ? `/studenti/${encodeURIComponent(studentAuthor.publicSlug)}`
-      : null,
     reviewerImageUrl: image
       ? `/api/review-avatars/${encodeURIComponent(review.id)}?v=${image.updatedAt.getTime()}`
       : null,

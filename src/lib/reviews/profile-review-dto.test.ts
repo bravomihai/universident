@@ -32,11 +32,10 @@ test("public reviews show the patient's name and a review-scoped avatar, never a
   const review = createPublishedProfileReview(patientReview, "STUDENT");
   assert.ok(review);
   assert.equal(review.reviewerLabel, "Ana Pop");
-  assert.equal(review.reviewerHref, null);
   assert.equal(review.reviewerImageUrl, `/api/review-avatars/published-review-id?v=${date.getTime()}`);
   assert.deepEqual(Object.keys(review).sort(), [
     "id", "rating", "comment", "publishedAt", "treatmentName", "appointmentDate",
-    "reviewerLabel", "reviewerHref", "reviewerImageUrl",
+    "reviewerLabel", "reviewerImageUrl",
   ].sort());
   assert.doesNotMatch(JSON.stringify(review), /private|dateOfBirth|patientNote|profileSlug|email/);
 });
@@ -54,37 +53,37 @@ test("a missing patient photo keeps the name and uses the initials fallback", ()
     }, "STUDENT");
     assert.equal(review?.reviewerLabel, "Ana Pop");
     assert.equal(review?.reviewerImageUrl, null);
-    assert.equal(review?.reviewerHref, null);
   }
 });
 
-test("student authors have their name, avatar and public professional profile link", () => {
+test("reviews received by patients show the student's name and review-scoped avatar without a profile link", () => {
+  const studentProfile = {
+    publicSlug: "mihai-ionescu",
+    isPublished: true,
+    profileImage: { updatedAt: date },
+  };
   const review = createPublishedProfileReview({
     ...patientReview,
     author: {
       name: "Mihai Ionescu",
       patientProfile: null,
-      studentProfile: {
-        publicSlug: "mihai-ionescu", isPublished: true,
-        profileImage: { updatedAt: date },
-      },
+      studentProfile,
     },
   }, "PATIENT");
   assert.equal(review?.reviewerLabel, "Mihai Ionescu");
-  assert.equal(review?.reviewerHref, "/studenti/mihai-ionescu");
   assert.equal(review?.reviewerImageUrl, `/api/review-avatars/published-review-id?v=${date.getTime()}`);
+  assert.doesNotMatch(JSON.stringify(review), /reviewerHref|mihai-ionescu/);
 });
 
-test("withdrawn student profiles retain review identity without a broken public profile link", () => {
+test("a missing student photo keeps the name and uses the initials fallback", () => {
   const review = createPublishedProfileReview({
     ...patientReview,
     author: {
       name: "Mihai Ionescu", patientProfile: null,
-      studentProfile: { publicSlug: "mihai-ionescu", isPublished: false, profileImage: null },
+      studentProfile: { profileImage: null },
     },
   }, "PATIENT");
   assert.equal(review?.reviewerLabel, "Mihai Ionescu");
-  assert.equal(review?.reviewerHref, null);
   assert.equal(review?.reviewerImageUrl, null);
 });
 

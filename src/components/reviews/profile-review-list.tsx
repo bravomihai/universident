@@ -1,7 +1,6 @@
 import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { getTranslations, getLanguage } from "@/lib/language/server";
-import Link from "@/components/navigation/app-link";
 
 import { TranslationRefresh } from "@/components/translations/translation-refresh";
 import { loadContentTranslations } from "@/lib/translations/content";
@@ -52,11 +51,7 @@ export async function ProfileReviewList({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                      {review.reviewerHref ? (
-                        <Link href={review.reviewerHref} className="min-w-0 break-words font-semibold hover:underline">
-                          {review.reviewerLabel}
-                        </Link>
-                      ) : <p className="min-w-0 break-words font-semibold">{review.reviewerLabel}</p>}
+                      <p className="min-w-0 break-words font-semibold">{review.reviewerLabel}</p>
                       <span className="shrink-0 tracking-wider text-orange-500" aria-label={t(`${review.rating} din 5 stele`, `${review.rating} out of 5 stars`, `${review.rating} étoiles sur 5`)}>
                         {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}
                       </span>
