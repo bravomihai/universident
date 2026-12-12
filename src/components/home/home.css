@@ -51,7 +51,7 @@
 .tooth-viewport canvas { display: block; width: 100%; height: 100%; opacity: 1; transition: opacity 500ms; }
 .tooth-hero[data-status="loading"] canvas { opacity: 0; }
 .home-section { position: relative; max-width: 1200px; margin-inline: auto; padding: 5rem 1.5rem; scroll-margin-top: 1rem; }
-.home-page > .home-section:last-child { padding-block-end: var(--space-page-edge); }
+.home-page > .home-section:last-child { padding-block-end: 1.5rem; }
 .home-page > section + section::before {
   content: "";
   position: absolute;
