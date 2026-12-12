@@ -2,6 +2,7 @@ import { getTranslations } from "@/lib/language/server";
 import Link from "@/components/navigation/app-link";
 import { headers } from "next/headers";
 import { Button } from "@/components/ui/button";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { auth } from "@/lib/auth";
 import { studentJoinDestination } from "@/lib/auth/student-signup";
 
@@ -15,7 +16,10 @@ export async function StudentJoinLink() {
 
   return (
     <Button asChild size="lg" className="home-primary-action">
-      <Link href={destination.href}>{label} <span aria-hidden="true">&gt;</span></Link>
+      <Link href={destination.href}>
+        {label}
+        <NavigationChevron />
+      </Link>
     </Button>
   );
 }
