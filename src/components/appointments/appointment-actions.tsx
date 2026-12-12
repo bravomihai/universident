@@ -2,7 +2,7 @@
 
 import { languageLocale } from "@/lib/language/language";
 import { useUiMessages, useUiFeedback, useLanguage } from "@/components/layout/language-provider";
-import { Star } from "lucide-react";
+import { Ban, CalendarX2, Star } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useState } from "react";
 
@@ -13,7 +13,7 @@ import {
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { appointmentActionAvailability, type AppointmentActionMode } from "@/lib/appointments/appointment-action-availability";
-import { parseStatusReason } from "@/lib/appointments/appointment-input";
+import { parseOptionalAppointmentExplanation } from "@/lib/appointments/appointment-input";
 import { cn } from "@/lib/utils";
 
 type Action = "CONFIRM" | "REJECT" | "CANCEL" | "COMPLETE" | "NO_SHOW" | "REVIEW";
@@ -50,6 +50,7 @@ export function AppointmentActions({
   const [reasonAction, setReasonAction] = useState<AppointmentReasonAction | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const isRejecting = reasonAction === "REJECT";
   const commentLength = comment.trim().length;
   const { patientCanCancel, studentPending, studentCanCancel, studentCanFinish, reviewNeeded } =
     appointmentActionAvailability({ status, role, startsAt, endsAt, reviewedByActor, mode });
@@ -71,7 +72,7 @@ export function AppointmentActions({
   async function act(action: Action, reasonInput: string | null = null) {
     let actionReason: string | null = null;
     if (action === "REJECT" || action === "CANCEL") {
-      const result = parseStatusReason(reasonInput);
+      const result = parseOptionalAppointmentExplanation(reasonInput);
       if (!result.ok) {
         setReasonError(result.error);
         return;
@@ -182,11 +183,6 @@ export function AppointmentActions({
               : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
         </span>
       </div>
-      {role === "PATIENT" ? (
-        <p className="text-xs text-muted-foreground">
-          {ui("Recenzia publicată va apărea cu numele și fotografia ta de profil. Restul profilului tău rămâne privat.")}
-        </p>
-      ) : null}
     </div>
   ) : null;
 
@@ -204,9 +200,10 @@ export function AppointmentActions({
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       <AppointmentReasonDialog
-        action={reasonAction}
-        role={role}
-        status={status}
+        open={reasonAction !== null}
+        title={ui(isRejecting ? "Respinge cererea de programare" : status === "PENDING" ? "Retrage cererea de programare" : "Anulează programarea")}
+        icon={isRejecting ? Ban : CalendarX2}
+        confirmLabel={ui(isRejecting ? "Respinge cererea" : "Confirmă anularea")}
         value={reason}
         error={reasonError}
         pending={reasonAction !== null && pending === reasonAction}

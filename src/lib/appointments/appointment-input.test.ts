@@ -101,3 +101,18 @@ test("closing an appointment requires the student's review", () => {
     },
   );
 });
+
+for (const action of ["REJECT", "CANCEL"]) {
+  test(`${action} accepts an optional explanation of up to 500 characters`, () => {
+    const request = { action, expectedVersion: 1 };
+    for (const reason of [undefined, null, "", " \t\n ", "  Indisponibil.  "]) {
+      assert.deepEqual(parseAppointmentActionInput({ ...request, reason }), {
+        ok: true,
+        data: { ...request, reason: reason?.trim() || null, rating: null, comment: null },
+      });
+    }
+    assert.equal(parseAppointmentActionInput({ ...request, reason: "a".repeat(500) }).ok, true);
+    assert.equal(parseAppointmentActionInput({ ...request, reason: "a".repeat(501) }).ok, false);
+    assert.equal(parseAppointmentActionInput({ ...request, reason: 123 }).ok, false);
+  });
+}
