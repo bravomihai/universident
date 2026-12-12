@@ -507,14 +507,32 @@ try {
     startsAt: start.toISOString(),
     idempotencyKey: randomUUID(),
     patientNote: "Notă fictivă pentru student",
-    dateOfBirth: null,
+    dateOfBirth: null as string | null,
   };
-  const submitRequest = async (input: typeof requestInput) => {
-    const response = await bookAppointment(new Request(`${authOrigin}/api/studenti/${studentSlug}/programari`, {
+  const appointmentRequest = (input: typeof requestInput) =>
+    bookAppointment(new Request(`${authOrigin}/api/studenti/${studentSlug}/programari`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(patient.id)! },
       body: JSON.stringify(input),
     }), { params: Promise.resolve({ studentSlug }) });
+
+  await db.patientProfile.update({ where: { id: pp.id }, data: { dateOfBirth: null } });
+  for (const dateOfBirth of [null, "1990-01-01"]) {
+    const response = await appointmentRequest({ ...requestInput, dateOfBirth });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "PROFILE_REQUIRED");
+  }
+  assert.equal((await db.patientProfile.findUniqueOrThrow({ where: { id: pp.id } })).dateOfBirth, null);
+  const { PUT: savePatientProfile } = await import("../src/app/api/profil-pacient/route");
+  const savedProfile = await savePatientProfile(new Request(`${authOrigin}/api/profil-pacient`, {
+    method: "PUT",
+    headers: { "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(patient.id)! },
+    body: JSON.stringify({ dateOfBirth: "1990-01-01" }),
+  }));
+  assert.equal(savedProfile.status, 200);
+
+  const submitRequest = async (input: typeof requestInput) => {
+    const response = await appointmentRequest(input);
     const body = await response.json();
     assert.equal(response.status, 201, JSON.stringify(body));
     return body.appointment.routeSlug as string;
