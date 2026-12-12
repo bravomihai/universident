@@ -82,10 +82,7 @@ export default async function AccountPage() {
               href="/cont/profil-student"
               icon={UserRound}
               title={ui("Profil")}
-              profileStatus={{
-                complete: studentProfileComplete,
-                label: ui(studentProfileComplete ? "Profil complet" : "Profil necompletat"),
-              }}
+              profileWarning={studentProfileComplete ? undefined : ui("Profil necompletat")}
             />
 
             {needsPublication ? (
@@ -178,10 +175,7 @@ export default async function AccountPage() {
               href="/cont/profil-pacient"
               icon={UserRound}
               title={ui("Profil")}
-              profileStatus={{
-                complete: patientProfileComplete,
-                label: ui(patientProfileComplete ? "Profil complet" : "Profil incomplet"),
-              }}
+              profileWarning={patientProfileComplete ? undefined : ui("Profil incomplet")}
             />
 
             {securityCard}

@@ -51,6 +51,8 @@ export const interfaceCopy = {
   "Administrator": ["Administrator", "Administrateur"],
   "Adaugă o scurtă descriere profesională.": ["Add a brief professional bio.", "Ajoutez une courte présentation professionnelle."],
   "Profil necompletat": ["Profile not set up", "Profil non renseigné"],
+  "Adaugă data nașterii ca să poți solicita o programare.": ["Add your date of birth to request an appointment.", "Ajoutez votre date de naissance pour demander un rendez-vous."],
+  "Alege universitatea și anul de studiu pentru a completa profilul profesional.": ["Select your university and year of study to complete your professional profile.", "Sélectionnez votre université et votre année d’études pour compléter votre profil professionnel."],
   "Profil complet": ["Complete profile", "Profil complet"],
   "Profil": ["Profile", "Profil"],
   "Profil profesional": ["Professional profile", "Profil professionnel"],

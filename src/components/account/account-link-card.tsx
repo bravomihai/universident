@@ -1,4 +1,4 @@
-import { Check, CircleAlert, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import Link from "@/components/navigation/app-link";
@@ -17,7 +17,7 @@ type AccountLinkCardProps = {
   title: string;
   emphasized?: boolean;
   prefetch?: boolean;
-  profileStatus?: { complete: boolean; label: string };
+  profileWarning?: string;
   indicator?: ReactNode;
   children?: ReactNode;
 } & (
@@ -33,12 +33,10 @@ export function AccountLinkCard({
   avatarUrl,
   emphasized = false,
   prefetch,
-  profileStatus,
+  profileWarning,
   indicator,
   children,
 }: AccountLinkCardProps) {
-  const StatusIcon = profileStatus?.complete ? Check : CircleAlert;
-
   return (
     <Link
       href={href}
@@ -63,18 +61,10 @@ export function AccountLinkCard({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{title}</h2>
-              {profileStatus ? (
-                <span className="inline-flex shrink-0" title={profileStatus.label}>
-                  <StatusIcon
-                    className={cn(
-                      "size-4",
-                      profileStatus.complete
-                        ? "text-emerald-700 dark:text-emerald-300"
-                        : "text-red-700 dark:text-red-300",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="sr-only">{profileStatus.label}</span>
+              {profileWarning ? (
+                <span className="inline-flex shrink-0" title={profileWarning}>
+                  <span className="inline-flex size-4 items-center justify-center text-lg font-bold leading-none text-red-700 dark:text-red-300" aria-hidden="true">!</span>
+                  <span className="sr-only">{profileWarning}</span>
                 </span>
               ) : null}
             </div>

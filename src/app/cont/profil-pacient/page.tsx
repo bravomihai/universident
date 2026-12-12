@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getUiMessages } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
+import { ProfileIncompleteNotice } from "@/components/account/profile-incomplete-notice";
 import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
@@ -51,7 +52,10 @@ export default async function PatientProfilePage() {
         </header>
 
         <Card>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {!dateOfBirth ? (
+              <ProfileIncompleteNotice>{ui("Adaugă data nașterii ca să poți solicita o programare.")}</ProfileIncompleteNotice>
+            ) : null}
             <PatientProfileForm
               initialName={session.user.name}
               initialDateOfBirth={dateOfBirth}
