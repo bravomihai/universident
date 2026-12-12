@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  confirmedSignUpPolicyVersion,
+  policyConfirmations,
+  signUpPolicyHeader,
+  signUpPrivacyHeader,
+} from "@/lib/account/policy-confirmations";
 import { requiresStudentAccountSwitch, signUpAccountType, studentJoinDestination, STUDENT_SIGN_UP_PATH } from "./student-signup";
 
 test("student CTA preserves student registration intent for anonymous and non-student users", () => {
@@ -22,4 +28,26 @@ test("existing non-student session requires an explicit account switch", () => {
   assert.equal(requiresStudentAccountSwitch("student", "STUDENT"), false);
   assert.equal(requiresStudentAccountSwitch("student", undefined), false);
   assert.equal(requiresStudentAccountSwitch("patient", "PATIENT"), false);
+});
+
+test("student signup requires both current confirmations", () => {
+  const { studentDeclaration, studentPrivacy, patientPrivacy } = policyConfirmations;
+  assert.equal(confirmedSignUpPolicyVersion("STUDENT"), null);
+
+  const headers = new Headers({ [signUpPolicyHeader]: studentDeclaration.version });
+  assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), null);
+  headers.set(signUpPrivacyHeader, patientPrivacy.version);
+  assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), null);
+  headers.set(signUpPrivacyHeader, studentPrivacy.version);
+  assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), studentDeclaration.version);
+  headers.delete(signUpPolicyHeader);
+  assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), null);
+});
+
+test("patient signup continues to require the current patient privacy notice", () => {
+  const { studentPrivacy, patientPrivacy } = policyConfirmations;
+  const headers = new Headers({ [signUpPolicyHeader]: studentPrivacy.version });
+  assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), null);
+  headers.set(signUpPolicyHeader, patientPrivacy.version);
+  assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), patientPrivacy.version);
 });

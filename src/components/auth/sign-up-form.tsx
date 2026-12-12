@@ -8,10 +8,11 @@ import { AccountTypeSwitcher } from "@/components/auth/account-type-switcher";
 import { AuthFormCard } from "@/components/auth/auth-form-card";
 import { AuthFormField } from "@/components/auth/auth-form-field";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
-import { policyConfirmations, privacyNoticePath, signUpPolicyHeader } from "@/lib/account/policy-confirmations";
+import { policyConfirmations, privacyNoticePath, signUpPolicyHeader, signUpPrivacyHeader } from "@/lib/account/policy-confirmations";
 import Link from "@/components/navigation/app-link";
 
 type SignUpFormProps = {
@@ -34,14 +35,16 @@ export function SignUpForm({
   >(accountType);
 
   const isStudent = selectedAccountType === "student";
-  const policy = isStudent ? policyConfirmations.studentDeclaration : policyConfirmations.patientPrivacy;
+  const privacyPolicy = isStudent ? policyConfirmations.studentPrivacy : policyConfirmations.patientPrivacy;
+  const declaration = policyConfirmations.studentDeclaration;
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
 
-    if (formData.get("confirmedPolicy") !== policy.version) return;
+    if (formData.get("confirmedPrivacy") !== privacyPolicy.version ||
+      (isStudent && formData.get("confirmedDeclaration") !== declaration.version)) return;
 
     const name = String(formData.get("name") ?? "");
     const email = String(formData.get("email") ?? "");
@@ -71,7 +74,8 @@ export function SignUpForm({
         {
           headers: {
             "x-universident-account-type": selectedAccountType,
-            [signUpPolicyHeader]: policy.version,
+            [signUpPolicyHeader]: isStudent ? declaration.version : privacyPolicy.version,
+            ...(isStudent ? { [signUpPrivacyHeader]: privacyPolicy.version } : {}),
           },
         },
       );
@@ -171,13 +175,20 @@ export function SignUpForm({
             />
           </AuthFormField>
 
-          <div key={policy.version} className="space-y-2 rounded-xl border bg-muted/20 p-3 text-sm">
-            {!isStudent ? (
-              <Link href={privacyNoticePath} target="_blank" className="font-medium underline underline-offset-4">{t("Citește informarea despre datele personale", "Read the privacy notice", "Lire la notice de confidentialité")}</Link>
-            ) : null}
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="confirmedPolicy" value={policy.version} required className="mt-1" />
-              <span>{ui(policy.text)}</span>
+          {isStudent ? (
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+              <Checkbox name="confirmedDeclaration" value={declaration.version} required className="mt-0.5" />
+              <span>{ui(declaration.text)}</span>
+            </label>
+          ) : null}
+
+          <div key={privacyPolicy.version} className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+            <Link href={privacyNoticePath} target="_blank" className="w-fit font-medium underline underline-offset-4">
+              {ui("Citește informarea despre datele personale")}
+            </Link>
+            <label className="flex cursor-pointer items-start gap-2">
+              <Checkbox name="confirmedPrivacy" value={privacyPolicy.version} required className="mt-0.5" />
+              <span>{t("Confirm că am citit informarea.", "I confirm that I have read the notice.", "Je confirme avoir lu la notice.")}</span>
             </label>
           </div>
 

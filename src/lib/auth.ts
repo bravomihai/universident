@@ -7,10 +7,31 @@ import { UserRole } from "@/generated/prisma/enums";
 import { sendEmailVerificationMessage } from "@/lib/email/email-verification";
 import { sendPasswordResetMessage } from "@/lib/email/password-reset";
 import { prisma } from "@/lib/prisma";
-import { accountPolicyForRole, policyConfirmations, signUpPolicyHeader } from "@/lib/account/policy-confirmations";
+import { confirmedSignUpPolicyVersion, policyConfirmations } from "@/lib/account/policy-confirmations";
+
+const authPrisma = prisma.$extends({
+  query: {
+    user: {
+      create({ args, query }) {
+        const { role, signupPolicyVersion, signupPolicyConfirmedAt } = args.data;
+        if (role === UserRole.STUDENT && signupPolicyVersion === policyConfirmations.studentDeclaration.version && signupPolicyConfirmedAt) {
+          // The sign-up hook validates both versions before the account and its confirmation are written together.
+          args.data.policyConfirmations = {
+            create: {
+              policy: "studentPrivacy",
+              version: policyConfirmations.studentPrivacy.version,
+              confirmedAt: signupPolicyConfirmedAt,
+            },
+          };
+        }
+        return query(args);
+      },
+    },
+  },
+});
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
+  database: prismaAdapter(authPrisma, {
     provider: "postgresql",
   }),
 
@@ -75,9 +96,8 @@ export const auth = betterAuth({
           const role = accountType === "student" ? UserRole.STUDENT : UserRole.PATIENT;
           if (context?.path !== "/sign-up/email") return { data: { ...user, role } };
 
-          const policy = accountPolicyForRole(role)!;
-          const version = policyConfirmations[policy].version;
-          if (context.headers?.get(signUpPolicyHeader) !== version) {
+          const version = confirmedSignUpPolicyVersion(role, context.headers);
+          if (!version) {
             throw new APIError("BAD_REQUEST", {
               code: "POLICY_CONFIRMATION_REQUIRED",
               message: "Bifează confirmarea pentru versiunea curentă a textului.",
