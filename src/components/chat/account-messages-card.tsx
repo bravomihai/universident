@@ -8,11 +8,18 @@ import { useUnreadChatCount } from "./chat-notifications-provider";
 export function AccountMessagesCard({ initialCount }: { initialCount: number }) {
   const ui = useUiMessages();
   const count = useUnreadChatCount(initialCount);
+  const hasUnreadMessages = count > 0;
   return (
-    <AccountLinkCard href="/cont/mesaje" title={ui("Mesaje")} icon={MessageCircle} prefetch={false} emphasized={count > 0}>
-      <p className={count ? "font-semibold text-primary" : undefined} role="status">
-        {count === 1 ? ui("O conversație necitită") : count > 1 ? ui("{0} conversații necitite", count) : ui("Nu ai mesaje necitite.")}
-      </p>
-    </AccountLinkCard>
+    <AccountLinkCard
+      href="/cont/mesaje"
+      title={ui("Mesaje")}
+      icon={MessageCircle}
+      prefetch={false}
+      emphasized={hasUnreadMessages}
+      iconBadge={hasUnreadMessages ? {
+        count,
+        label: count === 1 ? ui("O conversație necitită") : ui("{0} conversații necitite", count),
+      } : undefined}
+    />
   );
 }

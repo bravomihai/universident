@@ -1,5 +1,4 @@
 import {
-  Archive,
   CalendarDays,
   MapPin,
   ShieldCheck,
@@ -8,22 +7,20 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 
-import { getUiMessages, getLanguage } from "@/lib/language/server";
+import { getUiMessages } from "@/lib/language/server";
 import { AccountLinkCard } from "@/components/account/account-link-card";
 import { AccountMessagesCard } from "@/components/chat/account-messages-card";
 import Link from "@/components/navigation/app-link";
 import { StudentProfileRefreshControl } from "@/components/student/student-profile-refresh-control";
 import { Card, CardContent } from "@/components/ui/card";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { UserRole } from "@/generated/prisma/enums";
 import { redirect } from "next/navigation";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { listAppointmentsForUser } from "@/lib/appointments/appointment-service";
-import { formatUnreadAppointmentNotifications } from "@/lib/appointments/appointment-notification-label";
-import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { unreadChatCount } from "@/lib/chat/service";
 import { prisma } from "@/lib/prisma";
-import { studentProfileImageUrl } from "@/lib/student-profile/student-profile-image";
 import { getStudentPublicationReadiness } from "@/lib/student-publication/student-publication-readiness";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,24 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 };
 }
 
-function resourceCountLabel(
-  count: number,
-  singularLabel: string,
-  pluralLabel: string,
-) {
-  return count === 1 ? `1 ${singularLabel}` : `${count} ${pluralLabel}`;
-}
-
-function compactBio(bio?: string | null) {
-  if (!bio?.trim()) return null;
-  const normalized = bio.trim().replace(/\s+/g, " ");
-  return normalized.length > 180
-    ? `${normalized.slice(0, 177).trimEnd()}...`
-    : normalized;
-}
-
 export default async function AccountPage() {
-  const language = await getLanguage();
   const ui = await getUiMessages();
   const session = await requireAccountPageSession();
   if (await missingAccountPolicy(session.user)) redirect("/confirma-reguli");
@@ -61,149 +41,79 @@ export default async function AccountPage() {
     session.user.role === UserRole.PATIENT || session.user.role === UserRole.STUDENT
       ? await listAppointmentsForUser(session.user.id, session.user.role)
       : null;
+  const unreadAppointmentCount = appointmentData?.unreadNotificationCount ?? 0;
+  const hasUnreadAppointments = unreadAppointmentCount > 0;
 
   const unreadMessages = isStudent || isPatient ? await unreadChatCount(session.user) : 0;
 
-  const studentData = isStudent
-    ? await (async () => {
-      const profile = await prisma.studentProfile.findUnique({
+  const studentProfile = isStudent
+    ? await prisma.studentProfile.findUnique({
         where: { userId: session.user.id },
-        select: {
-          id: true,
-          university: true,
-          studyYear: true,
-          bio: true,
-          lastRefreshedAt: true,
-          profileImage: { select: { id: true, updatedAt: true } },
-        },
-      });
-
-      if (!profile) {
-        return {
-          profile: null,
-          activeTreatments: 0,
-          activeLocations: 0,
-        };
-      }
-
-      const activeTreatments = await prisma.studentTreatment.count({
-        where: {
-          studentProfileId: profile.id,
-          deletedAt: null,
-        },
-      });
-      const activeLocations = await prisma.studentLocation.count({
-        where: {
-          studentProfileId: profile.id,
-          deletedAt: null,
-        },
-      });
-
-      return {
-        profile,
-        activeTreatments,
-        activeLocations,
-      };
-    })()
-    : null;
-
-  const profileCompletion = !studentData?.profile
-    ? ui("Profil necompletat")
-    : ui("Profil complet");
-  const patientImage = isPatient
-    ? await prisma.patientProfileImage.findFirst({
-        where: { patientProfile: { userId: session.user.id } },
-        select: { id: true, updatedAt: true },
+        select: { lastRefreshedAt: true },
       })
     : null;
-  const profileImageUrl = isStudent
-    ? studentProfileImageUrl(studentData?.profile?.profileImage)
-    : patientProfileImageUrl(patientImage);
-  const studentBio = compactBio(studentData?.profile?.bio);
-  const patientBio = compactBio(appointmentData?.patientProfile?.bio);
+
+  const studentProfileComplete = Boolean(studentProfile);
+  const patientProfileComplete = Boolean(appointmentData?.patientProfile?.dateOfBirth);
   const publication = isStudent
     ? await getStudentPublicationReadiness(session.user.id)
     : null;
+  const needsPublication = publication && !publication.isPubliclyVisible;
 
   const securityCard = (
     <AccountLinkCard
       href="/cont/securitate"
       icon={ShieldCheck}
-      title={ui("Securitatea contului")}
+      title={ui("Securitate")}
     />
   );
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-4">
-        <header className="dashboard-heading flex items-center gap-3 pb-5">
-          {!isStudent && !isPatient ? (
-            <span className="inline-flex size-10 items-center justify-center rounded-full border bg-card">
-              <UserRound className="size-5" aria-hidden="true" />
-            </span>
-          ) : null}
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {ui("Bun venit,")}{" "}{session.user.name}
-          </h1>
-        </header>
+        <h1 className="sr-only">{ui("Cont")}</h1>
 
-        {studentData ? (
-          <section aria-label={ui("Profil profesional")} className="space-y-4">
+        {isStudent ? (
+          <section
+            aria-label={ui("Profil profesional")}
+            className={`grid gap-4 ${needsPublication ? "md:grid-rows-[1fr_auto_1fr_auto]" : "md:grid-rows-[1fr_1fr_auto]"}`}
+          >
             <AccountLinkCard
               href="/cont/profil-student"
-              avatarUrl={profileImageUrl}
-              title={session.user.name}
-              status={profileCompletion}
-              statusVariant={
-                profileCompletion === ui("Profil complet") ? "success" : "default"
-              }
-            >
-              {studentData.profile ? (
-                <div className={studentBio ? "grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" : undefined}>
-                  {studentBio ? <p className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{studentBio}</p> : null}
-                  <dl className={`grid grid-cols-2 gap-4 ${studentBio ? "sm:border-l sm:pl-5" : "sm:w-fit"}`}>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">{ui("Universitate")}</dt>
-                      <dd className="font-medium">{studentData.profile.university}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">{ui("An de studiu")}</dt>
-                      <dd className="font-medium">{ui("Anul")}{" "}{studentData.profile.studyYear}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ) : (
-                <p className="text-muted-foreground">
-                  {ui("Completează universitatea, anul de studiu și descrierea profesională.")}
-                </p>
-              )}
-            </AccountLinkCard>
+              icon={UserRound}
+              title={ui("Profil")}
+              profileStatus={{
+                complete: studentProfileComplete,
+                label: ui(studentProfileComplete ? "Profil complet" : "Profil necompletat"),
+              }}
+            />
+
+            {needsPublication ? (
+              <p className="px-4 text-sm">
+                <Link
+                  href="/cont/profil-student#vizibilitate-publica"
+                  className="group font-medium underline underline-offset-4"
+                >
+                  {publication.canPublish && !publication.isPublished
+                    ? ui("Publică profilul")
+                    : ui("Verifică cerințele de publicare")}{" "}
+                  <NavigationChevron className="inline-block align-middle" />
+                </Link>
+              </p>
+            ) : null}
 
             <Card className="justify-center">
               <CardContent>
                 <StudentProfileRefreshControl
-                  hasProfile={Boolean(studentData.profile)}
+                  hasProfile={studentProfileComplete}
                   isPublished={publication?.isPublished ?? false}
-                  initialLastRefreshedAt={studentData.profile?.lastRefreshedAt?.toISOString() ?? null}
+                  initialLastRefreshedAt={studentProfile?.lastRefreshedAt?.toISOString() ?? null}
                   initialNow={new Date().toISOString()}
                 />
               </CardContent>
             </Card>
 
-            <div className="grid gap-4">
-              {publication && !publication.isPubliclyVisible ? (
-                <p className="px-4 text-sm">
-                  <Link href="/cont/profil-student#vizibilitate-publica" className="font-medium underline underline-offset-4">
-                    {publication.canPublish && !publication.isPublished
-                      ? ui("Publică profilul")
-                      : ui("Verifică cerințele de publicare")}
-                  </Link>
-                </p>
-              ) : null}
-
-              {securityCard}
-
-            </div>
+            {securityCard}
           </section>
         ) : null}
 
@@ -218,28 +128,20 @@ export default async function AccountPage() {
             <AccountLinkCard
               href="/cont/programari"
               icon={CalendarDays}
-              title={ui("Programările mele")}
-              emphasized={appointmentData.unreadNotificationCount > 0}
+              title={ui("Programări")}
+              emphasized={hasUnreadAppointments}
+              iconBadge={hasUnreadAppointments ? {
+                count: unreadAppointmentCount,
+                label: unreadAppointmentCount === 1
+                  ? ui("O notificare nouă")
+                  : ui("{0} notificări noi", unreadAppointmentCount),
+              } : undefined}
               prefetch={false}
-            >
-              <div className="space-y-1">
-                <p
-                  className={
-                    appointmentData.unreadNotificationCount > 0
-                      ? "font-semibold text-primary"
-                      : "font-medium"
-                  }
-                >
-                  {formatUnreadAppointmentNotifications(
-                    appointmentData.unreadNotificationCount, language,
-                  )}
-                </p>
-              </div>
-            </AccountLinkCard>
+            />
           </section>
         ) : null}
 
-        {studentData ? (
+        {isStudent ? (
           <section aria-label={ui("Calendar")}>
             <AccountLinkCard
               href="/cont/calendar"
@@ -249,7 +151,7 @@ export default async function AccountPage() {
           </section>
         ) : null}
 
-        {studentData ? (
+        {isStudent ? (
           <section
             aria-label={ui("Administrare profesională")}
             className="grid gap-4 md:grid-cols-2"
@@ -258,65 +160,31 @@ export default async function AccountPage() {
               href="/cont/tratamente"
               icon={Stethoscope}
               title={ui("Tratamente")}
-            >
-              <p className="font-medium">
-                {resourceCountLabel(
-                  studentData.activeTreatments,
-                  ui("tratament"),
-                  ui("tratamente"),
-                )}
-              </p>
-            </AccountLinkCard>
+            />
             <AccountLinkCard
               href="/cont/locatii"
               icon={MapPin}
               title={ui("Locații")}
-            >
-              <p className="font-medium">
-                {resourceCountLabel(
-                  studentData.activeLocations,
-                  ui("locație"),
-                  ui("locații"),
-                )}
-              </p>
-            </AccountLinkCard>
+            />
           </section>
         ) : null}
 
         {!isStudent && appointmentData ? (
           <section
             aria-label={ui("Profil și detalii cont")}
-            className="grid gap-4 md:grid-cols-2"
+            className="grid gap-4"
           >
             <AccountLinkCard
               href="/cont/profil-pacient"
-              avatarUrl={profileImageUrl}
-              title={session.user.name}
-              status={
-                appointmentData.patientProfile?.dateOfBirth
-                  ? ui("Profil complet")
-                  : ui("Profil incomplet")
-              }
-              statusVariant={
-                appointmentData.patientProfile?.dateOfBirth
-                  ? "success"
-                  : "default"
-              }
-            >
-              {patientBio ? <p className="text-muted-foreground [overflow-wrap:anywhere]">{patientBio}</p> : null}
-            </AccountLinkCard>
+              icon={UserRound}
+              title={ui("Profil")}
+              profileStatus={{
+                complete: patientProfileComplete,
+                label: ui(patientProfileComplete ? "Profil complet" : "Profil incomplet"),
+              }}
+            />
 
             {securityCard}
-          </section>
-        ) : null}
-
-        {studentData ? (
-          <section aria-label={ui("Resurse arhivate")}>
-            <AccountLinkCard
-              href="/cont/resurse-arhivate"
-              icon={Archive}
-              title={ui("Resurse arhivate")}
-            />
           </section>
         ) : null}
       </div>
