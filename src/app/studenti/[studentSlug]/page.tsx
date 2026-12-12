@@ -4,13 +4,11 @@ import { notFound } from "next/navigation";
 
 import { PublicStudentAvatar } from "@/components/public-students/public-student-avatar";
 import { PublicStudentLocationCard } from "@/components/public-students/public-student-location-card";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
 import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { TranslatableDescription } from "@/components/translations/translatable-description";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { getPublicStudentProfile } from "@/lib/public-students/public-student-service";
 import { getPublishedStudentProfileName, getSeoStudentProfile } from "@/lib/seo/public-data";
 import { studentProfileMetadata } from "@/lib/seo/metadata";
@@ -77,7 +75,7 @@ export default async function PublicStudentProfilePage({
     : profile.treatments;
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <StructuredData data={studentProfileStructuredData(seoProfile, language)} />
       <div className="w-full max-w-6xl space-y-8">
         <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -98,13 +96,11 @@ export default async function PublicStudentProfilePage({
                   `Étudiant en médecine dentaire, année ${profile.studyYear} à ${profile.university}.`)}
               </span>
             </p>
-            <RatingStars {...profile.reviewData.summary} completedAppointmentsCount={profile.completedAppointmentsCount} />
-            <div>
-              <CancellationReputationLabel
-                count={profile.cancellationsLast10}
-                value={formatStudentCancellationReputation(profile.cancellationsLast10, language)}
-              />
-            </div>
+            <RatingStars
+              {...profile.reviewData.summary}
+              completedAppointmentsCount={profile.completedAppointmentsCount}
+              reputation={{ count: profile.cancellationsLast10, role: "STUDENT", showDetails: true }}
+            />
           </div>
         </header>
 

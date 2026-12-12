@@ -1,5 +1,5 @@
 import Link from "@/components/navigation/app-link";
-import { getUiMessages, getLanguage } from "@/lib/language/server";
+import { getUiMessages } from "@/lib/language/server";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
 import type { Metadata } from "next";
 
@@ -8,11 +8,9 @@ import { StudentProfileImageForm } from "@/components/student/student-profile-im
 import { StudentPublicationControl } from "@/components/student/student-publication-control";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
 import { listAppointmentsForUser } from "@/lib/appointments/appointment-service";
-import { formatStudentCancellationReputation } from "@/lib/appointments/student-reputation-label";
 import { prisma } from "@/lib/prisma";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
@@ -37,7 +35,6 @@ function normalizeUniversityName(value: string) {
 
 export default async function StudentProfilePage() {
   const ui = await getUiMessages();
-  const language = await getLanguage();
     const session = await requireStudentPageSession();
 
     const [profile, reviewData, universities, appointmentData, publication] = await Promise.all([
@@ -101,11 +98,7 @@ export default async function StudentProfilePage() {
                         <h1 className="min-w-0">{session.user.name}</h1>
                     </div>
                     <div>
-                        <RatingStars {...reviewData.summary} />
-                        <CancellationReputationLabel
-                          count={cancellationsLast10}
-                          value={formatStudentCancellationReputation(cancellationsLast10, language)}
-                        />
+                        <RatingStars {...reviewData.summary} reputation={{ count: cancellationsLast10, role: "STUDENT", showDetails: true }} />
                     </div>
                 </header>
 

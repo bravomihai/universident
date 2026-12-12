@@ -6,7 +6,6 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { ProfileDescriptionCard } from "@/components/ui/profile-description-card";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { UserRole } from "@/generated/prisma/enums";
@@ -15,7 +14,7 @@ import { ageOnDate } from "@/lib/availability/bucharest-time";
 import { patientProfileAccessWhere } from "@/lib/patient/patient-profile-access";
 import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { prisma } from "@/lib/prisma";
-import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
+import { countLatePatientCancellations, recentPatientCancellationRecords } from "@/lib/appointments/cancellation-reputation";
 import { loadContentTranslations } from "@/lib/translations/content";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
 
@@ -52,20 +51,16 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
   const [reviewData, recentConfirmedAppointments, [bio]] = await Promise.all([
     getPublishedProfileReviews(patient.user.id, "PATIENT"),
     prisma.appointment.findMany({
-      where: { patientProfileId: patient.id, confirmedAt: { not: null } },
-      orderBy: { scheduledStartsAt: "desc" },
-      take: 10,
-      select: { isLateCancellation: true },
+      ...recentPatientCancellationRecords,
+      where: { ...recentPatientCancellationRecords.where, patientProfileId: patient.id },
     }),
     loadContentTranslations([{ field: "patientProfileId", id: patient.id, original: patient.bio }], language),
   ]);
-  const lateCancellationsLast10 = recentConfirmedAppointments.filter(
-    (appointment) => appointment.isLateCancellation,
-  ).length;
+  const lateCancellationsLast10 = countLatePatientCancellations(recentConfirmedAppointments);
   const age = patient.dateOfBirth ? ageOnDate(patient.dateOfBirth, new Date()) : null;
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-5xl space-y-8">
         <header className="space-y-3">
           <div className="flex items-center gap-4">
@@ -79,12 +74,8 @@ export default async function PatientReviewsProfilePage({ params }: Props) {
               {age !== null ? <p className="mt-1 text-muted-foreground">{age}{" "}{ui("ani")}</p> : null}
             </div>
           </div>
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-            <RatingStars {...reviewData.summary} />
-            <CancellationReputationLabel
-              count={lateCancellationsLast10}
-              value={formatLateCancellationReputation(lateCancellationsLast10, language)}
-            />
+          <div>
+            <RatingStars {...reviewData.summary} reputation={{ count: lateCancellationsLast10, role: "PATIENT", showDetails: true }} />
           </div>
           {isOwner ? <Button asChild variant="outline" size="sm"><Link href="/cont/profil-pacient">{ui("Editează profilul")}</Link></Button> : null}
         </header>

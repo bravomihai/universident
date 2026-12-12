@@ -28,6 +28,7 @@ import {
 } from "@/lib/availability/materializer";
 import { queueAppointmentEmails } from "@/lib/appointments/appointment-email-queue";
 import { appointmentConsumesCapacityWhere } from "@/lib/appointments/appointment-service";
+import { countLatePatientCancellations, recentPatientCancellationRecords } from "@/lib/appointments/cancellation-reputation";
 import { prisma } from "@/lib/prisma";
 import {
   availabilityRootLockKey,
@@ -257,7 +258,7 @@ export async function listStudentAvailability(
     throw new AvailabilityDomainError("INVALID_INTERVAL", range.error);
   }
   await ensureStudentSeriesMaterializedThrough(studentProfileId, to, now);
-  return prisma.studentAvailabilitySlot.findMany({
+  const slots = await prisma.studentAvailabilitySlot.findMany({
     where: {
       studentProfileId,
       status: StudentAvailabilitySlotStatus.ACTIVE,
@@ -271,6 +272,25 @@ export async function listStudentAvailability(
     orderBy: { startsAt: "asc" },
     include: slotInclude(now),
   });
+  const patientIds = [...new Set(slots.flatMap((slot) => slot.appointments
+    .filter((appointment) => !appointment.participantDeleted)
+    .map((appointment) => appointment.patientProfileId)))];
+  const patients = patientIds.length ? await prisma.patientProfile.findMany({
+    where: { id: { in: patientIds } },
+    select: { id: true, appointments: recentPatientCancellationRecords },
+  }) : [];
+  const cancellationsByPatient = new Map(
+    patients.map((patient) => [patient.id, countLatePatientCancellations(patient.appointments)]),
+  );
+  return slots.map((slot) => ({
+    ...slot,
+    appointments: slot.appointments.map((appointment) => ({
+      ...appointment,
+      lateCancellationsLast10: appointment.participantDeleted
+        ? null
+        : cancellationsByPatient.get(appointment.patientProfileId) ?? null,
+    })),
+  }));
 }
 
 export async function createAvailability(

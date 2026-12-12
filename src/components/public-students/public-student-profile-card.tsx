@@ -26,6 +26,7 @@ type ProfileCardStudent = {
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating?: RatingSummaryValue;
+  cancellationsLast10: number;
   completedAppointmentsCount?: number | null;
 };
 
@@ -74,6 +75,7 @@ export async function PublicStudentProfileCard({
             <span>{t("Actualizat", "Updated", "Mis à jour le")} <time dateTime={student.refreshedAt}>{refreshedDate.format(new Date(student.refreshedAt))}</time></span>
           ) : null}
           rating={student.rating}
+          cancellationsLast10={student.cancellationsLast10}
           completedAppointmentsCount={student.completedAppointmentsCount}
           className={styles.bottom}
         />

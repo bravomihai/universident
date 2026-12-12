@@ -43,6 +43,7 @@ export type CalendarSlot = {
   offerings: Array<{ id: string; studentTreatment: { id: string; durationMinutes: number; treatment: { name: string; slug: string } } }>;
   appointments: Array<{
     id: string; routeSlug: string; version: number; status: string; scheduledStartsAt: string; scheduledEndsAt: string; patientNameSnapshot: string; patientAgeAtAppointment: number | null; patientNote: string | null;
+    lateCancellationsLast10: number | null;
     patientProfile: { profileSlug: string; user: { reviewsReceived: Array<{ rating: number }> } };
   }>;
 };

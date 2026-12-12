@@ -4,6 +4,7 @@ import type { Language } from "@/lib/language/language";
 import { loadContentTranslations, type LocalizedText } from "@/lib/translations/content";
 import type { Prisma } from "@/generated/prisma/client";
 import type { RatingSummaryValue } from "@/components/reviews/rating-summary";
+import { countStudentCancellations, recentStudentCancellationRecords } from "@/lib/appointments/cancellation-reputation";
 import { prisma } from "@/lib/prisma";
 import { emptyPublicStudentRating, getPublicStudentRatings } from "@/lib/public-students/public-student-ratings";
 import { PUBLIC_STUDENTS_PAGE_SIZE } from "@/lib/public-students/public-student-service";
@@ -41,6 +42,7 @@ export type PublicStudentDirectoryCardData = {
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating: RatingSummaryValue;
+  cancellationsLast10: number;
   completedAppointmentsCount: number | null;
 };
 
@@ -80,6 +82,7 @@ export async function listPublicStudentDirectory({
       select: {
         id: true,
         bio: true,
+        appointments: recentStudentCancellationRecords,
         studentTreatments: {
           where: { deletedAt: null, treatment: { isActive: true } },
           select: { treatment: { select: { name: true, slug: true } } },
@@ -103,6 +106,7 @@ export async function listPublicStudentDirectory({
           treatments: detail.studentTreatments.map(({ treatment }) => treatment).sort((a, b) => a.name.localeCompare(b.name, "ro")),
           refreshedAt: profile.lastRefreshedAt?.toISOString() ?? null,
           rating: ratings.get(profile.user.id) ?? emptyPublicStudentRating,
+          cancellationsLast10: countStudentCancellations(detail.appointments),
           completedAppointmentsCount: profile.showCompletedAppointmentsCount ? profile._count.appointments : null,
         },
       }];

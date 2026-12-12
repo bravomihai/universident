@@ -4,6 +4,7 @@ import { useLanguage, useTranslations } from "@/components/layout/language-provi
 import { languageLocale } from "@/lib/language/language";
 import { Star } from "lucide-react";
 
+import { CancellationReputationIndicator, type CancellationReputation } from "@/components/reviews/cancellation-reputation-indicator";
 import { completedAppointmentCountLabel } from "@/lib/public-students/public-student-directory-order";
 import { cn } from "@/lib/utils";
 
@@ -18,11 +19,13 @@ export function RatingStars({
   completedAppointmentsCount = null,
   showAverageRating = true,
   showReviewCount = true,
+  reputation,
   className,
 }: RatingSummaryValue & {
   completedAppointmentsCount?: number | null;
   showAverageRating?: boolean;
   showReviewCount?: boolean;
+  reputation?: CancellationReputation;
   className?: string;
 }) {
   const language = useLanguage();
@@ -69,6 +72,7 @@ export function RatingStars({
           ) : null}
         </span>
       ) : null}
+      {reputation ? <CancellationReputationIndicator {...reputation} /> : null}
     </span>
   );
 }

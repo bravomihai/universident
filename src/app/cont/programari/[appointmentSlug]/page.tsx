@@ -18,6 +18,12 @@ import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { appointmentCounterpart } from "@/lib/appointments/appointment-card-data";
 import { getAppointmentForUser } from "@/lib/appointments/appointment-service";
 import {
+  countLatePatientCancellations,
+  countStudentCancellations,
+  recentPatientCancellationRecords,
+  recentStudentCancellationRecords,
+} from "@/lib/appointments/cancellation-reputation";
+import {
   appointmentDisplayStatus,
   appointmentNeedsAttention,
   hasAppointmentReview,
@@ -50,6 +56,17 @@ export default async function AppointmentDetailPage({ params }: Props) {
     ? (await loadContentTranslations([{ field: "reviewId", id: ownReview.id, original: ownReview.comment }], language))[0]
     : null;
   const counterpart = appointmentCounterpart(appointment, role, language);
+  const cancellationCount = appointment.participantDeleted
+    ? undefined
+    : role === "STUDENT"
+      ? countLatePatientCancellations(await prisma.appointment.findMany({
+          ...recentPatientCancellationRecords,
+          where: { ...recentPatientCancellationRecords.where, patientProfileId: appointment.patientProfileId },
+        }))
+      : countStudentCancellations(await prisma.appointment.findMany({
+          ...recentStudentCancellationRecords,
+          where: { ...recentStudentCancellationRecords.where, studentProfileId: appointment.studentProfileId },
+        }));
   const sharedAppointmentHistory = role === "STUDENT" && !appointment.participantDeleted
     ? await prisma.appointment.findMany({
         where: {
@@ -97,6 +114,7 @@ export default async function AppointmentDetailPage({ params }: Props) {
               counterpart={counterpart}
               role={role}
               language={language}
+              cancellationCount={cancellationCount}
             />
             {!appointment.participantDeleted ? <div className="border-t pt-5 empty:hidden">
               <AppointmentActions

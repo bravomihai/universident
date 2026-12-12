@@ -16,6 +16,12 @@ import { queueAppointmentEmails } from "@/lib/appointments/appointment-email-que
 import { appointmentNotificationAcknowledgementWhere } from "@/lib/appointments/appointment-notification";
 import { appointmentReviewIsAllowed } from "@/lib/appointments/appointment-presentation";
 import {
+  countLatePatientCancellations,
+  countStudentCancellations,
+  recentPatientCancellationRecords,
+  recentStudentCancellationRecords,
+} from "@/lib/appointments/cancellation-reputation";
+import {
   createAppointmentRouteSlug,
   createPatientProfileSlug,
 } from "@/lib/appointments/appointment-route-slug";
@@ -639,14 +645,10 @@ export async function listAppointmentsForUser(
       include: privateAppointmentInclude(userId),
     });
     const recentConfirmedAppointments = await prisma.appointment.findMany({
-      where: { patientProfileId: patient.id, confirmedAt: { not: null } },
-      orderBy: { scheduledStartsAt: "desc" },
-      take: 10,
-      select: { isLateCancellation: true },
+      ...recentPatientCancellationRecords,
+      where: { ...recentPatientCancellationRecords.where, patientProfileId: patient.id },
     });
-    const lateCancellationsLast10 = recentConfirmedAppointments.filter(
-      (appointment) => appointment.isLateCancellation,
-    ).length;
+    const lateCancellationsLast10 = countLatePatientCancellations(recentConfirmedAppointments);
     return {
       appointments,
       patientProfile: patient,
@@ -675,15 +677,10 @@ export async function listAppointmentsForUser(
     include: privateAppointmentInclude(userId),
   });
   const recentConfirmedAppointments = await prisma.appointment.findMany({
-    where: { studentProfileId: student.id, confirmedAt: { not: null } },
-    orderBy: { scheduledStartsAt: "desc" },
-    take: 10,
-    select: { status: true },
+    ...recentStudentCancellationRecords,
+    where: { ...recentStudentCancellationRecords.where, studentProfileId: student.id },
   });
-    const cancellationsLast10 = recentConfirmedAppointments.filter(
-      (appointment) =>
-        appointment.status === AppointmentStatus.CANCELLED_BY_STUDENT,
-    ).length;
+    const cancellationsLast10 = countStudentCancellations(recentConfirmedAppointments);
     return {
       appointments,
       patientProfile: null,

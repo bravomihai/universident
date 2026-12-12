@@ -592,6 +592,9 @@ export function StudentAvailabilityEditorDialog({
                     <RatingStars
                       averageRating={average}
                       reviewCount={reviews.length}
+                      reputation={appointment.lateCancellationsLast10 == null
+                        ? undefined
+                        : { count: appointment.lateCancellationsLast10, role: "PATIENT" }}
                     />
                     <Button asChild variant="outline" size="sm">
                       <a

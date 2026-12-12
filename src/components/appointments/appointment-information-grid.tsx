@@ -64,11 +64,12 @@ function DetailPanel({ icon: Icon, title, children, className }: {
   );
 }
 
-export function AppointmentInformationGrid({ appointment, counterpart, role, language = "ro" }: {
+export function AppointmentInformationGrid({ appointment, counterpart, role, language = "ro", cancellationCount }: {
   appointment: AppointmentCardSource;
   counterpart: AppointmentCounterpart;
   role: "STUDENT" | "PATIENT";
   language?: Language;
+  cancellationCount?: number;
 }) {
   const ui = uiMessages(language);
   const isPatientProfile = role === "STUDENT";
@@ -92,7 +93,14 @@ export function AppointmentInformationGrid({ appointment, counterpart, role, lan
       {!appointment.participantDeleted ? (
         <>
           <div className="mt-3">
-            <RatingStars {...counterpart.summary} showAverageRating={!isPatientProfile} className="gap-1.5" />
+            <RatingStars
+              {...counterpart.summary}
+              showAverageRating={!isPatientProfile}
+              className="gap-1.5"
+              reputation={cancellationCount === undefined
+                ? undefined
+                : { count: cancellationCount, role: isPatientProfile ? "PATIENT" : "STUDENT" }}
+            />
           </div>
           {!counterpart.href ? (
             <p className="mt-2 text-sm text-muted-foreground">{ui("Profilul nu este disponibil public.")}</p>

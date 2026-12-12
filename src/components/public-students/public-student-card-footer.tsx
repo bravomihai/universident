@@ -11,11 +11,13 @@ import styles from "./public-student-card-layout.module.css";
 export async function PublicStudentCardFooter({
   lead,
   rating,
+  cancellationsLast10,
   completedAppointmentsCount,
   className,
 }: {
   lead?: ReactNode;
   rating?: RatingSummaryValue;
+  cancellationsLast10: number;
   completedAppointmentsCount?: number | null;
   className?: string;
 }) {
@@ -25,7 +27,12 @@ export async function PublicStudentCardFooter({
       {lead ? <div className={styles.lead}>{lead}</div> : null}
       {rating ? (
         <div className={styles.rating}>
-          <RatingStars {...rating} showReviewCount={false} className="flex-nowrap" />
+          <RatingStars
+            {...rating}
+            reputation={{ count: cancellationsLast10, role: "STUDENT" }}
+            showReviewCount={false}
+            className="flex-nowrap"
+          />
         </div>
       ) : null}
       {completedAppointmentsCount != null ? (
