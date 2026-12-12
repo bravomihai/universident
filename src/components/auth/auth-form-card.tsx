@@ -22,7 +22,7 @@ export function AuthFormCard({
   children,
 }: AuthFormCardProps) {
   return (
-    <main id="main-content" className="app-page auth-page flex flex-1 items-start justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex items-start justify-center px-4 sm:px-6">
       <div className="auth-frame w-full max-w-md md:max-w-xl">
         <Card className="auth-card w-full">
           <CardHeader className="gap-4">

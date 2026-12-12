@@ -115,11 +115,9 @@ export default async function TeamPage() {
   const storySections = getStorySections(t);
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <article className="w-full max-w-6xl" aria-labelledby="team-title">
-        <header className="mb-8 sm:mb-10">
-          <h1 id="team-title">{t(...teamTitle)}</h1>
-        </header>
+        <h1 id="team-title" className="sr-only">{t(...teamTitle)}</h1>
 
         <div className={styles.teamGrid}>
           {teamMembers.map((member) => {
@@ -163,7 +161,7 @@ export default async function TeamPage() {
                     </h2>
                     <div className="max-w-3xl space-y-3 pl-8 text-muted-foreground leading-relaxed">
                       {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                      {section.tagline && <p className="font-semibold text-primary">{section.tagline}</p>}
+                      {section.tagline && <p className="font-semibold text-card-foreground dark:text-white">{section.tagline}</p>}
                     </div>
                   </section>
                 );

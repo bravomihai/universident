@@ -45,7 +45,7 @@ export default async function NewStudentLocationPage() {
     !studentProfile || cities.length === 0;
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-6">
         <div className="card-adjacent">
           <div className="flex items-center gap-3">

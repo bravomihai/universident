@@ -11,7 +11,7 @@ import { UserRole } from "@/generated/prisma/enums";
 
 export async function generateMetadata() {
   const ui = await getUiMessages();
-  return { title: ui("Securitatea contului") };
+  return { title: ui("Securitate") };
 }
 
 type AccountSecurityPageProps = {
@@ -37,13 +37,9 @@ export default async function AccountSecurityPage({
   const emailChangeError = firstValue(params.error);
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-4xl space-y-6">
-        <header>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {ui("Securitatea contului")}
-          </h1>
-        </header>
+        <h1 className="sr-only">{ui("Securitate")}</h1>
 
         <section className="grid gap-4 md:grid-cols-2">
           <Card>

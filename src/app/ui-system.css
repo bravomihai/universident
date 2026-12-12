@@ -14,6 +14,24 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
   background: color-mix(in srgb, var(--background) 96%, var(--card));
 }
 .site-header > div { min-height: var(--site-header-height); }
+.site-brand {
+  --brand-image-max-width: 11rem;
+  --brand-link-end-padding: .5rem;
+  --brand-image-width: clamp(0px, 100cqw - var(--brand-link-end-padding), var(--brand-image-max-width));
+}
+/* Match the crop, wordmark offset, and letter height in the 1600 × 320 header asset. */
+.site-brand-mark { width: calc(var(--brand-image-width) * .23); }
+.site-brand-title {
+  margin-inline-start: calc(var(--brand-image-width) * .019375);
+  font-size: calc(var(--brand-image-width) * .138);
+  line-height: 1.15;
+}
+@media (min-width: 340px) and (max-width: 365px) {
+  .site-brand { --brand-link-end-padding: 0px; }
+}
+@media (min-width: 640px) {
+  .site-brand { --brand-image-max-width: 13rem; }
+}
 
 /* Default controls are 44px; prominent navigation and CTA controls are 48px. */
 .universident-app [data-slot="button"] {

@@ -93,8 +93,8 @@ export function navigationBackLabel(href: string, language: Language = "ro"): st
     "/cont/profil-student": profile,
     "/cont/tratamente": t("Înapoi la tratamente", "Back to treatments", "Retour aux traitements"),
     "/cont/locatii": t("Înapoi la locații", "Back to locations", "Retour aux lieux de consultation"),
-    "/cont/resurse-arhivate": t("Înapoi la resursele arhivate", "Back to archived resources", "Retour aux ressources archivées"),
-    "/cont/securitate": t("Înapoi la securitatea contului", "Back to account security", "Retour à la sécurité du compte"),
+    "/cont/resurse-arhivate": t("Înapoi la arhivă", "Back to the archive", "Retour aux archives"),
+    "/cont/securitate": t("Înapoi la securitate", "Back to security", "Retour à la sécurité"),
   };
   const back = t("Înapoi", "Back", "Retour");
   if (!path) return back;

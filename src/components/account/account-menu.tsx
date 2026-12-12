@@ -73,7 +73,7 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
             <DropdownMenuItem asChild>
                 <Link href="/cont/programari">
                     <CalendarDays />
-                    {t("Programările mele", "My appointments", "Mes rendez-vous")}
+                    {t("Programări", "Appointments", "Rendez-vous")}
                 </Link>
             </DropdownMenuItem>
 
