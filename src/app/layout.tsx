@@ -60,7 +60,7 @@ export default async function RootLayout({
       <head>
         <BrandFaviconLinks />
       </head>
-      <body className="universident-app flex min-h-full flex-col">
+      <body className="universident-app flex min-h-full flex-col" spellCheck={false}>
         <a className="skip-to-content" href="#main-content">
           {t("Mergi la conținut", "Skip to content", "Aller au contenu")}
         </a>
