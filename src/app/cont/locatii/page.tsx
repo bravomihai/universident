@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ArchiveLinkButton } from "@/components/account/archive-link-button";
 import { getUiMessages } from "@/lib/language/server";
 import { StudentLocationsManager } from "@/components/student/student-locations-manager";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function StudentLocationsPage() {
   const session = await requireStudentPageSession();
+  const ui = await getUiMessages();
   const studentProfile = await prisma.studentProfile.findUnique({
     where: {
       userId: session.user.id,
@@ -60,12 +62,13 @@ export default async function StudentLocationsPage() {
     })) ?? [];
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-6">
         <StudentLocationsManager
           initialLocations={locations}
           hasStudentProfile={Boolean(studentProfile)}
         />
+        <ArchiveLinkButton href="/cont/resurse-arhivate/locatii" label={ui("Arhiva locațiilor")} />
       </div>
     </main>
   );

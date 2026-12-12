@@ -1,4 +1,3 @@
-import { MapPin, Stethoscope } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -10,8 +9,8 @@ import { requireStudentPageSession } from "@/lib/student/student-page-session";
 type ArchivePageProps = { params: Promise<{ category: string }> };
 
 const archiveCategories = {
-  locatii: { kind: "location", title: "Locații arhivate", icon: MapPin },
-  tratamente: { kind: "treatment", title: "Tratamente arhivate", icon: Stethoscope },
+  locatii: { kind: "location", title: "Locații arhivate" },
+  tratamente: { kind: "treatment", title: "Tratamente arhivate" },
 } as const;
 
 async function getCategory(params: ArchivePageProps["params"]) {
@@ -69,7 +68,7 @@ async function loadArchive(kind: "location" | "treatment", studentProfileId: str
 }
 
 export default async function ArchivedResourceCategoryPage({ params }: ArchivePageProps) {
-  const [{ kind, title, icon: Icon }, session, ui] = await Promise.all([
+  const [{ kind, title }, session, ui] = await Promise.all([
     getCategory(params), requireStudentPageSession(), getUiMessages(),
   ]);
   const studentProfile = await prisma.studentProfile.findUnique({
@@ -79,14 +78,9 @@ export default async function ArchivedResourceCategoryPage({ params }: ArchivePa
   const archive = await loadArchive(kind, studentProfile?.id);
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-8">
-        <header className="card-adjacent flex items-center gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border bg-card">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
-          <h1 className="text-3xl font-semibold tracking-tight">{ui(title)}</h1>
-        </header>
+        <h1 className="sr-only">{ui(title)}</h1>
         <StudentArchivedResourcesManager key={kind} archive={archive} hasStudentProfile={studentProfile !== null} />
       </div>
     </main>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ArchiveLinkButton } from "@/components/account/archive-link-button";
 import { getUiMessages } from "@/lib/language/server";
 import { StudentTreatmentsManager } from "@/components/student/student-treatments-manager";
 import { prisma } from "@/lib/prisma";
@@ -17,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function StudentTreatmentsPage() {
   const session = await requireStudentPageSession();
+  const ui = await getUiMessages();
   const studentProfile = await prisma.studentProfile.findUnique({
     where: {
       userId: session.user.id,
@@ -49,12 +51,13 @@ export default async function StudentTreatmentsPage() {
   }));
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-6">
         <StudentTreatmentsManager
           initialTreatments={treatments}
           hasStudentProfile={Boolean(studentProfile)}
         />
+        <ArchiveLinkButton href="/cont/resurse-arhivate/tratamente" label={ui("Arhiva tratamentelor")} />
       </div>
     </main>
   );
