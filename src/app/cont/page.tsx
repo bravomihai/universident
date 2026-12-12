@@ -2,7 +2,6 @@ import {
   Archive,
   CalendarDays,
   MapPin,
-  RefreshCw,
   ShieldCheck,
   Stethoscope,
   UserRound,
@@ -180,14 +179,8 @@ export default async function AccountPage() {
               )}
             </AccountLinkCard>
 
-            <Card>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
-                    <RefreshCw className="size-4" aria-hidden="true" />
-                  </span>
-                  <h2 className="min-w-0 font-semibold">{ui("Actualizarea profilului")}</h2>
-                </div>
+            <Card className="justify-center">
+              <CardContent>
                 <StudentProfileRefreshControl
                   hasProfile={Boolean(studentData.profile)}
                   isPublished={publication?.isPublished ?? false}
