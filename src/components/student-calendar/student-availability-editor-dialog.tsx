@@ -6,21 +6,12 @@ import { CalendarClock, MapPin, Repeat2, Stethoscope, Trash2 } from "lucide-reac
 import { useRef, useState, type FormEvent } from "react";
 
 import { AppointmentActions } from "@/components/appointments/appointment-actions";
+import { AppointmentReasonDialog } from "@/components/appointments/appointment-reason-dialog";
 import { RatingStars } from "@/components/reviews/rating-summary";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useTransientMessage } from "@/components/ui/use-transient-message";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -160,6 +151,8 @@ export function StudentAvailabilityEditorDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useTransientMessage();
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const occupied = Boolean(slot?.appointments.length);
   const affectsAppointments =
@@ -271,20 +264,21 @@ export function StudentAvailabilityEditorDialog({
     else onOpenChange(false);
   }
 
-  async function remove(scope: EditScope) {
-    setError(null);
-    const deletionAffectsAppointments =
-      occupied || (scope === "SERIES" && seriesHasAppointments);
-    if (deletionAffectsAppointments && reason.trim().length < 20) {
-      setError("Motivul anulării trebuie să aibă minimum 20 de caractere.");
-      return;
+  function openDeleteConfirmation() {
+    setDeleteReason("");
+    setDeleteError(null);
+    setDeleteConfirmationOpen(true);
+  }
+
+  async function remove() {
+    setDeleteError(null);
+    const explanation = affectsAppointments ? deleteReason.trim() || null : null;
+    const result = await onDelete(editScope, explanation);
+    if (result) setDeleteError(result);
+    else {
+      setDeleteConfirmationOpen(false);
+      onOpenChange(false);
     }
-    const result = await onDelete(
-      scope,
-      deletionAffectsAppointments ? reason.trim() : null,
-    );
-    if (result) setError(result);
-    else onOpenChange(false);
   }
 
   const deleteLabel = editScope === "SERIES" ? ui("Șterge seria") : ui("Șterge apariția");
@@ -418,8 +412,7 @@ export function StudentAvailabilityEditorDialog({
                     }`}
                   >
                     <label className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={checked}
                         disabled={!fits || !editable || pending}
                         onChange={(event) =>
@@ -555,10 +548,10 @@ export function StudentAvailabilityEditorDialog({
               </div>
             ) : null}
 
-            {occupied || seriesHasAppointments ? (
+            {affectsAppointments ? (
               <div className="space-y-2">
                 <Label htmlFor="availability-reason">
-                  {ui("Motivul anulării programărilor")}
+                  {ui("Motivul modificării")}
                 </Label>
                 <AutosizeTextarea
                   id="availability-reason"
@@ -569,7 +562,7 @@ export function StudentAvailabilityEditorDialog({
                   onChange={(event) => setReason(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  {ui("Este obligatoriu când acțiunea afectează cereri sau programări; acestea sunt anulate, nu mutate.")}
+                  {ui("La salvarea modificărilor, cererile și programările afectate vor fi anulate. Motivul este obligatoriu.")}
                 </p>
               </div>
             ) : null}
@@ -640,7 +633,7 @@ export function StudentAvailabilityEditorDialog({
                     type="button"
                     variant="destructive"
                     disabled={pending}
-                    onClick={() => setDeleteConfirmationOpen(true)}
+                    onClick={openDeleteConfirmation}
                   >
                     <Trash2 />
                     {deleteLabel}
@@ -672,38 +665,19 @@ export function StudentAvailabilityEditorDialog({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <AppointmentReasonDialog
         open={deleteConfirmationOpen}
-        onOpenChange={setDeleteConfirmationOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive">
-              <Trash2 />
-            </AlertDialogMedia>
-            <AlertDialogTitle>
-              {editScope === "SERIES"
-                ? ui("Ștergi întreaga serie?")
-                : ui("Ștergi această apariție?")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {editScope === "SERIES"
-                ? ui("Toate aparițiile viitoare ale seriei vor dispărea din calendar. Programările afectate vor fi anulate.")
-                : ui("Apariția selectată va dispărea din calendar. Celelalte apariții ale seriei rămân neschimbate.")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{ui("Păstrează")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={pending}
-              onClick={() => void remove(editScope)}
-            >
-              {deleteLabel}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={ui(editScope === "SERIES" ? "Ștergi întreaga serie?" : "Ștergi această apariție?")}
+        icon={Trash2}
+        confirmLabel={deleteLabel}
+        showExplanation={affectsAppointments}
+        value={deleteReason}
+        error={deleteError}
+        pending={pending}
+        onValueChange={(value) => { setDeleteReason(value); setDeleteError(null); }}
+        onCancel={() => setDeleteConfirmationOpen(false)}
+        onConfirm={() => void remove()}
+      />
     </>
   );
 }

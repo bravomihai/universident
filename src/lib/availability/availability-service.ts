@@ -185,13 +185,17 @@ async function resolveActiveAppointments(
   reason: string | null,
   actorUserId: string,
   now: Date,
+  operation: "edit" | "cancel",
 ) {
-  if (appointments.length > 0 && !reason) {
+  if (operation === "edit" && appointments.length > 0 && !reason) {
     throw new AvailabilityDomainError(
       "SLOT_OCCUPIED_REASON_REQUIRED",
       "Intervalul conține cereri sau programări. Scrie motivul anulării înainte de a continua.",
     );
   }
+  const reasonCodes = operation === "cancel"
+    ? { pending: "AVAILABILITY_CANCELLED", confirmed: "STUDENT_AVAILABILITY_CANCELLED" }
+    : { pending: "AVAILABILITY_CHANGED", confirmed: "STUDENT_AVAILABILITY_CHANGED" };
   for (const appointment of appointments) {
     const pending = appointment.status === AppointmentStatus.PENDING;
     const status = pending ? AppointmentStatus.REJECTED : AppointmentStatus.CANCELLED_BY_STUDENT;
@@ -200,7 +204,7 @@ async function resolveActiveAppointments(
       data: {
         status,
         statusReason: reason,
-        statusReasonCode: pending ? "AVAILABILITY_CHANGED" : "STUDENT_AVAILABILITY_CHANGED",
+        statusReasonCode: pending ? reasonCodes.pending : reasonCodes.confirmed,
         statusChangedAt: now,
         statusChangedByUserId: actorUserId,
         rejectedAt: pending ? now : undefined,
@@ -491,6 +495,7 @@ export async function updateAvailability(
           input.appointmentReason,
           actorUserId,
           now,
+          "edit",
         );
 
         const retainedIds = affected
@@ -577,6 +582,7 @@ export async function updateAvailability(
         input.appointmentReason,
         actorUserId,
         now,
+        "edit",
       );
 
       if (slot.appointments.length === 0) {
@@ -687,7 +693,7 @@ export async function cancelAvailability(
           appointment.pendingExpiresAt > now),
       ),
     );
-    await resolveActiveAppointments(transaction, appointments, input.appointmentReason, actorUserId, now);
+    await resolveActiveAppointments(transaction, appointments, input.appointmentReason, actorUserId, now, "cancel");
 
     const occupiedIds = affected.filter((item) => item.appointments.length > 0).map((item) => item.id);
     const emptyIds = affected.filter((item) => item.appointments.length === 0).map((item) => item.id);
