@@ -212,7 +212,7 @@ export function SignUpForm({
           </PendingSubmitButton>
           <p className="text-center text-sm text-muted-foreground">
             {t("Ai deja cont?", "Already have an account?", "Vous avez déjà un compte ?")}{" "}
-            <Link href="/autentificare" className="font-medium text-foreground underline underline-offset-4">
+            <Link href="/autentificare" className="font-medium text-foreground">
               {t("Autentifică-te", "Sign in", "Connectez-vous")}
             </Link>.
           </p>
