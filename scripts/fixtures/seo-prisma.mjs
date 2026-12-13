@@ -104,6 +104,8 @@ function model(rows, extra = {}) {
 globalThis.prisma = new Proxy({
   // Better Auth probes this optional metadata before using the read-only double.
   _runtimeDataModel: undefined,
+  // The authentication extension only changes user creation, which this SEO fixture never performs.
+  $extends: () => globalThis.prisma,
   studentProfile: model(profiles), studentAvailabilitySlot: model(blocks), studentAvailabilitySeries: model([]),
   contentTranslation: model([]),
   treatment: model([treatment, { ...treatment, id: 'empty-treatment', slug: 'consultatie', name: 'Consultație' }]),

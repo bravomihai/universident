@@ -173,16 +173,19 @@ await withServer('production', async (get) => {
   assert.match(directoryPageTwo.body, /Descriere publică fără ore disponibile/);
   assert.match(directoryPageTwo.body, /Tratament vizibil de test/);
   assert.doesNotMatch(directoryPageTwo.body, /Tratament (arhivat|inactiv) de test/);
-  for (const sort of ["rating", "completed"]) {
-    const sorted = await get("/studenti?sortare=" + sort);
-    assert.equal(sorted.response.status, 200);
-    const first = sorted.body.indexOf('href="/studenti/student-verificare-2"');
-    const second = sorted.body.indexOf('href="/studenti/student-verificare-1"');
-    const hidden = sorted.body.indexOf('href="/studenti/student-verificare-0"');
-    assert.ok(first >= 0 && first < second && second < hidden, sort);
-    assert.match(sorted.body, /24 de programări finalizate/);
-    assert.doesNotMatch(sorted.body, /30 de programări finalizate/);
+  for (const [path, destination] of [
+    ['/studenti?sortare=rating', '/studenti'],
+    ['/studenti?sortare=completed&pagina=2', '/studenti?pagina=2'],
+  ]) {
+    const legacy = await get(path);
+    assert.equal(legacy.response.status, 307, path);
+    assert.equal(legacy.response.headers.get('location'), destination, path);
   }
+  const directory = await get('/studenti');
+  assert.equal(directory.response.status, 200);
+  const profilePositions = [0, 1, 2].map((id) => directory.body.indexOf(`href="/studenti/student-verificare-${id}"`));
+  assert.ok(profilePositions.every((position) => position >= 0));
+  assert.deepEqual(profilePositions, [...profilePositions].sort((a, b) => a - b));
   const shownCount = await get("/studenti/student-verificare-2");
   assert.match(shownCount.body, /24 de programări finalizate/);
   const hiddenCount = await get("/studenti/student-verificare-0");
@@ -191,7 +194,7 @@ await withServer('production', async (get) => {
   assert.match(home.body, /<form[^>]*action="\/studenti"/);
   for (const result of [
     home,
-    await get("/studenti"),
+    directory,
     await get("/studenti?tratament=igienizare&oras=cluj-napoca"),
   ]) {
     assert.equal(result.response.status, 200);
