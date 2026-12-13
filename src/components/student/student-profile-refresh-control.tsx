@@ -2,11 +2,19 @@
 
 import type { UiMessages } from "@/lib/language/ui-messages";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
-import { RefreshCw } from "lucide-react";
+import { Clock3, Info, RefreshCw } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { PROFILE_REFRESH_COOLDOWN_MS } from "@/lib/student-profile/profile-refresh";
 
 type StudentProfileRefreshControlProps = {
@@ -23,19 +31,19 @@ type RefreshResponse = {
 };
 
 function remainingTimeLabel(milliseconds: number, ui: UiMessages) {
-  if (milliseconds <= 0) return ui("Actualizarea este disponibilă acum.");
-
-  const totalMinutes = Math.ceil(milliseconds / 60000);
+  const totalMinutes = Math.ceil(milliseconds / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  const compact = hours > 0
+    ? ui("{0} h", Math.ceil(totalMinutes / 60))
+    : ui("{0} min", minutes);
+  const full = hours === 0
+    ? ui("Mai sunt {0} min până la următoarea actualizare.", minutes)
+    : minutes
+      ? ui("Mai sunt {0} h și {1} min până la următoarea actualizare.", hours, minutes)
+      : ui("Mai sunt {0} h până la următoarea actualizare.", hours);
 
-  if (hours === 0) {
-    return ui("Mai sunt {0} min până la următoarea actualizare.", minutes);
-  }
-
-  return minutes
-    ? ui("Mai sunt {0} h și {1} min până la următoarea actualizare.", hours, minutes)
-    : ui("Mai sunt {0} h până la următoarea actualizare.", hours);
+  return { compact, full };
 }
 
 export function StudentProfileRefreshControl({
@@ -53,7 +61,6 @@ export function StudentProfileRefreshControl({
   );
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -73,7 +80,6 @@ export function StudentProfileRefreshControl({
 
     setIsPending(true);
     setErrorMessage(null);
-    setStatusMessage(null);
 
     try {
       const response = await fetch("/api/student-profile/refresh", {
@@ -94,9 +100,6 @@ export function StudentProfileRefreshControl({
         return;
       }
 
-      setStatusMessage(
-        "Profilul a fost actualizat și repoziționat în rezultate.",
-      );
       router.refresh();
     } catch {
       setErrorMessage(
@@ -111,41 +114,77 @@ export function StudentProfileRefreshControl({
     ? ui("Salvează mai întâi informațiile profesionale.")
     : !isPublished
       ? ui("Publică profilul pentru a-l putea actualiza în rezultate.")
-      : remainingTimeLabel(remainingMilliseconds, ui);
+      : cooldownActive ? null : ui("Actualizarea este disponibilă acum.");
+  const countdown = hasProfile && isPublished && cooldownActive
+    ? remainingTimeLabel(remainingMilliseconds, ui)
+    : null;
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {ui("Actualizarea manuală repoziționează profilul înaintea profilurilor actualizate mai demult. Este disponibilă o dată la 20 de ore.")}
-      </p>
+    <div className="@container">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-3 @2xl:grid-cols-[minmax(0,1fr)_auto_auto] @2xl:gap-x-6">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3 @2xl:items-center">
+          <span className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30 @2xl:mt-0">
+            <RefreshCw className="size-4" aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="flex min-h-11 min-w-0 items-center font-semibold [overflow-wrap:anywhere] @2xl:min-h-0">{ui("Actualizarea profilului")}</h2>
+            {countdown ? (
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted-foreground tabular-nums" title={countdown.full}>
+                <Clock3 className="size-3.5" aria-hidden="true" />
+                <span aria-hidden="true">{countdown.compact}</span>
+                <span className="sr-only" aria-live="polite">{countdown.full}</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
+        {availabilityMessage ? (
+          <p className="col-span-full text-sm font-medium @2xl:pl-12" aria-live="polite">{availabilityMessage}</p>
+        ) : null}
 
-      <p className="text-sm font-medium" aria-live="polite">
-        {availabilityMessage}
-      </p>
+        <Button
+          type="button"
+          className="col-span-full @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1"
+          disabled={!canRefresh}
+          onClick={() => void refreshProfile()}
+        >
+          <RefreshCw
+            className={isPending ? "animate-spin" : undefined}
+            aria-hidden="true"
+          />
+          {isPending ? ui("Se actualizează...") : ui("Actualizează profilul")}
+        </Button>
 
-      <Button
-        type="button"
-        disabled={!canRefresh}
-        onClick={() => void refreshProfile()}
-      >
-        <RefreshCw
-          className={isPending ? "animate-spin" : undefined}
-          aria-hidden="true"
-        />
-        {isPending ? ui("Se actualizează...") : ui("Actualizează profilul")}
-      </Button>
+        {errorMessage ? (
+          <p role="alert" className="col-span-full text-sm text-destructive">
+            {localizeFeedback(errorMessage)}
+          </p>
+        ) : null}
 
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
-
-      {statusMessage ? (
-        <p role="status" className="text-sm text-foreground">
-          {localizeFeedback(statusMessage)}
-        </p>
-      ) : null}
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="col-start-2 row-start-1 size-11 self-start text-muted-foreground @2xl:col-start-3 @2xl:self-center"
+              aria-label={ui("Despre actualizarea profilului")}
+            >
+              <Info className="size-5" aria-hidden="true" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Info className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {ui("Actualizarea profilului")}
+              </DialogTitle>
+              <DialogDescription>
+                {ui("Actualizarea mută profilul înaintea celor actualizate mai demult.")}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   );
 }

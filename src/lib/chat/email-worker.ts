@@ -1,13 +1,13 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { createBrandedEmailHtml } from "@/lib/email/branded-template";
 import {
   EMAIL_LEASE_MS,
   EMAIL_MAX_ATTEMPTS,
   EMAIL_MAX_RETRY_AGE_MS,
   EMAIL_OVERDUE_MS,
   emailRetryDueAt,
-  escapeEmailHtml,
   getTransactionalEmailConfig,
   sendResendEmail,
   type EmailEnvelope,
@@ -21,8 +21,13 @@ type ChatEmailPayload = EmailEnvelope & { url: string };
 export function chatEmailContent(url: string) {
   return {
     subject: "Ai mesaje noi pe Universident",
-    text: `Ai mesaje necitite într-o conversație pe Universident.\n\nDeschide conversația: ${url}\n\nPentru a răspunde, autentifică-te pe Universident.`,
-    html: `<!doctype html><html lang="ro"><body style="font-family:Arial,sans-serif;background:#f4f4f5;color:#18181b;padding:24px"><div style="max-width:560px;margin:auto;background:white;border-radius:16px;padding:32px"><h1 style="font-size:24px">Ai mesaje noi</h1><p>Ai mesaje necitite într-o conversație pe Universident.</p><p style="margin:28px 0"><a href="${escapeEmailHtml(url)}" style="background:#18181b;color:white;padding:12px 18px;border-radius:10px;text-decoration:none">Deschide conversația</a></p><p>Pentru a răspunde, autentifică-te pe Universident.</p></div></body></html>`,
+    text: `Ai mesaje necitite.\nDeschide conversația: ${url}`,
+    html: createBrandedEmailHtml({
+      title: "Mesaje noi",
+      message: "Ai mesaje necitite.",
+      actionLabel: "Deschide conversația",
+      actionUrl: url,
+    }),
   };
 }
 

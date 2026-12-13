@@ -1,6 +1,6 @@
 import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
-import { CalendarDays, History, Stethoscope, UserRound } from "lucide-react";
+import { Check, History, Stethoscope } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
@@ -9,25 +9,25 @@ import { getUiMessages, getLanguage } from "@/lib/language/server";
 import { AppointmentActions } from "@/components/appointments/appointment-actions";
 import { AppointmentInformationGrid } from "@/components/appointments/appointment-information-grid";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
-import { formatAppointmentInterval } from "@/components/appointments/appointment-status";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
 import { ExpandableReviewComment } from "@/components/reviews/expandable-review-comment";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  clickableCardIndicatorClassName,
-  clickableCardLinkClassName,
-} from "@/components/ui/clickable-card-styles";
+import { clickableCardLinkClassName } from "@/components/ui/clickable-card-styles";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { UserRole } from "@/generated/prisma/enums";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { appointmentCounterpart } from "@/lib/appointments/appointment-card-data";
 import { getAppointmentForUser } from "@/lib/appointments/appointment-service";
 import {
+  countLatePatientCancellations,
+  countStudentCancellations,
+  recentPatientCancellationRecords,
+  recentStudentCancellationRecords,
+} from "@/lib/appointments/cancellation-reputation";
+import {
   appointmentDisplayStatus,
   appointmentNeedsAttention,
   hasAppointmentReview,
 } from "@/lib/appointments/appointment-presentation";
-import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
 import { TranslationRefresh } from "@/components/translations/translation-refresh";
 import { loadContentTranslations } from "@/lib/translations/content";
 import { prisma } from "@/lib/prisma";
@@ -56,71 +56,66 @@ export default async function AppointmentDetailPage({ params }: Props) {
     ? (await loadContentTranslations([{ field: "reviewId", id: ownReview.id, original: ownReview.comment }], language))[0]
     : null;
   const counterpart = appointmentCounterpart(appointment, role, language);
-  const studentPatientContext = role === "STUDENT" && !appointment.participantDeleted
-    ? await (async () => {
-        const [history, recentConfirmedAppointments] = await Promise.all([
-          prisma.appointment.findMany({
-            where: {
-              patientProfileId: appointment.patientProfileId,
-              studentProfileId: appointment.studentProfileId,
-              id: { not: appointment.id },
-            },
-            orderBy: { scheduledStartsAt: "desc" },
-            take: 10,
-            select: {
-              routeSlug: true,
-              scheduledStartsAt: true,
-              treatmentNameSnapshot: true,
-              status: true,
-            },
-          }),
-          prisma.appointment.findMany({
-            where: { patientProfileId: appointment.patientProfileId, confirmedAt: { not: null } },
-            orderBy: { scheduledStartsAt: "desc" },
-            take: 10,
-            select: { isLateCancellation: true },
-          }),
-        ]);
-        return {
-          history,
-          lateCancellationsLast10: recentConfirmedAppointments.filter(
-            (recentAppointment) => recentAppointment.isLateCancellation,
-          ).length,
-        };
-      })()
+  const cancellationCount = appointment.participantDeleted
+    ? undefined
+    : role === "STUDENT"
+      ? countLatePatientCancellations(await prisma.appointment.findMany({
+          ...recentPatientCancellationRecords,
+          where: { ...recentPatientCancellationRecords.where, patientProfileId: appointment.patientProfileId },
+        }))
+      : countStudentCancellations(await prisma.appointment.findMany({
+          ...recentStudentCancellationRecords,
+          where: { ...recentStudentCancellationRecords.where, studentProfileId: appointment.studentProfileId },
+        }));
+  const sharedAppointmentHistory = role === "STUDENT" && !appointment.participantDeleted
+    ? await prisma.appointment.findMany({
+        where: {
+          patientProfileId: appointment.patientProfileId,
+          studentProfileId: appointment.studentProfileId,
+          id: { not: appointment.id },
+        },
+        orderBy: { scheduledStartsAt: "desc" },
+        take: 10,
+        select: {
+          routeSlug: true,
+          scheduledStartsAt: true,
+          scheduledEndsAt: true,
+          treatmentNameSnapshot: true,
+          status: true,
+          participantDeleted: true,
+          reviews: { where: { authorRole: role }, select: { authorRole: true } },
+        },
+      })
     : null;
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
-      <div className="w-full max-w-4xl space-y-6">
-        <header className="flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border bg-card">
-            <Stethoscope className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1>{treatmentSnapshotName(appointment.treatmentNameSnapshot, language)}</h1>
-            <p className="mt-2 text-muted-foreground">{ui("Detaliile programării tale")}</p>
-          </div>
-        </header>
-
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
+      <div className="w-full max-w-4xl space-y-6 [--text-card-title:1.25rem]">
         <Card>
-          <CardHeader className="gap-3">
-            <div className="heading-actions flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>{ui("Programarea ta")}</CardTitle>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Stethoscope className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <h1 data-slot="card-title" className="font-heading">
+                  {treatmentSnapshotName(appointment.treatmentNameSnapshot, language)}
+                </h1>
+              </div>
               <AppointmentStatusBadge
                 language={language}
                 status={appointmentDisplayStatus(appointment)}
                 needsAttention={appointmentNeedsAttention(appointment, role)}
+                compact
               />
             </div>
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>{formatAppointmentInterval(appointment.scheduledStartsAt, appointment.scheduledEndsAt, language)}</span>
-            </p>
           </CardHeader>
           <CardContent className="space-y-5">
-            <AppointmentInformationGrid appointment={appointment} counterpart={counterpart} language={language} />
-            {appointment.confirmedAt ? <Button asChild variant="outline"><Link href={`/cont/mesaje/${appointment.chatSlug}`} prefetch={false}>{role === "PATIENT" ? ui("Mesaje cu studentul") : ui("Mesaje cu pacientul")} &gt;</Link></Button> : null}
+            <AppointmentInformationGrid
+              appointment={appointment}
+              counterpart={counterpart}
+              role={role}
+              language={language}
+              cancellationCount={cancellationCount}
+            />
             {!appointment.participantDeleted ? <div className="border-t pt-5 empty:hidden">
               <AppointmentActions
                 appointmentSlug={appointment.routeSlug}
@@ -140,8 +135,9 @@ export default async function AppointmentDetailPage({ params }: Props) {
             <CardHeader>
               <div className="heading-actions flex flex-wrap items-center justify-between gap-3">
                 <CardTitle>{ui("Recenzia ta")}</CardTitle>
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  {ui("Salvată")}
+                <span className="inline-flex shrink-0" title={ui("Salvată")}>
+                  <Check className="size-[18px] text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                  <span className="sr-only">{ui("Salvată")}</span>
                 </span>
               </div>
             </CardHeader>
@@ -152,14 +148,14 @@ export default async function AppointmentDetailPage({ params }: Props) {
               {ownReview.comment ? (
                 <>
                   {ownComment?.pending ? <TranslationRefresh key={language} /> : null}
-                  <ExpandableReviewComment key={language} comment={ownReview.comment}
+                  <ExpandableReviewComment key={language} comment={ownReview.comment} className="[&>p]:text-base"
                     translation={ownComment?.translation} originalLanguage={ownComment?.originalLanguage} />
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
+                <p className="text-base text-muted-foreground">{ui("Ai trimis ratingul fără comentariu.")}</p>
               )}
               {!ownReview.publishedAt ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {ui("Recenzia este salvată și va deveni vizibilă după ce răspunde și cealaltă persoană.")}
                 </p>
               ) : null}
@@ -167,58 +163,49 @@ export default async function AppointmentDetailPage({ params }: Props) {
           </Card>
         ) : null}
 
-        {studentPatientContext ? (
+        {sharedAppointmentHistory !== null ? (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserRound className="size-4" aria-hidden="true" />{ui("Contextul pacientului")}
+              <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+                <History className="size-4" aria-hidden="true" />{ui("Istoric între voi")}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="rounded-xl border bg-muted/15 p-4">
-                <CancellationReputationLabel
-                  count={studentPatientContext.lateCancellationsLast10}
-                  value={formatLateCancellationReputation(studentPatientContext.lateCancellationsLast10, language)}
-                />
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {ui("Sunt luate în calcul ultimele 10 programări confirmate ale pacientului. O anulare este târzie dacă pacientul anulează cu mai puțin de două ore înainte; cererile retrase nu intră în indicator.")}
-                </p>
-              </div>
-              <div>
-                <h3 className="card-adjacent mb-3 flex items-center gap-2 font-medium">
-                  <History className="size-4 text-muted-foreground" aria-hidden="true" />{ui("Istoric între voi")}
-                </h3>
-                {studentPatientContext.history.length ? (
-                  <ul className="space-y-2" role="list">
-                    {studentPatientContext.history.map((item) => (
-                      <li key={item.routeSlug}>
-                        <Link
-                          href={`/cont/programari/${encodeURIComponent(item.routeSlug)}`}
-                          className={clickableCardLinkClassName}
-                        >
-                          <div className="ui-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-[var(--card-radius)] border bg-muted/15 p-4">
-                            <div className="min-w-0 flex-1">
-                              <p className="break-words text-sm font-medium">{treatmentSnapshotName(item.treatmentNameSnapshot, language)}</p>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {new Intl.DateTimeFormat(languageLocale[language], {
-                                  dateStyle: "medium",
-                                  timeZone: "Europe/Bucharest",
-                                }).format(item.scheduledStartsAt)}
-                              </p>
-                            </div>
-                            <AppointmentStatusBadge status={item.status} language={language} />
-                            <span className={clickableCardIndicatorClassName} aria-hidden="true">&gt;</span>
+            <CardContent>
+              {sharedAppointmentHistory.length ? (
+                <ul className="space-y-2" role="list">
+                  {sharedAppointmentHistory.map((item) => (
+                    <li key={item.routeSlug}>
+                      <Link
+                        href={`/cont/programari/${encodeURIComponent(item.routeSlug)}`}
+                        className={clickableCardLinkClassName}
+                      >
+                        <div className="ui-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-[var(--card-radius)] border bg-muted/15 p-4">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-base font-medium">{treatmentSnapshotName(item.treatmentNameSnapshot, language)}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {new Intl.DateTimeFormat(languageLocale[language], {
+                                dateStyle: "medium",
+                                timeZone: "Europe/Bucharest",
+                              }).format(item.scheduledStartsAt)}
+                            </p>
                           </div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="rounded-xl border bg-muted/15 p-4 text-sm text-muted-foreground">
-                    {ui("Nu aveți alte programări.")}
-                  </p>
-                )}
-              </div>
+                          <AppointmentStatusBadge
+                            status={appointmentDisplayStatus(item)}
+                            needsAttention={appointmentNeedsAttention(item, role)}
+                            compact
+                            language={language}
+                          />
+                          <NavigationChevron className="text-muted-foreground" />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-xl border bg-muted/15 p-4 text-base text-muted-foreground">
+                  {ui("Nu aveți alte programări.")}
+                </p>
+              )}
             </CardContent>
           </Card>
         ) : null}

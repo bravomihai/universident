@@ -5,13 +5,13 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AppointmentEmailKind } from "@/generated/prisma/enums";
 import { hasAppointmentReview } from "@/lib/appointments/appointment-presentation";
+import { createBrandedEmailHtml } from "@/lib/email/branded-template";
 import {
   EMAIL_LEASE_MS,
   EMAIL_MAX_ATTEMPTS,
   EMAIL_MAX_RETRY_AGE_MS,
   EMAIL_OVERDUE_MS,
   emailRetryDueAt,
-  escapeEmailHtml,
   getTransactionalEmailConfig,
   sendResendEmail,
   type EmailEnvelope,
@@ -21,45 +21,57 @@ import { prisma } from "@/lib/prisma";
 const emailCopy = {
   REQUEST_CREATED: {
     subject: "Ai primit o cerere nouă de programare pe Universident",
-    message: "Ai o cerere de programare în așteptare. Deschide contul pentru detalii și pentru a răspunde.",
+    title: "Cerere nouă",
+    message: "Ai primit o cerere de programare.",
   },
   CONFIRMED: {
     subject: "Cererea ta a fost confirmată pe Universident",
-    message: "Studentul a acceptat cererea ta. Detaliile programării sunt disponibile în cont.",
+    title: "Programare confirmată",
+    message: "Studentul ți-a confirmat programarea.",
   },
   REJECTED: {
     subject: "Cererea ta a fost refuzată pe Universident",
-    message: "Cererea ta de programare a fost refuzată. Poți vedea detaliile în cont.",
+    title: "Cerere refuzată",
+    message: "Cererea ta de programare a fost refuzată.",
   },
   CANCELLED_BY_PATIENT: {
     subject: "Pacientul a anulat o programare pe Universident",
-    message: "Pacientul a anulat o programare. Poți vedea detaliile în cont.",
+    title: "Programare anulată",
+    message: "Pacientul a anulat programarea.",
   },
   CANCELLED_BY_STUDENT: {
     subject: "Studentul a anulat programarea ta pe Universident",
-    message: "Studentul a anulat programarea ta. Poți vedea detaliile în cont.",
+    title: "Programare anulată",
+    message: "Studentul ți-a anulat programarea.",
   },
   STUDENT_REVIEW: {
     subject: "Înregistrează rezultatul programării pe Universident",
-    message: "Ora de final a programării a trecut. Înregistrează rezultatul și lasă o recenzie în cont.",
+    title: "Înregistrează rezultatul",
+    message: "Programarea s-a încheiat. Înregistrează rezultatul și lasă o recenzie.",
   },
   PATIENT_REVIEW: {
     subject: "Lasă o recenzie pe Universident",
-    message: "Programarea a fost marcată ca finalizată. Poți lăsa o recenzie în cont.",
+    title: "Lasă o recenzie",
+    message: "Programarea a fost finalizată. Lasă o recenzie.",
   },
-} satisfies Record<AppointmentEmailKind, { subject: string; message: string }>;
+} satisfies Record<AppointmentEmailKind, { subject: string; title: string; message: string }>;
 
 type AppointmentEmailPayload = EmailEnvelope & { kind: AppointmentEmailKind; url: string };
 
 export function deliverAppointmentEmail({ kind, url, ...envelope }: AppointmentEmailPayload) {
-  const { subject, message } = emailCopy[kind];
+  const { subject, title, message } = emailCopy[kind];
   return sendResendEmail({
     ...envelope,
     subject,
     text: `${message}
 
-Deschide programările: ${url}`,
-    html: `<p>${message}</p><p><a href="${escapeEmailHtml(url)}">Deschide programările</a></p>`,
+Vezi programările: ${url}`,
+    html: createBrandedEmailHtml({
+      title,
+      message,
+      actionLabel: "Vezi programările",
+      actionUrl: url,
+    }),
   });
 }
 

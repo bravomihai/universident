@@ -54,6 +54,18 @@ export function parseStatusReason(value: unknown): ParseResult<string> {
   return { ok: true, data: reason };
 }
 
+export function parseOptionalAppointmentExplanation(value: unknown): ParseResult<string | null> {
+  if (value === undefined || value === null) return { ok: true, data: null };
+  if (typeof value !== "string") {
+    return { ok: false, error: "Explicația trebuie să fie text." };
+  }
+  const reason = value.trim();
+  if (reason.length > 500) {
+    return { ok: false, error: "Explicația poate avea cel mult 500 de caractere." };
+  }
+  return { ok: true, data: reason || null };
+}
+
 export function parsePatientNote(value: unknown): ParseResult<string | null> {
   if (value === undefined || value === null || value === "") {
     return { ok: true, data: null };
@@ -180,7 +192,7 @@ export function parseAppointmentActionInput(value: unknown) {
 
   let reason: string | null = null;
   if (value.action === "REJECT" || value.action === "CANCEL") {
-    const parsedReason = parseStatusReason(value.reason);
+    const parsedReason = parseOptionalAppointmentExplanation(value.reason);
     if (!parsedReason.ok) return parsedReason;
     reason = parsedReason.data;
   }

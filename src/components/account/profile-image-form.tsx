@@ -1,12 +1,11 @@
 "use client";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
-import { ImagePlus, Trash2 } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
+import { Pencil } from "lucide-react";
 import {
   type ChangeEvent,
   type SubmitEvent,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -14,15 +13,16 @@ import {
 
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-const maximumImageBytes = 2 * 1024 * 1024;
-const acceptedImageTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  MAX_PROFILE_IMAGE_BYTES,
+  validateProfileImage,
+} from "@/lib/student-profile/profile-image-validation";
 
 type ProfileImageFormProps = {
   name: string;
@@ -47,51 +47,57 @@ export function ProfileImageForm({
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const router = useRouter();
-  const imageInputId = useId();
+  const imageErrorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [invalidFile, setInvalidFile] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
   function resetSelection() {
     setSelectedFile(null);
-    setPreviewUrl(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function selectImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0] ?? null;
+  function handleOpenChange(nextOpen: boolean) {
+    if (isPending) return;
+    if (!nextOpen) {
+      resetSelection();
+      setInvalidFile(false);
+      setErrorMessage(null);
+    }
+    setOpen(nextOpen);
+  }
+
+  async function selectImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    setSelectedFile(null);
+    setInvalidFile(false);
     setErrorMessage(null);
     setStatusMessage(null);
+    if (!file) return;
 
-    if (!file) {
-      resetSelection();
-      return;
+    let valid = false;
+    try {
+      if (file.size <= MAX_PROFILE_IMAGE_BYTES) {
+        valid = validateProfileImage(new Uint8Array(await file.arrayBuffer())).ok;
+      }
+    } catch {
+      // An unreadable file uses the same feedback as an invalid image.
     }
 
-    if (!acceptedImageTypes.has(file.type)) {
+    if (inputRef.current !== input || input.files?.[0] !== file) return;
+    if (!valid) {
       resetSelection();
-      setErrorMessage("Folosește o imagine JPEG, PNG sau WebP.");
-      return;
-    }
-
-    if (file.size > maximumImageBytes) {
-      resetSelection();
-      setErrorMessage("Imaginea poate avea cel mult 2 MB.");
+      setInvalidFile(true);
       return;
     }
 
     setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
   }
 
   async function uploadImage(event: SubmitEvent<HTMLFormElement>) {
@@ -122,6 +128,7 @@ export function ProfileImageForm({
       setCurrentImageUrl(result.imageUrl);
       resetSelection();
       setStatusMessage("Fotografia de profil a fost salvată.");
+      setOpen(false);
       router.refresh();
     } catch {
       setErrorMessage(
@@ -136,6 +143,7 @@ export function ProfileImageForm({
     if (!currentImageUrl || isPending) return;
 
     setIsPending(true);
+    setInvalidFile(false);
     setErrorMessage(null);
     setStatusMessage(null);
 
@@ -157,6 +165,7 @@ export function ProfileImageForm({
       setStatusMessage(
         "Fotografia a fost ștearsă. Profilul folosește din nou inițialele.",
       );
+      setOpen(false);
       router.refresh();
     } catch {
       setErrorMessage(
@@ -167,70 +176,80 @@ export function ProfileImageForm({
     }
   }
 
-  return (
-    <form className="space-y-4" onSubmit={uploadImage}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <ProfileAvatar
-          name={name}
-          imageUrl={previewUrl ?? currentImageUrl}
-          className="size-24 text-2xl"
-        />
+  const dialogTitle = ui("Schimbă fotografia de profil");
 
-        <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor={imageInputId}>{ui("Alege fotografia")}</Label>
-          <Input
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={dialogTitle}
+          className="group relative flex shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <ProfileAvatar name={name} imageUrl={currentImageUrl} className="size-16 text-xl sm:size-20 sm:text-2xl" />
+          <span className="absolute -right-0.5 -bottom-0.5 inline-flex size-6 items-center justify-center rounded-full border bg-background/85 text-foreground transition group-hover:bg-background group-focus-visible:bg-background" aria-hidden="true">
+            <Pencil className="size-3" />
+          </span>
+        </button>
+      </DialogTrigger>
+      <span className="sr-only" role="status">{statusMessage ? localizeFeedback(statusMessage) : null}</span>
+      <DialogContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+      >
+        <DialogTitle className="sr-only">{dialogTitle}</DialogTitle>
+        <form className="grid gap-2 sm:grid-cols-2" onSubmit={uploadImage}>
+          <input
             ref={inputRef}
-            id={imageInputId}
             name="image"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={!canUpload || isPending}
             onChange={selectImage}
+            hidden
           />
-          <p className="text-xs text-muted-foreground">
-            {ui("JPEG, PNG sau WebP, între 64 și 4096 px, maximum 2 MB.")}
-          </p>
-          {!canUpload && unavailableMessage ? (
-            <p className="text-xs text-muted-foreground">
-              {unavailableMessage}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          disabled={!selectedFile || !canUpload || isPending}
-        >
-          <ImagePlus aria-hidden="true" />
-          {isPending ? ui("Se salvează...") : ui("Salvează fotografia")}
-        </Button>
-
-        {currentImageUrl ? (
           <Button
             type="button"
             variant="outline"
-            disabled={isPending}
+            disabled={!canUpload || isPending}
+            aria-invalid={invalidFile || undefined}
+            aria-describedby={invalidFile ? imageErrorId : undefined}
+            onClick={() => inputRef.current?.click()}
+          >
+            {ui("Alege fotografia")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={!currentImageUrl || isPending}
             onClick={() => void deleteImage()}
           >
-            <Trash2 aria-hidden="true" />
             {ui("Șterge fotografia")}
           </Button>
-        ) : null}
-      </div>
-
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
-
-      {statusMessage ? (
-        <p role="status" className="text-sm text-foreground">
-          {localizeFeedback(statusMessage)}
-        </p>
-      ) : null}
-    </form>
+          <Button
+            type="submit"
+            className="w-full sm:col-span-2"
+            disabled={!selectedFile || !canUpload || isPending}
+            aria-label={isPending ? undefined : ui("Salvează fotografia")}
+          >
+            {isPending ? ui("Se salvează...") : ui("Salvează")}
+          </Button>
+          {selectedFile ? (
+            <p role="status" className="sr-only">{selectedFile.name}</p>
+          ) : null}
+          {invalidFile ? (
+            <p id={imageErrorId} role="alert" className="text-xs text-destructive sm:col-span-2">
+              {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
+            </p>
+          ) : null}
+          {!canUpload && unavailableMessage ? (
+            <p className="text-xs text-muted-foreground sm:col-span-2">{unavailableMessage}</p>
+          ) : null}
+          {errorMessage ? (
+            <p role="alert" className="text-sm text-destructive sm:col-span-2">{localizeFeedback(errorMessage)}</p>
+          ) : null}
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

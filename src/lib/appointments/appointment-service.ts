@@ -16,12 +16,14 @@ import { queueAppointmentEmails } from "@/lib/appointments/appointment-email-que
 import { appointmentNotificationAcknowledgementWhere } from "@/lib/appointments/appointment-notification";
 import { appointmentReviewIsAllowed } from "@/lib/appointments/appointment-presentation";
 import {
-  createAppointmentRouteSlug,
-  createPatientProfileSlug,
-} from "@/lib/appointments/appointment-route-slug";
+  countLatePatientCancellations,
+  countStudentCancellations,
+  recentPatientCancellationRecords,
+  recentStudentCancellationRecords,
+} from "@/lib/appointments/cancellation-reputation";
+import { createAppointmentRouteSlug } from "@/lib/appointments/appointment-route-slug";
 import { ageOnDate } from "@/lib/availability/bucharest-time";
 import { generateSmartBookingSlots } from "@/lib/availability/smart-booking-slots";
-import { parsePatientProfileInput } from "@/lib/patient/patient-profile-input";
 import { policyConfirmations } from "@/lib/account/policy-confirmations";
 import { publiclyEligibleStudentProfileWhere } from "@/lib/student-publication/student-publication-readiness";
 import { prisma } from "@/lib/prisma";
@@ -283,37 +285,21 @@ export function appointmentConsumesCapacityWhere(now: Date): Prisma.AppointmentW
   };
 }
 
-async function getOrCreatePatientProfile(
+async function requirePatientProfileWithBirthDate(
   transaction: Prisma.TransactionClient,
-  user: { id: string; name: string },
-  dateOfBirthInput: string | null,
+  userId: string,
 ) {
-  let profile = await transaction.patientProfile.findUnique({
-    where: { userId: user.id },
+  const profile = await transaction.patientProfile.findUnique({
+    where: { userId },
+    select: { id: true, dateOfBirth: true },
   });
-  if (dateOfBirthInput && !profile?.dateOfBirth) {
-    const parsed = parsePatientProfileInput({ dateOfBirth: dateOfBirthInput });
-    if (!parsed.ok) throw new AppointmentDomainError("PROFILE_REQUIRED", parsed.error);
-    profile = profile
-      ? await transaction.patientProfile.update({
-          where: { id: profile.id },
-          data: { dateOfBirth: parsed.data.dateOfBirth },
-        })
-      : await transaction.patientProfile.create({
-          data: {
-            userId: user.id,
-            profileSlug: createPatientProfileSlug(user.name),
-            dateOfBirth: parsed.data.dateOfBirth,
-          },
-        });
-  }
   if (!profile?.dateOfBirth) {
     throw new AppointmentDomainError(
       "PROFILE_REQUIRED",
       "Completează data nașterii înainte de a trimite cererea.",
     );
   }
-  return profile;
+  return { id: profile.id, dateOfBirth: profile.dateOfBirth };
 }
 
 function isUniqueConflict(error: unknown) {
@@ -358,6 +344,7 @@ function idempotencyHashes(
       input.offeringId,
       input.startsAt.toISOString(),
       input.patientNote,
+      // Include the legacy field so previously submitted requests still replay.
       input.dateOfBirth,
     ])),
   };
@@ -381,11 +368,7 @@ export async function createAppointmentRequest(
         const now = options.now ?? new Date();
         await lockSchedulingKeys(transaction, [patientBookingLockKey(patientUser.id)]);
         await options.afterPatientLock?.();
-        const patient = await getOrCreatePatientProfile(
-          transaction,
-          patientUser,
-          input.dateOfBirth,
-        );
+        const patient = await requirePatientProfileWithBirthDate(transaction, patientUser.id);
         const existingIdempotent = await transaction.appointment.findUnique({
           where: { idempotencyKeyHash: hashes.keyHash },
           select: {
@@ -518,7 +501,7 @@ export async function createAppointmentRequest(
             "Lasă recenzia pentru programarea anterioară înainte de a trimite o cerere nouă.",
           );
         }
-        const age = ageOnDate(patient.dateOfBirth!, selected.startsAt);
+        const age = ageOnDate(patient.dateOfBirth, selected.startsAt);
         if (age < 18 || age > 130) {
           throw new AppointmentDomainError(
             "PROFILE_REQUIRED",
@@ -639,14 +622,10 @@ export async function listAppointmentsForUser(
       include: privateAppointmentInclude(userId),
     });
     const recentConfirmedAppointments = await prisma.appointment.findMany({
-      where: { patientProfileId: patient.id, confirmedAt: { not: null } },
-      orderBy: { scheduledStartsAt: "desc" },
-      take: 10,
-      select: { isLateCancellation: true },
+      ...recentPatientCancellationRecords,
+      where: { ...recentPatientCancellationRecords.where, patientProfileId: patient.id },
     });
-    const lateCancellationsLast10 = recentConfirmedAppointments.filter(
-      (appointment) => appointment.isLateCancellation,
-    ).length;
+    const lateCancellationsLast10 = countLatePatientCancellations(recentConfirmedAppointments);
     return {
       appointments,
       patientProfile: patient,
@@ -675,15 +654,10 @@ export async function listAppointmentsForUser(
     include: privateAppointmentInclude(userId),
   });
   const recentConfirmedAppointments = await prisma.appointment.findMany({
-    where: { studentProfileId: student.id, confirmedAt: { not: null } },
-    orderBy: { scheduledStartsAt: "desc" },
-    take: 10,
-    select: { status: true },
+    ...recentStudentCancellationRecords,
+    where: { ...recentStudentCancellationRecords.where, studentProfileId: student.id },
   });
-    const cancellationsLast10 = recentConfirmedAppointments.filter(
-      (appointment) =>
-        appointment.status === AppointmentStatus.CANCELLED_BY_STUDENT,
-    ).length;
+    const cancellationsLast10 = countStudentCancellations(recentConfirmedAppointments);
     return {
       appointments,
       patientProfile: null,

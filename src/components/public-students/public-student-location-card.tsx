@@ -3,9 +3,9 @@ import Link from "@/components/navigation/app-link";
 
 import {
   clickableCardClassName,
-  clickableCardIndicatorClassName,
   clickableCardLinkClassName,
 } from "@/components/ui/clickable-card-styles";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { publicStudentBookingHref } from "@/lib/public-students/public-student-booking-links";
 import type { PublicStudentLocationDto } from "@/lib/public-students/public-student-service";
 import { treatmentSupervisionLabel } from "@/lib/student-profile/supervision-label";
@@ -52,7 +52,7 @@ export function PublicStudentLocationCard({
         </p>
         <span className="mt-3 flex items-center justify-between gap-3 text-sm font-semibold text-foreground">
           {t("Alege o programare", "Book an appointment", "Prendre rendez-vous")}
-          <span className={clickableCardIndicatorClassName} aria-hidden="true">{">"}</span>
+          <NavigationChevron />
         </span>
       </div>
     </Link>

@@ -3,9 +3,8 @@
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useState } from "react";
 
-import { AuthFormField } from "@/components/auth/auth-form-field";
+import { SecurityFormField } from "@/components/account/security-form-field";
 import { Button } from "@/components/ui/button";
-import { PasswordInput } from "@/components/ui/password-input";
 
 export function DeleteAccountForm() {
   const localizeFeedback = useUiFeedback();
@@ -44,14 +43,29 @@ export function DeleteAccountForm() {
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      <AuthFormField htmlFor="deletion-password" label={ui("Parola actuală")}>
-        <PasswordInput id="deletion-password" name="currentPassword" autoComplete="current-password" maxLength={128} required disabled={pending} />
-      </AuthFormField>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <SecurityFormField
+          id="deletion-password"
+          label={ui("Parola actuală")}
+          name="currentPassword"
+          autoComplete="current-password"
+          maxLength={128}
+          disabled={pending}
+          password
+          required
+        />
+        <Button
+          type="submit"
+          variant="destructive"
+          size="lg"
+          className="whitespace-normal lg:min-w-64"
+          disabled={pending}
+        >
+          {pending ? ui("Se trimite...") : ui("Trimite linkul de ștergere")}
+        </Button>
+      </div>
       {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       {sent ? <p role="status" className="text-sm text-muted-foreground">{ui("Am trimis un link la adresa ta de email. Contul rămâne activ până confirmi ștergerea.")}</p> : null}
-      <Button type="submit" variant="destructive" className="w-full" disabled={pending}>
-        {pending ? ui("Se trimite...") : ui("Trimite linkul de confirmare")}
-      </Button>
     </form>
   );
 }

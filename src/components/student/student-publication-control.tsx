@@ -1,14 +1,15 @@
 "use client";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
-import { ExternalLink, Globe2 } from "lucide-react";
+import { Globe2 } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
-import { useState } from "react";
+import { Switch } from "radix-ui";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import type { StudentPublicationRequirement } from "@/lib/student-publication/student-publication-readiness";
-import { cn } from "@/lib/utils";
 
 type StudentPublicationControlState = {
   isPublished: boolean;
@@ -20,7 +21,6 @@ type StudentPublicationControlState = {
 
 type StudentPublicationControlProps = {
   initialState: StudentPublicationControlState;
-  className?: string;
 };
 
 type PublicationResponse = {
@@ -39,15 +39,18 @@ function publicationLabel(state: StudentPublicationControlState) {
 
 export function StudentPublicationControl({
   initialState,
-  className,
 }: StudentPublicationControlProps) {
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const router = useRouter();
-  const [state, setState] = useState(initialState);
+  const titleId = useId();
+  const [publicationUpdate, setPublicationUpdate] = useState<{
+    source: StudentPublicationControlState;
+    state: StudentPublicationControlState;
+  } | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const state = publicationUpdate?.source === initialState ? publicationUpdate.state : initialState;
   const label = publicationLabel(state);
 
   async function updatePublication(isPublished: boolean) {
@@ -55,7 +58,6 @@ export function StudentPublicationControl({
 
     setIsPending(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
       const response = await fetch("/api/student-profile/publication", {
@@ -67,12 +69,15 @@ export function StudentPublicationControl({
 
       if (!response.ok) {
         if (result.missingRequirements) {
-          setState((current) => ({
-            ...current,
-            canPublish: false,
-            isPubliclyVisible: false,
-            missingRequirements: result.missingRequirements ?? [],
-          }));
+          setPublicationUpdate({
+            source: initialState,
+            state: {
+              ...state,
+              canPublish: false,
+              isPubliclyVisible: false,
+              missingRequirements: result.missingRequirements,
+            },
+          });
         }
         setErrorMessage(
           result.error ?? "Vizibilitatea profilului nu a putut fi actualizată.",
@@ -80,17 +85,15 @@ export function StudentPublicationControl({
         return;
       }
 
-      setState((current) => ({
-        ...current,
-        isPublished: result.isPublished ?? isPublished,
-        isPubliclyVisible: result.isPubliclyVisible ?? isPublished,
-        publicPath: result.publicPath ?? current.publicPath,
-      }));
-      setSuccessMessage(
-        isPublished
-          ? "Profilul profesional este acum public."
-          : "Profilul a fost retras din publicare. Datele profesionale au fost păstrate.",
-      );
+      setPublicationUpdate({
+        source: initialState,
+        state: {
+          ...state,
+          isPublished: result.isPublished ?? isPublished,
+          isPubliclyVisible: result.isPubliclyVisible ?? isPublished,
+          publicPath: result.publicPath ?? state.publicPath,
+        },
+      });
       router.refresh();
     } catch {
       setErrorMessage("A apărut o eroare de conexiune. Încearcă din nou.");
@@ -100,95 +103,67 @@ export function StudentPublicationControl({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3 border-t pt-4", className)}>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[auto_auto_minmax(0,1fr)] md:gap-x-5">
       <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
           <Globe2 className="size-4" aria-hidden="true" />
         </span>
-        <h2 className="min-w-0 flex-1 font-semibold">{ui("Vizibilitate publică")}</h2>
+        <h2 id={titleId} className="min-w-0 flex-1 font-semibold">{ui("Vizibilitate publică")}</h2>
         <span
-          className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-            label === "Publicat"
-              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : label === "Necesită completări"
-                ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                : "bg-muted/30"
-          }`}
+          role="status"
+          className={label === "Necesită completări"
+            ? "rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-300"
+            : "sr-only"}
         >
           {ui(label)}
         </span>
       </div>
 
-      {state.isPubliclyVisible ? (
-        <p className="text-sm text-muted-foreground">
-          {ui("Retragerea oprește afișarea publică și nu șterge datele profesionale.")}
-        </p>
-      ) : state.missingRequirements.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            {ui("Pentru ca profilul să fie vizibil, completează:")}
-          </p>
-          <ul className="space-y-1 text-sm">
-            {state.missingRequirements.map((requirement) => (
-              <li key={requirement.code}>
-                <Link
-                  href={requirement.href}
-                  className="font-medium underline underline-offset-4"
-                >
-                  {localizeFeedback(requirement.message)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {ui("Profilul este complet, dar nu este vizibil public până când alegi să îl publici.")}
-        </p>
-      )}
+      <Switch.Root
+        aria-labelledby={titleId}
+        checked={state.isPublished}
+        disabled={isPending || (!state.isPublished && !state.canPublish)}
+        aria-busy={isPending}
+        onCheckedChange={(checked) => void updatePublication(checked)}
+        className="group/switch col-start-2 row-start-1 inline-flex h-(--control-height) shrink-0 cursor-pointer items-center justify-self-end rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:justify-self-start"
+      >
+        <span className="inline-flex h-6 w-10 items-center rounded-full border border-muted-foreground/40 bg-muted p-0.5 transition-colors group-data-[state=checked]/switch:border-primary group-data-[state=checked]/switch:bg-primary motion-reduce:transition-none">
+          <Switch.Thumb className="size-4 shrink-0 rounded-full bg-card-foreground transition-transform data-[state=checked]:translate-x-4 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none" />
+        </span>
+      </Switch.Root>
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        {state.isPubliclyVisible && state.publicPath ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={state.publicPath}>
-              {ui("Vezi profilul public")}
-              <ExternalLink aria-hidden="true" />
-            </Link>
-          </Button>
-        ) : null}
+      {state.isPubliclyVisible && state.publicPath ? (
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="col-span-full w-full px-2 sm:px-3 md:col-span-1 md:col-start-3 md:row-start-1 md:w-auto md:justify-self-end"
+        >
+          <Link href={state.publicPath}>
+            {ui("Vezi profilul")}
+            <NavigationChevron />
+          </Link>
+        </Button>
+      ) : null}
 
-        {state.canPublish && !state.isPublished ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={isPending}
-            onClick={() => void updatePublication(true)}
-          >
-            {isPending ? ui("Se publică...") : ui("Publică profilul")}
-          </Button>
-        ) : null}
-
-        {state.isPublished ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => void updatePublication(false)}
-          >
-            {isPending ? ui("Se retrage...") : ui("Retrage din publicare")}
-          </Button>
-        ) : null}
-      </div>
+      {!state.isPubliclyVisible && state.missingRequirements.length > 0 ? (
+        <ul className="col-span-full space-y-1 text-sm">
+          {state.missingRequirements.map((requirement) => (
+            <li key={requirement.code}>
+              <Link
+                href={requirement.href}
+                className="font-medium underline underline-offset-4"
+              >
+                {localizeFeedback(requirement.message)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="col-span-full text-sm text-destructive">
           {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
-      {successMessage ? (
-        <p role="status" aria-live="polite" className="text-sm">
-          {localizeFeedback(successMessage)}
         </p>
       ) : null}
     </div>

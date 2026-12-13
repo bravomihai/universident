@@ -7,7 +7,7 @@ import { mock } from "node:test";
 import { Client } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
-import { policyConfirmations, signUpPolicyHeader } from "../src/lib/account/policy-confirmations";
+import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader } from "../src/lib/account/policy-confirmations";
 
 // Always create a fresh local database. Never run fixtures against the configured database.
 const source = new URL(process.env.DATABASE_URL ?? "");
@@ -57,6 +57,46 @@ try {
   }));
   assert.equal(unsignedSignup.status, 400);
   assert.equal(await db.user.count({ where: { email: "unsigned@example.invalid" } }), 0);
+
+  const studentSignupEmail = "student-signup@example.invalid";
+  const studentSignup = (privacyVersion?: string) => authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: authOrigin,
+      "x-forwarded-for": "192.0.2.3",
+      "x-universident-account-type": "student",
+      [signUpPolicyHeader]: policyConfirmations.studentDeclaration.version,
+      ...(privacyVersion ? { [signUpPrivacyHeader]: privacyVersion } : {}),
+    },
+    body: JSON.stringify({ name: "Student Test Signup", email: studentSignupEmail, password: testPassword }),
+  }));
+  assert.equal((await studentSignup()).status, 400);
+  assert.equal((await studentSignup("old-privacy-version")).status, 400);
+  assert.equal(await db.user.count({ where: { email: studentSignupEmail } }), 0);
+
+  const { auth } = await import("../src/lib/auth");
+  const emailVerification = (await auth.$context).options.emailVerification!;
+  const sendVerificationEmail = emailVerification.sendVerificationEmail;
+  emailVerification.sendVerificationEmail = async () => {};
+  try {
+    assert.equal((await studentSignup(policyConfirmations.studentPrivacy.version)).status, 200);
+  } finally {
+    emailVerification.sendVerificationEmail = sendVerificationEmail;
+  }
+  const signedUpStudent = await db.user.findUniqueOrThrow({
+    where: { email: studentSignupEmail },
+    include: { policyConfirmations: true },
+  });
+  assert.equal(signedUpStudent.role, "STUDENT");
+  assert.equal(signedUpStudent.signupPolicyVersion, policyConfirmations.studentDeclaration.version);
+  assert.ok(signedUpStudent.signupPolicyConfirmedAt);
+  assert.deepEqual(signedUpStudent.policyConfirmations.map(({ policy, version, confirmedAt }) => ({ policy, version, confirmedAt })), [{
+    policy: "studentPrivacy",
+    version: policyConfirmations.studentPrivacy.version,
+    confirmedAt: signedUpStudent.signupPolicyConfirmedAt,
+  }]);
+
   const signIn = (email: string, password: string) => authPost(new Request(`${authOrigin}/api/auth/sign-in/email`, {
     method: "POST",
     headers: {
@@ -467,14 +507,32 @@ try {
     startsAt: start.toISOString(),
     idempotencyKey: randomUUID(),
     patientNote: "Notă fictivă pentru student",
-    dateOfBirth: null,
+    dateOfBirth: null as string | null,
   };
-  const submitRequest = async (input: typeof requestInput) => {
-    const response = await bookAppointment(new Request(`${authOrigin}/api/studenti/${studentSlug}/programari`, {
+  const appointmentRequest = (input: typeof requestInput) =>
+    bookAppointment(new Request(`${authOrigin}/api/studenti/${studentSlug}/programari`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(patient.id)! },
       body: JSON.stringify(input),
     }), { params: Promise.resolve({ studentSlug }) });
+
+  await db.patientProfile.update({ where: { id: pp.id }, data: { dateOfBirth: null } });
+  for (const dateOfBirth of [null, "1990-01-01"]) {
+    const response = await appointmentRequest({ ...requestInput, dateOfBirth });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "PROFILE_REQUIRED");
+  }
+  assert.equal((await db.patientProfile.findUniqueOrThrow({ where: { id: pp.id } })).dateOfBirth, null);
+  const { PUT: savePatientProfile } = await import("../src/app/api/profil-pacient/route");
+  const savedProfile = await savePatientProfile(new Request(`${authOrigin}/api/profil-pacient`, {
+    method: "PUT",
+    headers: { "content-type": "application/json", origin: authOrigin, cookie: accountCookies.get(patient.id)! },
+    body: JSON.stringify({ dateOfBirth: "1990-01-01" }),
+  }));
+  assert.equal(savedProfile.status, 200);
+
+  const submitRequest = async (input: typeof requestInput) => {
+    const response = await appointmentRequest(input);
     const body = await response.json();
     assert.equal(response.status, 201, JSON.stringify(body));
     return body.appointment.routeSlug as string;

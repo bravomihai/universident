@@ -1,4 +1,5 @@
-import { AppointmentStatus } from "@/generated/prisma/enums";
+import type { AppointmentStatus } from "@/generated/prisma/enums";
+import { countStudentCancellations } from "@/lib/appointments/cancellation-reputation";
 import type {
   PublicStudentProfileDto,
   PublicStudentTreatmentDto,
@@ -40,8 +41,6 @@ export function createPublicStudentProfile(
     treatments,
     reviewData,
     completedAppointmentsCount: profile.showCompletedAppointmentsCount ? completedAppointmentsCount : null,
-    cancellationsLast10: profile.appointments.filter(
-      (appointment) => appointment.status === AppointmentStatus.CANCELLED_BY_STUDENT,
-    ).length,
+    cancellationsLast10: countStudentCancellations(profile.appointments),
   };
 }

@@ -14,6 +14,24 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
   background: color-mix(in srgb, var(--background) 96%, var(--card));
 }
 .site-header > div { min-height: var(--site-header-height); }
+.site-brand {
+  --brand-image-max-width: 11rem;
+  --brand-link-end-padding: .5rem;
+  --brand-image-width: clamp(0px, 100cqw - var(--brand-link-end-padding), var(--brand-image-max-width));
+}
+/* Match the crop, wordmark offset, and letter height in the 1600 × 320 header asset. */
+.site-brand-mark { width: calc(var(--brand-image-width) * .23); }
+.site-brand-title {
+  margin-inline-start: calc(var(--brand-image-width) * .019375);
+  font-size: calc(var(--brand-image-width) * .138);
+  line-height: 1.15;
+}
+@media (min-width: 340px) and (max-width: 365px) {
+  .site-brand { --brand-link-end-padding: 0px; }
+}
+@media (min-width: 640px) {
+  .site-brand { --brand-image-max-width: 13rem; }
+}
 
 /* Default controls are 44px; prominent navigation and CTA controls are 48px. */
 .universident-app [data-slot="button"] {
@@ -50,9 +68,75 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 }
 .universident-app [data-slot="input"]:not([type="file"]):not([type="checkbox"]):not([type="radio"]) { min-height: var(--control-height); }
 .universident-app [data-slot="label"] { font-size: var(--text-label); font-weight: var(--weight-control); }
+.universident-app :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+  background-color: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(4px);
+}
+/* Only the topmost dialog dims the page when dialogs are stacked. */
+.universident-app :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]):has(~ :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"])) {
+  background-color: transparent;
+  backdrop-filter: none;
+}
 .universident-app :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) { border-radius: var(--card-radius); border-color: var(--surface-edge); }
 .universident-app :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) { border-radius: var(--card-radius-compact); }
 .universident-app :is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="select-item"]) { min-height: 2.5rem; font-size: var(--text-label); }
+
+.autosize-textarea {
+  --textarea-scrollbar-thumb: color-mix(in srgb, var(--primary) 48%, var(--background));
+  display: grid;
+  min-width: 0;
+}
+
+/* The mirror measures wrapped text and trailing newlines, up to five lines plus padding. */
+.universident-app .autosize-textarea > :is(div, textarea) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(7.5em + 1rem);
+  padding: .5rem .75rem;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.autosize-textarea > div { visibility: hidden; overflow: hidden; }
+.autosize-textarea > textarea {
+  align-self: stretch;
+  resize: none;
+  overflow-y: auto;
+  background: transparent;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--textarea-scrollbar-thumb) transparent;
+}
+.autosize-textarea > textarea::placeholder { color: var(--muted-foreground); }
+.autosize-textarea > textarea:disabled { opacity: .6; }
+
+@supports selector(::-webkit-scrollbar) {
+  .autosize-textarea > textarea {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--textarea-scrollbar-thumb) padding-box;
+  }
+
+  .autosize-textarea > textarea::-webkit-scrollbar-button {
+    display: none;
+  }
+}
 
 /* Static cards have no hover treatment. Ring colors preserve status accents. */
 .universident-app [data-slot="card"] {
@@ -68,9 +152,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 }
 .universident-app [data-slot="card-title"] { font-size: var(--text-card-title); font-weight: var(--weight-heading); line-height: 1.35; }
 .universident-app [data-slot="card-description"] { line-height: 1.6; }
-.calendar-toolbar { display: grid; grid-template-columns: auto minmax(0, max-content) auto minmax(0, 1fr); gap: .5rem; align-items: center; }
-.calendar-toolbar > [data-slot="button"][data-size="default"] { min-width: 0; }
-.calendar-toolbar > [data-slot="select-trigger"] { justify-self: end; min-width: 0; }
 .ui-card-link { border-radius: var(--card-radius); }
 .ui-card-link:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
 .universident-app .ui-card-interactive {
@@ -91,10 +172,6 @@ html { scroll-padding-top: calc(var(--site-header-height) + 1rem); }
 }
 @media (min-width: 640px) { :root { --site-header-height: 5rem; } }
 @media (max-width: 767px) { :root { --space-card: 1.25rem; } }
-@media (max-width: 479px) {
-  .calendar-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .calendar-toolbar > [data-slot="select-trigger"] { grid-column: 1 / -1; }
-}
 @media (pointer: coarse) {
   .universident-app [data-slot="button"]:is([data-size="sm"], [data-size="xs"]) { min-height: var(--control-height); }
   .universident-app [data-slot="button"]:is([data-size="icon-sm"], [data-size="icon-xs"]) { min-width: var(--control-height); min-height: var(--control-height); }

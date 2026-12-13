@@ -66,6 +66,8 @@ export const responseCopy = {
   "Sunt prea multe notificări de confirmat.": ["There are too many notifications to acknowledge.", "Il y a trop de notifications à confirmer."],
   "Motivul este obligatoriu.": ["A reason is required.", "Un motif est obligatoire."],
   "Motivul trebuie să aibă între 20 și 500 de caractere.": ["The reason must be between 20 and 500 characters long.", "Le motif doit comporter entre 20 et 500 caractères."],
+  "Explicația trebuie să fie text.": ["The explanation must be text.", "L’explication doit être sous forme de texte."],
+  "Explicația poate avea cel mult 500 de caractere.": ["The explanation can be up to 500 characters long.", "L’explication peut comporter jusqu’à 500 caractères."],
   "Mesajul pentru student trebuie să fie text.": ["The message for the student must be text.", "Le message destiné à l’étudiant doit être sous forme de texte."],
   "Versiunea datelor nu este validă.": ["The data version is invalid.", "La version des données n’est pas valide."],
   "Comentariul recenziei trebuie să fie text.": ["The review comment must be text.", "Le commentaire de l’avis doit être sous forme de texte."],

@@ -6,15 +6,15 @@ import Link from "@/components/navigation/app-link";
 
 import { TranslationRefresh } from "@/components/translations/translation-refresh";
 import { PublicStudentDirectoryGrid } from "@/components/public-students/public-student-directory-grid";
-import { PublicStudentDirectorySort } from "@/components/public-students/public-student-directory-sort";
 import { PublicStudentResultCard } from "@/components/public-students/public-student-result-card";
 import { PublicStudentSearchForm } from "@/components/public-students/public-student-search-form";
 import { PublicStudentPagination } from "@/components/public-students/public-student-pagination";
 import { Card, CardContent } from "@/components/ui/card";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { UserRole } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
 import { listPublicStudentDirectory } from "@/lib/public-students/public-student-directory";
-import { parseStudentDirectorySort, publicStudentCountLabel, publicStudentDirectoryHref } from "@/lib/public-students/public-student-directory-order";
+import { publicStudentDirectoryHref } from "@/lib/public-students/public-student-directory-order";
 import { publicStudentSearchHref } from "@/lib/public-students/public-student-search-pagination";
 import {
   getPublicStudentCatalog,
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { getLanguage } from "@/lib/language/server";
 import { translator } from "@/lib/language/language";
 import { treatmentName } from "@/lib/language/treatments";
+import { uiMessages } from "@/lib/language/ui-messages";
 
 import studentCardLayout from "@/components/public-students/public-student-card-layout.module.css";
 
@@ -61,6 +62,7 @@ export async function generateMetadata({
 export default async function StudentsPage({ searchParams }: StudentsPageProps) {
   const language = await getLanguage();
   const t = translator(language);
+  const ui = uiMessages(language);
   const [params, session] = await Promise.all([
     searchParams,
     auth.api.getSession({ headers: await headers() }),
@@ -82,10 +84,9 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
     Array.isArray(params.tratament) ||
     Array.isArray(params.oras);
   const hasCompleteSelection = Boolean(treatment && city);
-  const sort = parseStudentDirectorySort(params.sortare);
   const excludedUserId = session?.user.role === UserRole.STUDENT ? session.user.id : undefined;
   const directory = !hasRequestedFilters && !hasInvalidFilter
-    ? await listPublicStudentDirectory({ page, sort, excludedUserId, language })
+    ? await listPublicStudentDirectory({ page, excludedUserId, language })
     : null;
 
   const search =
@@ -99,8 +100,8 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
         })
       : null;
 
-  if (directory && page > directory.totalPages) {
-    redirect(publicStudentDirectoryHref(directory.totalPages, sort));
+  if (directory && (page > directory.totalPages || params.sortare !== undefined)) {
+    redirect(publicStudentDirectoryHref(Math.min(page, directory.totalPages)));
   }
 
   if (search && page > search.totalPages) {
@@ -108,20 +109,16 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
   }
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       {directory?.translationPending || search?.translationPending ? <TranslationRefresh key={JSON.stringify([language, params])} /> : null}
       <StructuredData data={session ? null : studentSearchStructuredData({
         language,
         params, treatment, city, results: search?.results ?? [], pageSize: PUBLIC_STUDENTS_PAGE_SIZE,
       })} />
-      <div className="w-full max-w-6xl space-y-6 sm:space-y-8">
-        <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {treatment && city
-              ? t(`${treatment.name} în ${city.name}`, `${treatmentName(treatment, language)} in ${city.name}`, `${treatmentName(treatment, language)} à ${city.name}`)
-              : t("Studenți înscriși", "Registered students", "Étudiants inscrits")}
-          </h1>
-        </header>
+      <div className="w-full max-w-6xl space-y-(--space-page-edge)">
+        <h1 className="sr-only">
+          {treatment && city ? ui("{0} în {1}", treatmentName(treatment, language), city.name) : ui("Studenți")}
+        </h1>
 
         <PublicStudentSearchForm
           key={`${treatment?.slug ?? ""}/${city?.slug ?? ""}`}
@@ -132,17 +129,11 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
         />
 
         {directory ? (
-          <section aria-label={t("Studenți înscriși", "Registered students", "Étudiants inscrits")} className="space-y-5">
+          <section aria-label={ui("Studenți")} className="space-y-5">
             {directory.results.length > 0 ? (
               <>
-                <div className="card-adjacent heading-actions flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {publicStudentCountLabel(directory.totalResults, false, language)}
-                  </p>
-                  <PublicStudentDirectorySort sort={sort} />
-                </div>
                 <PublicStudentDirectoryGrid students={directory.results} />
-                <PublicStudentPagination page={page} totalPages={directory.totalPages} sort={sort} language={language} />
+                <PublicStudentPagination page={page} totalPages={directory.totalPages} language={language} />
               </>
             ) : (
               <Card className="border-dashed bg-muted/15">
@@ -171,19 +162,6 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
 
           {search && treatment && city ? (
             <div className="space-y-6">
-              {search.totalResults > 0 ? (
-                <div className="card-adjacent heading-actions flex flex-wrap items-baseline justify-between gap-3">
-                  <h2 className="text-lg font-semibold">
-                    {publicStudentCountLabel(search.totalResults, true, language)}
-                  </h2>
-                  {search.totalPages > 1 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {t(`Pagina ${search.page} din ${search.totalPages}`, `Page ${search.page} of ${search.totalPages}`, `Page ${search.page} sur ${search.totalPages}`)}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
               {search.results.length > 0 ? (
                 <div className="grid gap-5 lg:grid-cols-2">
                   {search.results.map((student) => (
@@ -192,9 +170,10 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
                       <Link
                         href={`/studenti/${encodeURIComponent(student.publicSlug)}`}
                         prefetch={false}
-                        className={cn("card-adjacent text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4", studentCardLayout.searchProfileLink)}
+                        className={cn("card-adjacent group text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4", studentCardLayout.searchProfileLink)}
                       >
-                        {t(`Vezi profilul: ${student.name}`, `View profile: ${student.name}`, `Voir le profil de ${student.name}`)} <span aria-hidden="true">&gt;</span>
+                        {t(`Vezi profilul: ${student.name}`, `View profile: ${student.name}`, `Voir le profil de ${student.name}`)}{" "}
+                        <NavigationChevron className="inline-block align-middle" />
                       </Link>
                     </div>
                   ))}

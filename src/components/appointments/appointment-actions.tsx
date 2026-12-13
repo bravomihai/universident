@@ -2,7 +2,7 @@
 
 import { languageLocale } from "@/lib/language/language";
 import { useUiMessages, useUiFeedback, useLanguage } from "@/components/layout/language-provider";
-import { Star } from "lucide-react";
+import { Ban, CalendarX2, Star } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useState } from "react";
 
@@ -10,8 +10,10 @@ import {
   AppointmentReasonDialog,
   type AppointmentReasonAction,
 } from "@/components/appointments/appointment-reason-dialog";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { appointmentActionAvailability, type AppointmentActionMode } from "@/lib/appointments/appointment-action-availability";
+import { parseOptionalAppointmentExplanation } from "@/lib/appointments/appointment-input";
 import { cn } from "@/lib/utils";
 
 type Action = "CONFIRM" | "REJECT" | "CANCEL" | "COMPLETE" | "NO_SHOW" | "REVIEW";
@@ -48,6 +50,7 @@ export function AppointmentActions({
   const [reasonAction, setReasonAction] = useState<AppointmentReasonAction | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const isRejecting = reasonAction === "REJECT";
   const commentLength = comment.trim().length;
   const { patientCanCancel, studentPending, studentCanCancel, studentCanFinish, reviewNeeded } =
     appointmentActionAvailability({ status, role, startsAt, endsAt, reviewedByActor, mode });
@@ -69,11 +72,12 @@ export function AppointmentActions({
   async function act(action: Action, reasonInput: string | null = null) {
     let actionReason: string | null = null;
     if (action === "REJECT" || action === "CANCEL") {
-      actionReason = reasonInput?.trim() ?? "";
-      if (actionReason.length < 20) {
-        setReasonError(ui("Motivul trebuie să aibă minimum 20 de caractere."));
+      const result = parseOptionalAppointmentExplanation(reasonInput);
+      if (!result.ok) {
+        setReasonError(result.error);
         return;
       }
+      actionReason = result.data;
     }
     if ((action === "COMPLETE" || action === "NO_SHOW" || action === "REVIEW") && rating === null) {
       setError("Alege un rating între 1 și 5 stele.");
@@ -133,42 +137,35 @@ export function AppointmentActions({
   }
 
   const reviewFields = studentCanFinish || reviewNeeded ? (
-    <div className="space-y-3 rounded-xl border border-orange-400/60 bg-orange-500/10 p-3">
-      <div>
-        <p className="font-medium">
-          {studentCanFinish ? ui("Închide programarea și evaluează pacientul") : role === "PATIENT" ? ui("Evaluează studentul") : ui("Evaluează pacientul")}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {ui("Ratingul este obligatoriu. Comentariul este opțional; dacă îl adaugi, scrie minimum 10 caractere. Recenziile devin vizibile după ce răspund amândoi.")}
-        </p>
+    <div className="space-y-3 rounded-xl border border-orange-400/60 bg-orange-500/10 px-2.5 py-3 sm:px-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
+        <h2 data-slot="card-title" className="font-heading">{ui("Recenzie")}</h2>
+        <fieldset className="min-w-0 shrink-0">
+          <legend className="sr-only">{ui("Rating de la 1 la 5 stele")}</legend>
+          <div className="flex">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
+                aria-pressed={rating === value}
+                className="grid size-7 place-items-center rounded-md text-orange-500 min-[360px]:size-8 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => setRating(value)}
+              >
+                <Star className={cn("size-[18px]", rating !== null && value <= rating && "fill-current")} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <fieldset>
-        <legend className="sr-only">{ui("Rating")}</legend>
-        <div className="flex gap-1" aria-label={ui("Rating de la 1 la 5 stele")}>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
-              aria-pressed={rating === value}
-              className="rounded-md p-1 text-orange-500 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => setRating(value)}
-            >
-              <Star className={cn("size-6", rating !== null && value <= rating && "fill-current")} />
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{ui("Comentariu opțional")}</span>
-        <textarea
+      <div className="space-y-1">
+        <AutosizeTextarea
           value={comment}
           minLength={10}
           maxLength={1000}
-          rows={3}
           onChange={(event) => setComment(event.target.value)}
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          placeholder={ui("Scrie pe scurt cum a decurs experiența.")}
+          aria-label={ui("Comentariu opțional")}
+          placeholder={ui("Comentariu opțional")}
         />
         <span
           className={cn(
@@ -180,17 +177,12 @@ export function AppointmentActions({
           aria-live="polite"
         >
           {commentLength === 0
-            ? ui("Comentariul poate rămâne gol.")
+            ? null
             : commentLength < 10
               ? 10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)
               : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
         </span>
-      </label>
-      {role === "PATIENT" ? (
-        <p className="text-xs text-muted-foreground">
-          {ui("Recenzia publicată va apărea cu numele și fotografia ta de profil. Restul profilului tău rămâne privat.")}
-        </p>
-      ) : null}
+      </div>
     </div>
   ) : null;
 
@@ -208,9 +200,10 @@ export function AppointmentActions({
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       <AppointmentReasonDialog
-        action={reasonAction}
-        role={role}
-        status={status}
+        open={reasonAction !== null}
+        title={ui(isRejecting ? "Respinge cererea de programare" : status === "PENDING" ? "Retrage cererea de programare" : "Anulează programarea")}
+        icon={isRejecting ? Ban : CalendarX2}
+        confirmLabel={ui(isRejecting ? "Respinge cererea" : "Confirmă anularea")}
         value={reason}
         error={reasonError}
         pending={reasonAction !== null && pending === reasonAction}

@@ -77,7 +77,7 @@ export async function PublicStudentResultCard({
                       aria-hidden="true"
                     />
                     <span>
-                      {student.university} · {t(`Anul ${studyYear}`, `Year ${studyYear}`, `Année ${studyYear}`)}
+                      {student.university}, {t(`anul ${studyYear}`, `year ${studyYear}`, `année ${studyYear}`)}
                     </span>
                   </p>
                 </div>
@@ -136,6 +136,7 @@ export async function PublicStudentResultCard({
         <PublicStudentCardFooter
           lead={<p className="text-sm font-semibold text-foreground">{t("Alege o programare", "Book an appointment", "Prendre rendez-vous")}</p>}
           rating={student.rating}
+          cancellationsLast10={student.cancellationsLast10}
           completedAppointmentsCount={student.completedAppointmentsCount}
           className={cn("mx-(--card-spacing) border-t pt-4", layout.searchFooter)}
         />

@@ -10,13 +10,15 @@ import {
   accountDeletionTransition,
   deletedAccountName,
 } from "@/lib/account/account-deletion-policy";
-import { escapeEmailHtml, getTransactionalEmailConfig, sendResendEmail } from "@/lib/email/resend";
+import { createBrandedEmailHtml } from "@/lib/email/branded-template";
+import { getTransactionalEmailConfig, sendResendEmail } from "@/lib/email/resend";
 import { prisma } from "@/lib/prisma";
 import { lockSchedulingKeys, patientBookingLockKey, studentCalendarLockKey } from "@/lib/scheduling/locks";
 import { runSerializableTransaction } from "@/lib/scheduling/transaction";
 
 const verificationPrefix = "universident:account-deletion:";
 const requestCooldownMs = 60_000;
+const deletionEmailNotice = "Linkul expiră într-o oră. Ignoră mesajul dacă nu ai cerut ștergerea.";
 
 export class AccountDeletionError extends Error {
   constructor(readonly code: "INVALID_LINK" | "RATE_LIMITED" | "ACCOUNT_UNAVAILABLE") {
@@ -66,8 +68,14 @@ export async function requestAccountDeletion(identity: NonNullable<Awaited<Retur
     await sendResendEmail({
       from, to: identity.email, idempotencyKey: `universident-account-deletion/${accountDeletionDigest(token)}`,
       subject,
-      text: `Ai cerut să îți ștergi contul Universident. Deschide acest link pentru a confirma: ${url}\n\nLinkul este valabil o oră. Dacă nu ai cerut ștergerea, poți ignora mesajul.`,
-      html: `<p>Ai cerut să îți ștergi contul Universident.</p><p><a href="${escapeEmailHtml(url)}">Deschide pagina de confirmare</a></p><p>Linkul este valabil o oră. Dacă nu ai cerut ștergerea, poți ignora mesajul.</p>`,
+      text: `Ai cerut ștergerea contului.\nConfirmă ștergerea: ${url}\n\n${deletionEmailNotice}`,
+      html: createBrandedEmailHtml({
+        title: "Confirmă ștergerea contului",
+        message: "Ai cerut ștergerea contului.",
+        actionLabel: "Confirmă ștergerea",
+        actionUrl: url,
+        notice: deletionEmailNotice,
+      }),
     });
   } catch (error) {
     await prisma.verification.deleteMany({ where: { id, identifier } });

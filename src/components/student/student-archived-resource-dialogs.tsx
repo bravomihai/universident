@@ -46,11 +46,8 @@ export function ArchivedLocationRestoreDialog({
           <AlertDialogTitle>
             {ui("Restaurezi locația „{0}”?", locationName ?? "")}
           </AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="space-y-3">
-              <p>{ui("Locația va reveni în lista obișnuită.")}</p>
-              <p>{ui("O vei putea selecta pentru intervalele noi create în calendar.")}</p>
-            </div>
+          <AlertDialogDescription>
+            {ui("O vei putea selecta pentru intervalele noi create în calendar.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -101,11 +98,8 @@ export function ArchivedTreatmentRestoreDialog({
           <AlertDialogTitle>
             {ui("Restaurezi tratamentul „{0}”?", treatmentName ?? "")}
           </AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="space-y-3">
-              <p>{ui("Tratamentul va reveni în lista obișnuită.")}</p>
-              <p>{ui("Îl vei putea selecta pentru intervalele noi create în calendar.")}</p>
-            </div>
+          <AlertDialogDescription>
+            {ui("Îl vei putea selecta pentru intervalele noi create în calendar.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

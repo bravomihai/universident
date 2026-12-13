@@ -1,14 +1,6 @@
 .card { min-width: 0; gap: 0; padding: var(--card-spacing); }
-.top { display: flex; align-items: start; justify-content: space-between; gap: .5rem; margin-bottom: 1.25rem; }
+.top { display: flex; margin-bottom: 1.25rem; }
 .top .avatar { width: 4rem; height: 4rem; font-size: 1.25rem; }
-.year {
-  padding: .3rem .6rem;
-  border-radius: .65rem;
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  font-size: .8125rem;
-  white-space: nowrap;
-}
 .card .name {
   margin-bottom: .7rem;
   font-size: 1.125rem;
@@ -38,29 +30,11 @@
   font-size: .8125rem;
   color: var(--muted-foreground);
 }
-.arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  background: var(--secondary);
-  color: var(--foreground);
-  font-size: 1rem;
-}
-
 @media (max-width: 639px) {
   .compact { padding: 1rem; }
   .compact .top { margin-bottom: 1rem; }
   .compact .avatar { width: 3.25rem; height: 3.25rem; font-size: 1rem; }
-  .compact .year { padding-inline: .5rem; font-size: .75rem; }
   .compact .name { font-size: 1rem; }
   .compact .meta, .compact .bio { font-size: .8125rem; }
   .compact .bottom { padding-top: .75rem; font-size: .75rem; }
-}
-
-@media (max-width: 479px) {
-  .top { align-items: center; }
-  .compact .top { align-items: start; }
 }

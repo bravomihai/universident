@@ -173,16 +173,19 @@ await withServer('production', async (get) => {
   assert.match(directoryPageTwo.body, /Descriere publică fără ore disponibile/);
   assert.match(directoryPageTwo.body, /Tratament vizibil de test/);
   assert.doesNotMatch(directoryPageTwo.body, /Tratament (arhivat|inactiv) de test/);
-  for (const sort of ["rating", "completed"]) {
-    const sorted = await get("/studenti?sortare=" + sort);
-    assert.equal(sorted.response.status, 200);
-    const first = sorted.body.indexOf('href="/studenti/student-verificare-2"');
-    const second = sorted.body.indexOf('href="/studenti/student-verificare-1"');
-    const hidden = sorted.body.indexOf('href="/studenti/student-verificare-0"');
-    assert.ok(first >= 0 && first < second && second < hidden, sort);
-    assert.match(sorted.body, /24 de programări finalizate/);
-    assert.doesNotMatch(sorted.body, /30 de programări finalizate/);
+  for (const [path, destination] of [
+    ['/studenti?sortare=rating', '/studenti'],
+    ['/studenti?sortare=completed&pagina=2', '/studenti?pagina=2'],
+  ]) {
+    const legacy = await get(path);
+    assert.equal(legacy.response.status, 307, path);
+    assert.equal(legacy.response.headers.get('location'), destination, path);
   }
+  const directory = await get('/studenti');
+  assert.equal(directory.response.status, 200);
+  const profilePositions = [0, 1, 2].map((id) => directory.body.indexOf(`href="/studenti/student-verificare-${id}"`));
+  assert.ok(profilePositions.every((position) => position >= 0));
+  assert.deepEqual(profilePositions, [...profilePositions].sort((a, b) => a - b));
   const shownCount = await get("/studenti/student-verificare-2");
   assert.match(shownCount.body, /24 de programări finalizate/);
   const hiddenCount = await get("/studenti/student-verificare-0");
@@ -191,7 +194,7 @@ await withServer('production', async (get) => {
   assert.match(home.body, /<form[^>]*action="\/studenti"/);
   for (const result of [
     home,
-    await get("/studenti"),
+    directory,
     await get("/studenti?tratament=igienizare&oras=cluj-napoca"),
   ]) {
     assert.equal(result.response.status, 200);
@@ -219,6 +222,7 @@ await withServer('production', async (get) => {
   }
   for (const slug of ['student-demo-001', 'demo-id-cu-slug-obisnuit', 'demo-email-cu-slug-obisnuit', 'demo-resurse-cu-slug-obisnuit']) {
     const result = await get(`/studenti/${slug}`);
+    assert.match(result.body, /<title>Profil indisponibil \| Universident<\/title>/);
     assert.match(result.body, /name="robots" content="noindex, nofollow"/);
     assert.equal(attribute(result.body, 'link', 'href', 'rel="canonical"'), undefined);
     assert.deepEqual(structuredData(result.body), []);
@@ -257,5 +261,12 @@ await withServer('staging', async (get) => {
     assert.equal(attribute(result.body, 'meta', 'content', 'name="robots"'), 'noindex, follow');
     assert.deepEqual(structuredData(result.body), []);
   }
+  const demo = await get('/studenti/student-demo-001');
+  assert.equal(demo.response.status, 200);
+  assert.match(demo.body, /<title>Student Verificare 0 — student la medicină dentară \| Universident<\/title>/);
+  assert.equal(demo.response.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal(attribute(demo.body, 'meta', 'content', 'name="robots"'), 'noindex, nofollow');
+  assert.equal(attribute(demo.body, 'link', 'href', 'rel="canonical"'), undefined);
+  assert.deepEqual(structuredData(demo.body), []);
 });
 console.log(`SEO/AEO HTTP verification passed (${checked} requests; in-memory fixtures, no database access).`);

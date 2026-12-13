@@ -18,6 +18,7 @@ import {
 } from "@/lib/appointments/appointment-service";
 import { parseCancelAvailabilityInput, parseUpdateAvailabilityInput } from "@/lib/availability/availability-input";
 import {
+  AvailabilityDomainError,
   cancelAvailability,
   updateAvailability,
 } from "@/lib/availability/availability-service";
@@ -274,6 +275,54 @@ async function createHistoricalAppointment(
 }
 
 test("Phase 2A PostgreSQL scheduling integration", { skip: integrationSkip }, async (suite) => {
+  await suite.test("occupied availability can be cancelled without an explanation", async () => {
+    await resetDatabase();
+    const fixture = await createFixture();
+    const patient = await createPatient("calendar-cancellation");
+    const cases = [
+      { before: AppointmentStatus.PENDING, after: AppointmentStatus.REJECTED, code: "AVAILABILITY_CANCELLED" },
+      { before: AppointmentStatus.CONFIRMED, after: AppointmentStatus.CANCELLED_BY_STUDENT, code: "STUDENT_AVAILABILITY_CANCELLED" },
+    ];
+
+    for (const [index, { before, after, code }] of cases.entries()) {
+      const source = await createSlot(fixture, testDate(2 + index));
+      const appointment = await createHistoricalAppointment(fixture, patient, source, before);
+      const scope = "OCCURRENCE";
+      const expectedVersion = source.slot.version;
+      const edit = parseUpdateAvailabilityInput({
+        scope,
+        expectedVersion,
+        studentLocationId: fixture.location.id,
+        offerings: [{ studentTreatmentId: fixture.studentTreatment.id }],
+        startsAt: source.slot.startsAt.toISOString(),
+        endsAt: source.slot.endsAt.toISOString(),
+      });
+      if (!edit.ok) throw new Error(edit.error);
+      await assert.rejects(
+        updateAvailability(fixture.student.id, fixture.studentUser.id, source.slot.id, edit.data),
+        (error) => error instanceof AvailabilityDomainError && error.code === "SLOT_OCCUPIED_REASON_REQUIRED",
+      );
+
+      const cancellation = parseCancelAvailabilityInput({ scope, expectedVersion });
+      if (!cancellation.ok) throw new Error(cancellation.error);
+      await cancelAvailability(fixture.student.id, fixture.studentUser.id, source.slot.id, cancellation.data);
+
+      const stored = await prisma.appointment.findUniqueOrThrow({
+        where: { id: appointment.id },
+        select: { status: true, statusReason: true, statusReasonCode: true, scheduledStartsAt: true },
+      });
+      assert.deepEqual(stored, {
+        status: after,
+        statusReason: null,
+        statusReasonCode: code,
+        scheduledStartsAt: appointment.scheduledStartsAt,
+      });
+      assert.equal(await prisma.appointmentNotification.count({
+        where: { appointmentId: appointment.id, recipientUserId: patient.user.id, eventType: after },
+      }), 1);
+    }
+  });
+
   await suite.test("idempotency hash columns enforce an all-null or valid-hash pair", async () => {
     await resetDatabase();
     const fixture = await createFixture();

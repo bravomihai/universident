@@ -6,8 +6,7 @@ import { getTranslations, getUiMessages } from "@/lib/language/server";
 export async function SiteFooter() {
   const [t, ui] = await Promise.all([getTranslations(), getUiMessages()]);
   return (
-    <ResponsiveFooter year={new Date().getFullYear()}
-      rulesLabel={ui("Regulile chatului")} privacyLabel={t("Confidențialitate", "Privacy", "Confidentialité")}>
+    <ResponsiveFooter year={new Date().getFullYear()} rulesLabel={ui("Regulile chatului")}>
       <address className="flex flex-wrap gap-x-4 gap-y-1 not-italic">
         <a href="https://www.instagram.com/universident.ro/" className="underline underline-offset-4">
           Instagram: @universident.ro

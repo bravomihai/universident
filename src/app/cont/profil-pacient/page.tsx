@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { getUiMessages, getLanguage } from "@/lib/language/server";
+import { getUiMessages } from "@/lib/language/server";
 import { ProfileImageForm } from "@/components/account/profile-image-form";
+import { ProfileIncompleteNotice } from "@/components/account/profile-incomplete-notice";
 import { PatientProfileForm } from "@/components/patient/patient-profile-form";
 import { ProfileReviewList } from "@/components/reviews/profile-review-list";
 import { RatingStars } from "@/components/reviews/rating-summary";
-import { CancellationReputationLabel } from "@/components/reviews/cancellation-reputation-label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ProfileAvatar } from "@/components/ui/profile-avatar";
+import { Card, CardContent } from "@/components/ui/card";
 import { UserRole } from "@/generated/prisma/enums";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { listAppointmentsForUser } from "@/lib/appointments/appointment-service";
-import { formatLateCancellationReputation } from "@/lib/appointments/patient-reputation-label";
 import { patientProfileImageUrl } from "@/lib/patient/patient-profile-image";
 import { prisma } from "@/lib/prisma";
 import { getPublishedProfileReviews } from "@/lib/reviews/profile-review-service";
@@ -23,7 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PatientProfilePage() {
-  const language = await getLanguage();
   const ui = await getUiMessages();
   const session = await requireAccountPageSession();
   if (session.user.role !== UserRole.PATIENT) redirect("/cont");
@@ -38,54 +35,27 @@ export default async function PatientProfilePage() {
   });
   const imageUrl = patientProfileImageUrl(image);
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-5xl space-y-6">
-        <header className="space-y-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <ProfileAvatar
-                name={session.user.name}
-                imageUrl={imageUrl}
-                className="size-10 text-sm"
-              />
-              <h1 className="text-3xl font-semibold tracking-tight">
-                {ui("Profilul pacientului")}
-              </h1>
-            </div>
-            <p className="mt-2 text-muted-foreground">
-              {ui("Datele profilului și recenziile tale.")}
-            </p>
-          </div>
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-            <RatingStars {...reviewData.summary} />
-            <CancellationReputationLabel
-              count={lateCancellationsLast10}
-              value={formatLateCancellationReputation(lateCancellationsLast10, language)}
-            />
-          </div>
-        </header>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{ui("Fotografie de profil (opțional)")}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {ui("O poți adăuga sau șterge oricând. Numele și fotografia ta apar și lângă recenziile publicate pe profilurile studenților. Restul profilului rămâne vizibil doar pentru tine și studenții cu care ai avut o cerere de programare sau o programare. Fără fotografie, afișăm inițialele tale.")}
-            </p>
-          </CardHeader>
-          <CardContent>
+        <header className="card-adjacent min-w-0 space-y-3">
+          <div className="flex items-center gap-3 sm:gap-4">
             <ProfileImageForm
               name={session.user.name}
               initialImageUrl={imageUrl}
               uploadUrl="/api/profil-pacient/image"
             />
-          </CardContent>
-        </Card>
+            <h1 className="min-w-0">{session.user.name}</h1>
+          </div>
+          <div>
+            <RatingStars {...reviewData.summary} reputation={{ count: lateCancellationsLast10, role: "PATIENT", showDetails: true }} />
+          </div>
+        </header>
 
         <Card>
-          <CardHeader>
-            <CardTitle>{ui("Date pentru profil")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {!dateOfBirth ? (
+              <ProfileIncompleteNotice>{ui("Adaugă data nașterii ca să poți solicita o programare.")}</ProfileIncompleteNotice>
+            ) : null}
             <PatientProfileForm
               initialName={session.user.name}
               initialDateOfBirth={dateOfBirth}
@@ -94,7 +64,7 @@ export default async function PatientProfilePage() {
           </CardContent>
         </Card>
 
-        <ProfileReviewList data={reviewData} title={ui("Recenziile tale")} />
+        <ProfileReviewList data={reviewData} showDescription={false} title={ui("Recenziile tale")} />
       </div>
     </main>
   );

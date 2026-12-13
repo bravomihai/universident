@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  parseCancelAvailabilityInput,
   parseCreateAvailabilityInput,
   parseUpdateAvailabilityInput,
 } from "@/lib/availability/availability-input";
@@ -26,6 +27,31 @@ const boundedRule = {
 };
 
 const now = new Date("2026-08-16T09:00:00.000Z");
+
+test("availability cancellation accepts a missing or short explanation", () => {
+  const request = { scope: "OCCURRENCE", expectedVersion: 1 };
+  assert.deepEqual(parseCancelAvailabilityInput(request), {
+    ok: true,
+    data: { ...request, expectedSeriesRevision: null, appointmentReason: null },
+  });
+  assert.deepEqual(parseCancelAvailabilityInput({ ...request, appointmentReason: "  Indisponibil.  " }), {
+    ok: true,
+    data: { ...request, expectedSeriesRevision: null, appointmentReason: "Indisponibil." },
+  });
+  assert.equal(parseCancelAvailabilityInput({ ...request, appointmentReason: "a".repeat(501) }).ok, false);
+});
+
+test("availability edits reject a provided reason shorter than 20 characters", () => {
+  const parsed = parseUpdateAvailabilityInput({
+    ...configuration,
+    scope: "OCCURRENCE",
+    expectedVersion: 1,
+    startsAt: "2026-08-17T06:00:00.000Z",
+    endsAt: "2026-08-17T07:30:00.000Z",
+    appointmentReason: "Scurt.",
+  }, now);
+  assert.deepEqual(parsed, { ok: false, error: "Motivul trebuie să aibă între 20 și 500 de caractere." });
+});
 
 test("accepts a recurring availability with an explicit occurrence count", () => {
   const parsed = parseCreateAvailabilityInput({

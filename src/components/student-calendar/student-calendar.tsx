@@ -7,16 +7,16 @@ import type { DateSelectInfo, DatesSetInfo, EventClickInfo, EventDisplayInfo, Ev
 import interactionPlugin from "@fullcalendar/react/interaction";
 import FullCalendar, { type CalendarRef, type DateClickInfo } from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
-import { CalendarCheck2, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Pencil, Repeat2 } from "lucide-react";
+import { CalendarCheck2, CheckCircle2, Clock3, Pencil, Repeat2 } from "lucide-react";
 import Link from "@/components/navigation/app-link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { StudentAvailabilityEditorDialog } from "@/components/student-calendar/student-availability-editor-dialog";
 import { useTransientMessage } from "@/components/ui/use-transient-message";
+import { CalendarToolbar } from "@/components/student-calendar/calendar-toolbar";
 import { marketplaceCalendarTheme } from "@/components/student-calendar/calendar-theme";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { bucharestPartsForInstant, utcInstantForBucharestLocal } from "@/lib/availability/bucharest-time";
 
 export type AvailabilityCatalog = {
@@ -43,10 +43,10 @@ export type CalendarSlot = {
   offerings: Array<{ id: string; studentTreatment: { id: string; durationMinutes: number; treatment: { name: string; slug: string } } }>;
   appointments: Array<{
     id: string; routeSlug: string; version: number; status: string; scheduledStartsAt: string; scheduledEndsAt: string; patientNameSnapshot: string; patientAgeAtAppointment: number | null; patientNote: string | null;
+    lateCancellationsLast10: number | null;
     patientProfile: { profileSlug: string; user: { reviewsReceived: Array<{ rating: number }> } };
   }>;
 };
-type CalendarView = "timeGridDay" | "timeGridWeek";
 type DraftRange = { startsAt: Date; endsAt: Date };
 
 const weekdayEnum = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
@@ -100,7 +100,7 @@ export function StudentCalendar() {
   const [slots, setSlots] = useState<CalendarSlot[]>([]);
   const [catalog, setCatalog] = useState<AvailabilityCatalog>({ locations: [], treatments: [] });
   const [loading, setLoading] = useState(true); const [pending, setPending] = useState(false); const [error, setError] = useTransientMessage(); const [feedback, setFeedback] = useState<string | null>(null);
-  const [view, setView] = useState<CalendarView>("timeGridWeek"); const [visibleRange, setVisibleRange] = useState<VisibleCalendarRange | null>(null); const [canGoBack, setCanGoBack] = useState(false);
+  const [visibleRange, setVisibleRange] = useState<VisibleCalendarRange | null>(null); const [canGoBack, setCanGoBack] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null); const [draft, setDraft] = useState<DraftRange | null>(null); const [dragPreview, setDragPreview] = useState<DraftRange | null>(null); const [dialogOpen, setDialogOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -120,7 +120,10 @@ export function StudentCalendar() {
       setLoading(false);
     }
   }, [setError]);
-  useEffect(() => { const timer = window.setTimeout(() => void load(), 0); const media = window.matchMedia("(max-width: 767px)"); const sync = () => { const next: CalendarView = media.matches ? "timeGridDay" : "timeGridWeek"; calendarRef.current?.getApi().changeView(next); setView(next); }; const viewTimer = window.setTimeout(sync, 0); media.addEventListener("change", sync); return () => { window.clearTimeout(timer); window.clearTimeout(viewTimer); media.removeEventListener("change", sync); }; }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
   const selectedSlot = slots.find((slot) => slot.id === selectedSlotId) ?? null;
   const events = useMemo(() => { const result = slots.map((slot) => eventFor(slot, slot.id === selectedSlotId)); const visibleDraft = draft ?? dragPreview; if (visibleDraft && !selectedSlotId) result.push({ id: "draft-selection", title: ui("Selectat"), start: visibleDraft.startsAt, end: visibleDraft.endsAt, className: "calendar-event-selected", extendedProps: { selected: true } }); return result; }, [slots, selectedSlotId, draft, dragPreview, ui]);
   const range = selectedSlot ? { startsAt: new Date(selectedSlot.startsAt), endsAt: new Date(selectedSlot.endsAt) } : draft;
@@ -162,13 +165,19 @@ export function StudentCalendar() {
     try { const response = await fetch(selectedSlot ? `/api/disponibilitate-student/${encodeURIComponent(selectedSlot.id)}` : "/api/disponibilitate-student", { method: selectedSlot ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) return result.error ?? "Disponibilitatea nu a putut fi salvată."; setFeedback(selectedSlot ? payload.scope === "SERIES" ? "Seria a fost actualizată de la apariția selectată." : "Apariția a fost actualizată." : payload.kind === "SINGLE" ? "Intervalul a fost adăugat." : "Seria a fost adăugată."); await load(); return null; } catch { return "Disponibilitatea nu a putut fi salvată."; } finally { setPending(false); }
   }
   async function remove(scope: "OCCURRENCE" | "SERIES", reason: string | null) { if (!selectedSlot) return "Apariția nu a fost găsită."; setPending(true); try { const response = await fetch(`/api/disponibilitate-student/${encodeURIComponent(selectedSlot.id)}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope, expectedVersion: selectedSlot.version, expectedSeriesRevision: scope === "SERIES" ? selectedSlot.series?.revision : null, appointmentReason: reason }) }); const result = await response.json(); if (!response.ok) return result.error ?? "Apariția nu a putut fi ștearsă."; setFeedback(scope === "SERIES" ? "Seria a fost ștearsă din calendar." : "Apariția a fost ștearsă din calendar."); await load(); return null; } catch { return "Apariția nu a putut fi ștearsă."; } finally { setPending(false); } }
-  function datesChanged(arg: DatesSetInfo) { setVisibleRange({ start: arg.view.currentStart, end: arg.view.currentEnd, type: arg.view.type }); setCanGoBack(distanceFromToday(arg.view.currentStart) > 0); if (arg.view.type === "timeGridDay" || arg.view.type === "timeGridWeek") setView(arg.view.type); }
+  function datesChanged(arg: DatesSetInfo) { setVisibleRange({ start: arg.view.currentStart, end: arg.view.currentEnd, type: arg.view.type }); setCanGoBack(distanceFromToday(arg.view.currentStart) > 0); }
   const ready = catalog.locations.length > 0 && catalog.treatments.length > 0;
 
   return <div className="space-y-5">
     {!ready && !loading ? <Card><CardContent className="space-y-3"><p className="font-medium">{ui("Completează resursele înainte de a adăuga disponibilitate.")}</p><div className="flex flex-wrap gap-2">{!catalog.treatments.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/tratamente">{ui("Gestionează tratamentele")}</Link></Button> : null}{!catalog.locations.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/locatii">{ui("Gestionează locațiile")}</Link></Button> : null}</div></CardContent></Card> : null}
     {feedback ? <p role="status" className="rounded-xl border bg-card p-3 text-sm">{localizeFeedback(feedback)}</p> : null}{error ? <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
-    <Card className="overflow-hidden"><CardContent className="space-y-4"><div className="calendar-toolbar flex items-center gap-2"><Button variant="outline" size="icon" aria-label={ui("Perioada anterioară")} disabled={!canGoBack} onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft /></Button><Button variant="outline" className="min-w-32" onClick={() => calendarRef.current?.getApi().today()}>{visibleRange ? calendarNavigationLabel(visibleRange, distanceFromToday(visibleRange.start), language) : ui("Azi")}</Button><Button variant="outline" size="icon" aria-label={ui("Perioada următoare")} onClick={() => calendarRef.current?.getApi().next()}><ChevronRight /></Button><Select value={view} onValueChange={(next) => { if (next === "timeGridDay" || next === "timeGridWeek") calendarRef.current?.getApi().changeView(next); }}><SelectTrigger className="ml-auto w-32" aria-label={ui("Vedere calendar")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="timeGridDay">{ui("Zi")}</SelectItem><SelectItem value="timeGridWeek">{ui("Săptămână")}</SelectItem></SelectContent></Select></div>{loading ? <p className="text-sm text-muted-foreground">{ui("Se încarcă calendarul…")}</p> : null}<div className="student-calendar availability-calendar min-w-0"><FullCalendar ref={calendarRef} plugins={[marketplaceCalendarTheme, timeGridPlugin, interactionPlugin]} initialView="timeGridWeek" locale={calendarLocale[language]} firstDay={1} headerToolbar={false} allDaySlot={false} slotMinTime="07:00:00" slotMaxTime="21:00:00" slotDuration="00:15:00" slotHeaderInterval="01:00:00" slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} nowIndicator validRange={{ start: localKey(new Date()) }} selectable={ready} selectMirror selectAllow={(selection) => previewRange(selection.start, selection.end)} select={(selection: DateSelectInfo) => { setDragPreview(null); openRange(selection.start, selection.end); selection.view.calendar.unselect(); }} unselect={() => setDragPreview(null)} dateClick={(click: DateClickInfo) => { if (ready) openRange(click.date, new Date(click.date.getTime() + 60 * 60_000)); }} editable={false} eventClick={(click: EventClickInfo) => { const slot = click.event.extendedProps.slot as CalendarSlot | undefined; if (!slot) return; setDraft(null); setSelectedSlotId(slot.id); setDialogOpen(true); }} eventContent={(content) => <EventContent {...content} />} events={events} datesSet={datesChanged} dayHeaderFormat={{ weekday: "short", day: "numeric", month: "short" }} height="auto" expandRows scrollTime="07:00:00" scrollTimeReset={false} /></div></CardContent></Card>
+    <Card className="overflow-hidden"><CardContent className="space-y-4">
+      <CalendarToolbar
+        calendarRef={calendarRef}
+        canGoBack={canGoBack}
+        periodLabel={visibleRange ? calendarNavigationLabel(visibleRange, distanceFromToday(visibleRange.start), language) : ui("Azi")}
+      />
+      {loading ? <p className="text-sm text-muted-foreground">{ui("Se încarcă calendarul…")}</p> : null}<div className="student-calendar availability-calendar min-w-0"><FullCalendar ref={calendarRef} plugins={[marketplaceCalendarTheme, timeGridPlugin, interactionPlugin]} initialView="timeGridDay" locale={calendarLocale[language]} firstDay={1} headerToolbar={false} allDaySlot={false} slotMinTime="07:00:00" slotMaxTime="21:00:00" slotDuration="00:15:00" slotHeaderInterval="01:00:00" slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} nowIndicator validRange={{ start: localKey(new Date()) }} selectable={ready} selectMirror selectAllow={(selection) => previewRange(selection.start, selection.end)} select={(selection: DateSelectInfo) => { setDragPreview(null); openRange(selection.start, selection.end); selection.view.calendar.unselect(); }} unselect={() => setDragPreview(null)} dateClick={(click: DateClickInfo) => { if (ready) openRange(click.date, new Date(click.date.getTime() + 60 * 60_000)); }} editable={false} eventClick={(click: EventClickInfo) => { const slot = click.event.extendedProps.slot as CalendarSlot | undefined; if (!slot) return; setDraft(null); setSelectedSlotId(slot.id); setDialogOpen(true); }} eventContent={(content) => <EventContent {...content} />} events={events} datesSet={datesChanged} dayHeaderFormat={{ weekday: "short", day: "numeric", month: "short" }} height="auto" expandRows scrollTime="07:00:00" scrollTimeReset={false} /></div></CardContent></Card>
     {dialogOpen && range ? <StudentAvailabilityEditorDialog key={`${selectedSlotId ?? "new"}:${range.startsAt.toISOString()}`} open={dialogOpen} catalog={catalog} slot={selectedSlot} range={range} pending={pending} seriesHasAppointments={Boolean(selectedSlot?.seriesId && slots.some((slot) => slot.seriesId === selectedSlot.seriesId && slot.appointments.length > 0))} onOpenChange={closeDialog} onSave={save} onDelete={remove} onAppointmentChange={() => void load()} /> : null}
   </div>;
 }

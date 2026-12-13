@@ -15,6 +15,7 @@ import {
   isRecord,
   parseExpectedVersion,
   parseIdentifier,
+  parseOptionalAppointmentExplanation,
   parseStatusReason,
 } from "@/lib/appointments/appointment-input";
 
@@ -301,14 +302,10 @@ export function parseCancelAvailabilityInput(value: unknown) {
     }
     expectedSeriesRevision = value.expectedSeriesRevision;
   }
-  let appointmentReason: string | null = null;
-  if (value.appointmentReason !== undefined && value.appointmentReason !== null && value.appointmentReason !== "") {
-    const reason = parseStatusReason(value.appointmentReason);
-    if (!reason.ok) return reason;
-    appointmentReason = reason.data;
-  }
+  const reason = parseOptionalAppointmentExplanation(value.appointmentReason);
+  if (!reason.ok) return reason;
   return {
     ok: true,
-    data: { scope: value.scope, expectedVersion: version.data, expectedSeriesRevision, appointmentReason },
+    data: { scope: value.scope, expectedVersion: version.data, expectedSeriesRevision, appointmentReason: reason.data },
   } as const;
 }

@@ -4,6 +4,7 @@ import { CalendarClock, Repeat2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -368,9 +369,7 @@ export function StudentAvailabilityDialog({
                         key={weekday.id}
                         className="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
                       >
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-primary"
+                        <Checkbox
                           checked={form.weekdays.includes(weekday.id)}
                           onChange={(event) =>
                             updateWeekday(weekday.id, event.target.checked)

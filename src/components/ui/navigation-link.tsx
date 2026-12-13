@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import Link from "@/components/navigation/app-link";
 
 import { Button } from "@/components/ui/button";
+import { NavigationChevron } from "@/components/ui/navigation-chevron";
 import { cn } from "@/lib/utils";
 
 export function NavigationLink({
@@ -13,9 +14,7 @@ export function NavigationLink({
   const content = (
     <>
       <span>{children}</span>
-      <span aria-hidden="true" className="inline-block font-semibold transition-transform duration-150 group-hover/navigation:translate-x-0.5 group-focus-visible/navigation:translate-x-0.5">
-        {">"}
-      </span>
+      <NavigationChevron />
     </>
   );
 
@@ -24,7 +23,7 @@ export function NavigationLink({
       asChild
       size="lg"
       variant="outline"
-      className={cn("navigation-link group/navigation w-fit rounded-[.85rem] text-base shadow-xs", className)}
+      className={cn("navigation-link w-fit rounded-[.85rem] text-base shadow-xs", className)}
     >
       {typeof href === "string" && href.startsWith("#") ? (
         // In-page anchors should scroll natively, without a router transition.

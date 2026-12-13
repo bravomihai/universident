@@ -1,90 +1,31 @@
+import { CalendarDays, MapPin, Stethoscope } from "lucide-react";
 import type { Metadata } from "next";
 
+import { AccountLinkCard } from "@/components/account/account-link-card";
 import { getUiMessages } from "@/lib/language/server";
-import { StudentArchivedResourcesManager } from "@/components/student/student-archived-resources-manager";
-import { prisma } from "@/lib/prisma";
 import { requireStudentPageSession } from "@/lib/student/student-page-session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = await getUiMessages();
   return {
-  title: ui("Resurse arhivate"),
-  description:
-    ui("Consultă și restaurează tratamentele și locațiile arhivate."),
-};
-}
-
-function serializeArchivedAt(value: Date | null) {
-  if (!value) throw new Error("O resursă arhivată trebuie să aibă deletedAt.");
-  return value.toISOString();
+    title: ui("Arhiva"),
+    description: ui("Consultă și restaurează tratamentele și locațiile arhivate."),
+  };
 }
 
 export default async function ArchivedResourcesPage() {
-  const session = await requireStudentPageSession();
-  const studentProfile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { id: true },
-  });
-
-  const [archivedTreatments, archivedLocations] =
-    studentProfile
-      ? await Promise.all([
-          prisma.studentTreatment.findMany({
-            where: {
-              studentProfileId: studentProfile.id,
-              deletedAt: { not: null },
-            },
-            orderBy: { deletedAt: "desc" },
-            select: {
-              id: true,
-              description: true,
-              durationMinutes: true,
-              deletedAt: true,
-              treatment: {
-                select: {
-                  id: true,
-                  name: true,
-                  slug: true,
-                  description: true,
-                },
-              },
-            },
-          }),
-          prisma.studentLocation.findMany({
-            where: {
-              studentProfileId: studentProfile.id,
-              deletedAt: { not: null },
-            },
-            orderBy: { deletedAt: "desc" },
-            select: {
-              id: true,
-              routeKey: true,
-              name: true,
-              address: true,
-              details: true,
-              deletedAt: true,
-              city: {
-                select: { id: true, name: true, slug: true },
-              },
-            },
-          }),
-        ])
-      : [[], []];
+  await requireStudentPageSession();
+  const ui = await getUiMessages();
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-6xl space-y-8">
-        <StudentArchivedResourcesManager
-          hasStudentProfile={studentProfile !== null}
-          initialTreatments={archivedTreatments.map((treatment) => ({
-            ...treatment,
-            deletedAt: serializeArchivedAt(treatment.deletedAt),
-          }))}
-          initialLocations={archivedLocations.map((location) => ({
-            ...location,
-            deletedAt: serializeArchivedAt(location.deletedAt),
-          }))}
-        />
+        <h1 className="sr-only">{ui("Arhiva")}</h1>
+        <div className="grid gap-4 md:grid-cols-3">
+          <AccountLinkCard href="/cont/resurse-arhivate/locatii" icon={MapPin} title={ui("Locații")} />
+          <AccountLinkCard href="/cont/resurse-arhivate/tratamente" icon={Stethoscope} title={ui("Tratamente")} />
+          <AccountLinkCard href="/cont/programari/arhivate" icon={CalendarDays} title={ui("Programări")} prefetch={false} />
+        </div>
       </div>
     </main>
   );

@@ -26,6 +26,7 @@ type ProfileCardStudent = {
   treatments: { name: string; slug: string }[];
   refreshedAt: string | null;
   rating?: RatingSummaryValue;
+  cancellationsLast10: number;
   completedAppointmentsCount?: number | null;
 };
 
@@ -55,10 +56,12 @@ export async function PublicStudentProfileCard({
         <div>
           <div className={styles.top}>
             <ProfileAvatar name={student.name} imageUrl={student.imageUrl} className={styles.avatar} />
-            <span className={styles.year}>{t(`Anul ${student.studyYear}`, `Year ${student.studyYear}`, `Année ${student.studyYear}`)}</span>
           </div>
           <Heading className={styles.name}>{student.name}</Heading>
-          <p className={styles.meta}><GraduationCap aria-hidden="true" />{student.university}</p>
+          <p className={styles.meta}>
+            <GraduationCap aria-hidden="true" />
+            <span>{student.university}, {t(`anul ${student.studyYear}`, `year ${student.studyYear}`, `année ${student.studyYear}`)}</span>
+          </p>
           {student.bio ? <TranslatableDescription key={language} content={student.bioContent ?? { original: student.bio }}
             className={cn(styles.bio, "line-clamp-3")} toggleClassName="relative z-20 mt-1" /> : null}
           {student.treatments.length > 0 ? (
@@ -72,9 +75,9 @@ export async function PublicStudentProfileCard({
             <span>{t("Actualizat", "Updated", "Mis à jour le")} <time dateTime={student.refreshedAt}>{refreshedDate.format(new Date(student.refreshedAt))}</time></span>
           ) : null}
           rating={student.rating}
+          cancellationsLast10={student.cancellationsLast10}
           completedAppointmentsCount={student.completedAppointmentsCount}
           className={styles.bottom}
-          arrowClassName={styles.arrow}
         />
       </Card>
     </div>

@@ -12,7 +12,7 @@ export async function RecentStudents({ excludedUserId }: { excludedUserId?: stri
   const language = await getLanguage();
   let directory;
   try {
-    directory = await listPublicStudentDirectory({ page: 1, sort: "recent", excludedUserId, language });
+    directory = await listPublicStudentDirectory({ page: 1, excludedUserId, language });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Home public profiles unavailable:", error instanceof Error ? error.name : "UnknownError");

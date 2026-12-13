@@ -3,7 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: "standalone",
-  experimental: { agentUpgrade: "security" },
+  experimental: {
+    agentUpgrade: "security",
+    // Avoid a Fast Refresh reload loop after restarting with a warm dev cache.
+    // https://github.com/vercel/next.js/issues/100251
+    turbopackFileSystemCacheForDev: false,
+  },
   async headers() {
     return [
       {

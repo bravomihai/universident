@@ -1,4 +1,4 @@
-import { CalendarDays, MessageSquare, UserRound } from "lucide-react";
+import { CalendarDays, MessageSquare, UserRound, UserRoundX } from "lucide-react";
 
 import Link from "@/components/navigation/app-link";
 import { getUiMessages } from "@/lib/language/server";
@@ -13,7 +13,7 @@ export async function generateMetadata() {
 export default async function PrivacyUpdatePage() {
   const ui = await getUiMessages();
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <article className="w-full max-w-6xl" aria-labelledby="privacy-title">
         <header className="mb-6">
           <h1 id="privacy-title">{ui(privacyNoticeTitle)}</h1>
@@ -51,11 +51,11 @@ export default async function PrivacyUpdatePage() {
             </section>
             <section aria-labelledby="privacy-deletion" className="space-y-2 pt-5">
               <h2 id="privacy-deletion" className="flex items-start gap-3 text-lg font-semibold">
-                <UserRound className="mt-1 size-5 shrink-0 text-destructive" aria-hidden="true" />
+                <UserRoundX className="mt-1 size-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
                 <span>{ui("Ștergerea contului")}</span>
               </h2>
               <div className="space-y-3 pl-8 leading-relaxed text-muted-foreground">
-                <p>{ui("Poți solicita ștergerea din „Securitatea contului”. După ce introduci parola actuală, primești pe email un link prin care confirmi cererea. Confirmarea închide toate sesiunile și retrage profilul din aplicație.")}</p>
+                <p>{ui("Poți solicita ștergerea din „Securitate”. După ce introduci parola actuală, primești pe email un link prin care confirmi cererea. Confirmarea închide toate sesiunile și retrage profilul din aplicație.")}</p>
                 <p>{ui("Cererile în așteptare se închid, iar programările confirmate care nu au început se anulează. Ceilalți participanți primesc o notificare în cont. Ei păstrează istoricul programărilor cu numele „Cont șters” în locul identității tale. Mesajele, notițele, recenziile dintre participanți și fotografia ta de profil sunt eliminate din aplicație.")}</p>
               </div>
             </section>

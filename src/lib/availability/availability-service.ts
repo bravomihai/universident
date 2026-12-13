@@ -28,6 +28,7 @@ import {
 } from "@/lib/availability/materializer";
 import { queueAppointmentEmails } from "@/lib/appointments/appointment-email-queue";
 import { appointmentConsumesCapacityWhere } from "@/lib/appointments/appointment-service";
+import { countLatePatientCancellations, recentPatientCancellationRecords } from "@/lib/appointments/cancellation-reputation";
 import { prisma } from "@/lib/prisma";
 import {
   availabilityRootLockKey,
@@ -185,13 +186,17 @@ async function resolveActiveAppointments(
   reason: string | null,
   actorUserId: string,
   now: Date,
+  operation: "edit" | "cancel",
 ) {
-  if (appointments.length > 0 && !reason) {
+  if (operation === "edit" && appointments.length > 0 && !reason) {
     throw new AvailabilityDomainError(
       "SLOT_OCCUPIED_REASON_REQUIRED",
       "Intervalul conține cereri sau programări. Scrie motivul anulării înainte de a continua.",
     );
   }
+  const reasonCodes = operation === "cancel"
+    ? { pending: "AVAILABILITY_CANCELLED", confirmed: "STUDENT_AVAILABILITY_CANCELLED" }
+    : { pending: "AVAILABILITY_CHANGED", confirmed: "STUDENT_AVAILABILITY_CHANGED" };
   for (const appointment of appointments) {
     const pending = appointment.status === AppointmentStatus.PENDING;
     const status = pending ? AppointmentStatus.REJECTED : AppointmentStatus.CANCELLED_BY_STUDENT;
@@ -200,7 +205,7 @@ async function resolveActiveAppointments(
       data: {
         status,
         statusReason: reason,
-        statusReasonCode: pending ? "AVAILABILITY_CHANGED" : "STUDENT_AVAILABILITY_CHANGED",
+        statusReasonCode: pending ? reasonCodes.pending : reasonCodes.confirmed,
         statusChangedAt: now,
         statusChangedByUserId: actorUserId,
         rejectedAt: pending ? now : undefined,
@@ -253,7 +258,7 @@ export async function listStudentAvailability(
     throw new AvailabilityDomainError("INVALID_INTERVAL", range.error);
   }
   await ensureStudentSeriesMaterializedThrough(studentProfileId, to, now);
-  return prisma.studentAvailabilitySlot.findMany({
+  const slots = await prisma.studentAvailabilitySlot.findMany({
     where: {
       studentProfileId,
       status: StudentAvailabilitySlotStatus.ACTIVE,
@@ -267,6 +272,25 @@ export async function listStudentAvailability(
     orderBy: { startsAt: "asc" },
     include: slotInclude(now),
   });
+  const patientIds = [...new Set(slots.flatMap((slot) => slot.appointments
+    .filter((appointment) => !appointment.participantDeleted)
+    .map((appointment) => appointment.patientProfileId)))];
+  const patients = patientIds.length ? await prisma.patientProfile.findMany({
+    where: { id: { in: patientIds } },
+    select: { id: true, appointments: recentPatientCancellationRecords },
+  }) : [];
+  const cancellationsByPatient = new Map(
+    patients.map((patient) => [patient.id, countLatePatientCancellations(patient.appointments)]),
+  );
+  return slots.map((slot) => ({
+    ...slot,
+    appointments: slot.appointments.map((appointment) => ({
+      ...appointment,
+      lateCancellationsLast10: appointment.participantDeleted
+        ? null
+        : cancellationsByPatient.get(appointment.patientProfileId) ?? null,
+    })),
+  }));
 }
 
 export async function createAvailability(
@@ -491,6 +515,7 @@ export async function updateAvailability(
           input.appointmentReason,
           actorUserId,
           now,
+          "edit",
         );
 
         const retainedIds = affected
@@ -577,6 +602,7 @@ export async function updateAvailability(
         input.appointmentReason,
         actorUserId,
         now,
+        "edit",
       );
 
       if (slot.appointments.length === 0) {
@@ -687,7 +713,7 @@ export async function cancelAvailability(
           appointment.pendingExpiresAt > now),
       ),
     );
-    await resolveActiveAppointments(transaction, appointments, input.appointmentReason, actorUserId, now);
+    await resolveActiveAppointments(transaction, appointments, input.appointmentReason, actorUserId, now, "cancel");
 
     const occupiedIds = affected.filter((item) => item.appointments.length > 0).map((item) => item.id);
     const emptyIds = affected.filter((item) => item.appointments.length === 0).map((item) => item.id);

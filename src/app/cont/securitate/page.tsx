@@ -11,7 +11,7 @@ import { UserRole } from "@/generated/prisma/enums";
 
 export async function generateMetadata() {
   const ui = await getUiMessages();
-  return { title: ui("Securitatea contului") };
+  return { title: ui("Securitate") };
 }
 
 type AccountSecurityPageProps = {
@@ -37,43 +37,31 @@ export default async function AccountSecurityPage({
   const emailChangeError = firstValue(params.error);
 
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <div className="w-full max-w-4xl space-y-6">
-        <header className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {ui("Securitatea contului")}
-          </h1>
-          <p className="text-muted-foreground">
-            {ui("Gestionează adresa de email și parola contului tău.")}
-          </p>
-        </header>
+        <h1 className="sr-only">{ui("Securitate")}</h1>
 
         <section className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
+              <div className="flex items-center gap-3">
                 <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
                   <Mail className="size-4" aria-hidden="true" />
                 </span>
 
-                <div className="space-y-1">
-                  <h2 className="font-semibold">
-                    {ui("Schimbă adresa de email")}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {ui("Noua adresă va deveni activă după ce o confirmi.")}
-                  </p>
-                </div>
+                <h2 className="font-semibold">
+                  {ui("Schimbă adresa de email")}
+                </h2>
               </div>
 
-              <div className="space-y-1">
-                <p className="text-xs text-muted-foreground">
+              <dl className="w-full space-y-1 rounded-(--control-radius) border border-input bg-muted/45 px-3 py-2">
+                <dt className="text-xs leading-4 text-muted-foreground">
                   {ui("Adresa actuală")}
-                </p>
-                <p className="break-all text-sm font-medium">
+                </dt>
+                <dd className="text-base leading-5 font-medium [overflow-wrap:anywhere]">
                   {session.user.email}
-                </p>
-              </div>
+                </dd>
+              </dl>
 
               {emailWasChanged && !emailChangeError ? (
                 <p
@@ -96,22 +84,13 @@ export default async function AccountSecurityPage({
 
           <Card>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
+              <div className="flex items-center gap-3">
                 <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
                   <KeyRound className="size-4" aria-hidden="true" />
                 </span>
 
-                <div className="space-y-1">
-                  <h2 className="font-semibold">{ui("Schimbă parola")}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {ui("Vei avea nevoie de parola actuală pentru a seta una nouă.")}
-                  </p>
-                </div>
+                <h2 className="font-semibold">{ui("Schimbă parola")}</h2>
               </div>
-
-              <p className="text-sm text-muted-foreground">
-                {ui("După schimbare, celelalte sesiuni vor fi deconectate pentru protejarea contului.")}
-              </p>
 
               <ChangePasswordForm />
               <p className="text-center text-sm text-muted-foreground">
@@ -127,19 +106,14 @@ export default async function AccountSecurityPage({
           </Card>
         </section>
         {session.user.role !== UserRole.ADMIN ? (
-          <Card className="gap-4 md:grid md:grid-cols-2 md:items-start">
-            <CardContent>
-              <div className="flex items-start gap-3">
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
                 <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/30">
                   <Trash2 className="size-4" aria-hidden="true" />
                 </span>
-                <div className="space-y-1">
-                  <h2 className="font-semibold">{ui("Șterge contul")}</h2>
-                  <p className="text-sm text-muted-foreground">{ui("Introdu parola actuală. Îți vom trimite pe email un link pentru a confirma ștergerea definitivă.")}</p>
-                </div>
+                <h2 className="font-semibold">{ui("Șterge contul")}</h2>
               </div>
-            </CardContent>
-            <CardContent>
               <DeleteAccountForm />
             </CardContent>
           </Card>

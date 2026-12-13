@@ -14,7 +14,7 @@ export async function generateMetadata() {
 export default async function ModerationInformationPage() {
   const ui = await getUiMessages();
   return (
-    <main id="main-content" className="app-page flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
+    <main id="main-content" className="app-page flex justify-center px-4 sm:px-6">
       <article className="w-full max-w-6xl" aria-labelledby="chat-rules-title">
         <header className="mb-6">
           <h1 id="chat-rules-title">{ui(title)}</h1>

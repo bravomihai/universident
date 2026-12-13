@@ -4,9 +4,7 @@ import { useLanguage, useTranslations } from "@/components/layout/language-provi
 import { languageLocale } from "@/lib/language/language";
 import { Star } from "lucide-react";
 
-import Link from "@/components/navigation/app-link";
-
-import { Button } from "@/components/ui/button";
+import { CancellationReputationIndicator, type CancellationReputation } from "@/components/reviews/cancellation-reputation-indicator";
 import { completedAppointmentCountLabel } from "@/lib/public-students/public-student-directory-order";
 import { cn } from "@/lib/utils";
 
@@ -19,11 +17,15 @@ export function RatingStars({
   averageRating,
   reviewCount,
   completedAppointmentsCount = null,
+  showAverageRating = true,
   showReviewCount = true,
+  reputation,
   className,
 }: RatingSummaryValue & {
   completedAppointmentsCount?: number | null;
+  showAverageRating?: boolean;
   showReviewCount?: boolean;
+  reputation?: CancellationReputation;
   className?: string;
 }) {
   const language = useLanguage();
@@ -37,9 +39,10 @@ export function RatingStars({
   const reviewLabel = reviewCount === 1
     ? t("1 recenzie", "1 review", "1 avis")
     : t(`${reviewCount} recenzii`, `${reviewCount} reviews`, `${reviewCount} avis`);
-  const ratingLabel = showReviewCount
-    ? [averageLabel, reviewLabel].filter(Boolean).join(" · ")
-    : averageLabel;
+  const ratingLabel = [
+    showAverageRating ? averageLabel : null,
+    showReviewCount ? reviewLabel : null,
+  ].filter(Boolean).join(" · ");
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
       <span
@@ -69,30 +72,7 @@ export function RatingStars({
           ) : null}
         </span>
       ) : null}
+      {reputation ? <CancellationReputationIndicator {...reputation} /> : null}
     </span>
-  );
-}
-
-export function RatingSummaryLink({
-  summary,
-  completedAppointmentsCount,
-  showReviewCount,
-  href,
-  className,
-}: {
-  summary: RatingSummaryValue;
-  completedAppointmentsCount?: number | null;
-  showReviewCount?: boolean;
-  href: string;
-  className?: string;
-}) {
-  const t = useTranslations();
-  return (
-    <div className={cn("flex flex-wrap items-center gap-3", className)}>
-      <RatingStars {...summary} completedAppointmentsCount={completedAppointmentsCount} showReviewCount={showReviewCount} />
-      <Button asChild variant="outline" size="sm">
-        <Link href={href}>{t("Vezi recenziile", "Read reviews", "Lire les avis")}</Link>
-      </Button>
-    </div>
   );
 }
