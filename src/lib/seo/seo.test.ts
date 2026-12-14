@@ -151,3 +151,23 @@ test("sitemap contains only canonical public destinations; staging publishes non
   assert.deepEqual(siteRobots(), { rules: { userAgent: "*", disallow: "/" } });
   assert.deepEqual(homeMetadata().robots, { index: false, follow: true });
 });
+
+test("social previews use the shared banner and only canonical public URLs", () => {
+  const pages = [
+    homeMetadata(),
+    studentSearchMetadata({ ...query, token: "private" }, treatment, city, 1, 10),
+    studentProfileMetadata({ publicSlug: "ana", university: "UMF", studyYear: 3, user: { name: "Ana" } }),
+  ];
+  for (const page of pages) {
+    assert.equal(page.openGraph?.url, page.alternates?.canonical);
+    assert.equal(page.openGraph?.description, page.description);
+    assert.equal(page.twitter?.title, page.openGraph?.title);
+    assert.deepEqual(page.twitter?.images, page.openGraph?.images);
+    assert.match(JSON.stringify(page.openGraph?.images), /https:\/\/universident\.ro\/branding\/universident-share\.jpg/);
+    assert.doesNotMatch(JSON.stringify(page.openGraph), /private/);
+  }
+  assert.equal(homeMetadata("fr").openGraph?.locale, "fr_FR");
+  const unpublished = studentProfileMetadata(null, "ro", "Private name");
+  assert.equal(unpublished.openGraph, undefined);
+  assert.equal(unpublished.twitter, undefined);
+});

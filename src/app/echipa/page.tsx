@@ -7,22 +7,26 @@ import { CodeXml, Compass, HeartHandshake, Lightbulb, Users } from "lucide-react
 
 import { Card, CardContent } from "@/components/ui/card";
 import { translator } from "@/lib/language/language";
-import { getLanguage, getTranslations } from "@/lib/language/server";
+import { publicPageMetadata } from "@/lib/seo/metadata";
+import { getLanguage } from "@/lib/language/server";
 import styles from "./team.module.css";
 
 const teamTitle = ["Echipa", "Team", "L’équipe"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations();
-  return {
+  const language = await getLanguage();
+  const t = translator(language);
+  return publicPageMetadata({
+    language,
+    path: "/echipa",
     title: t(...teamTitle),
     description: t(
       "Cunoaște-i pe Irina Nemeș și Nemeș Mihail și descoperă povestea din spatele UniversiDent.",
       "Meet Irina Nemeș and Nemeș Mihail and discover the story behind UniversiDent.",
       "Faites connaissance avec Irina Nemeș et Nemeș Mihail et découvrez l’histoire d’UniversiDent.",
     ),
-    robots: { index: false, follow: true },
-  };
+    indexable: false,
+  });
 }
 
 function ToothIcon(props: Omit<ComponentProps<typeof HugeiconsIcon>, "icon">) {

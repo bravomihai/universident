@@ -37,6 +37,7 @@ export function studentSearchMetadata(
     const title = ui("{0} în {1}", name, city.name);
     const description = ui("{0} în {1}, cu studenți la medicină dentară, sub supervizare. Consultă profilurile și orele disponibile.", name, city.name);
     return publicPageMetadata({
+      language,
       title: query.page > 1 ? `${title} — ${ui("pagina {0}", query.page)}` : title,
       description: query.page > 1 ? `${description} ${ui("Pagina {0}.", query.page)}` : description,
       path: publicStudentSearchHref(treatment.slug, city.slug, query.page),
@@ -45,6 +46,7 @@ export function studentSearchMetadata(
   }
   const isDirectory = query.valid && !query.hasFilters && query.page === 1 && params.sortare === undefined;
   return publicPageMetadata({
+    language,
     title: ui("Studenți înscriși"),
     description: ui("Consultă profilurile publice ale studenților la medicină dentară sau caută ore disponibile după tratament și oraș."),
     path: isDirectory ? "/studenti" : undefined,
