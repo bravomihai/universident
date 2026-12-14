@@ -13,7 +13,7 @@
     "test": "tsx --test src/lib/**/*.test.ts scripts/ai-worker-health.test.mjs",
     "test:seo": "node scripts/verify-seo.mjs",
     "test:maintenance": "node scripts/test-maintenance.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:seo",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
