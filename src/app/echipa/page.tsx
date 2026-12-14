@@ -7,7 +7,8 @@ import { CodeXml, Compass, HeartHandshake, Lightbulb, Users } from "lucide-react
 
 import { Card, CardContent } from "@/components/ui/card";
 import { translator } from "@/lib/language/language";
-import { publicPageMetadata } from "@/lib/seo/metadata";
+import { canonicalUrl } from "@/lib/seo/config";
+import { socialMetadata } from "@/lib/seo/metadata";
 import { getLanguage } from "@/lib/language/server";
 import styles from "./team.module.css";
 
@@ -16,17 +17,18 @@ const teamTitle = ["Echipa", "Team", "L’équipe"] as const;
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getLanguage();
   const t = translator(language);
-  return publicPageMetadata({
-    language,
-    path: "/echipa",
-    title: t(...teamTitle),
-    description: t(
-      "Cunoaște-i pe Irina Nemeș și Nemeș Mihail și descoperă povestea din spatele UniversiDent.",
-      "Meet Irina Nemeș and Nemeș Mihail and discover the story behind UniversiDent.",
-      "Faites connaissance avec Irina Nemeș et Nemeș Mihail et découvrez l’histoire d’UniversiDent.",
-    ),
-    indexable: false,
-  });
+  const title = t(...teamTitle);
+  const description = t(
+    "Cunoaște-i pe Irina Nemeș și Nemeș Mihail și descoperă povestea din spatele UniversiDent.",
+    "Meet Irina Nemeș and Nemeș Mihail and discover the story behind UniversiDent.",
+    "Faites connaissance avec Irina Nemeș et Nemeș Mihail et découvrez l’histoire d’UniversiDent.",
+  );
+  return {
+    title,
+    description,
+    ...socialMetadata(language, `Universident — ${title}`, description, canonicalUrl("/echipa")),
+    robots: { index: false, follow: true },
+  };
 }
 
 function ToothIcon(props: Omit<ComponentProps<typeof HugeiconsIcon>, "icon">) {
