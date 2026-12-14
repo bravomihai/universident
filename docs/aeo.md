@@ -25,6 +25,6 @@ Profile schema explicitly selects the public name, URL, university, and study ye
 
 ## Verification
 
-`npm run check` covers content/schema consistency, privacy, safe serialization, pagination, and the production build. After building, `npm run test:seo` inspects JSON-LD in actual HTTP responses using in-memory fixtures, including its absence on ineligible pages and in staging.
+`npm run check` covers content/schema consistency, privacy, safe serialization, pagination, and the production build. Its final step, `npm run test:seo`, inspects JSON-LD in actual HTTP responses using in-memory fixtures, including its absence on ineligible pages and in staging.
 
 After deployment, follow [production SEO verification](seo.md#production-verification) and inspect representative public HTML and JSON-LD. Search engines determine indexing, presentation, and citations independently of the markup.

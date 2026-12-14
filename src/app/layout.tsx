@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 
-import { getUiMessages } from "@/lib/language/server";
+import { socialMetadata } from "@/lib/seo/metadata";
 import { NavigationProvider } from "@/components/navigation/navigation-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -11,7 +11,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeFavicon } from "@/components/theme/theme-favicon";
 import { ChatNotificationsProvider } from "@/components/chat/chat-notifications-provider";
 import { LanguageProvider } from "@/components/layout/language-provider";
-import { getLanguage } from "@/lib/language/server";
+import { getLanguage, getUiMessages } from "@/lib/language/server";
 import { translator } from "@/lib/language/language";
 
 import "./globals.css";
@@ -31,16 +31,17 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = await getUiMessages();
+  const description = ui("Universident conectează pacienții cu studenți la medicină dentară, pentru tratamente sub supervizare.");
   return {
-  applicationName: "Universident",
-  appleWebApp: { title: "Universident", capable: false },
-  title: {
-    default: "Universident",
-    template: "%s | Universident",
-  },
-  description:
-    ui("Universident conectează pacienții cu studenți la medicină dentară, pentru tratamente sub supervizare."),
-};
+    applicationName: "Universident",
+    appleWebApp: { title: "Universident", capable: false },
+    title: {
+      default: "Universident",
+      template: "%s | Universident",
+    },
+    description,
+    ...socialMetadata(await getLanguage(), "Universident", description),
+  };
 }
 
 export default async function RootLayout({

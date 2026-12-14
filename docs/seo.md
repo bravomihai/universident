@@ -44,7 +44,7 @@ Production robots.txt allows crawlers to read HTML `noindex` directives and excl
 
 ## Verification
 
-After installing dependencies and generating required Prisma/Next.js types, run `npm run check`, `npm run db:validate`, and `npm run test:seo`. Use isolated configuration and test credentials; these checks do not require production data.
+After installing dependencies and generating required Prisma/Next.js types, run `npm run check` and `npm run db:validate`. The check script runs `npm run test:seo` after the production build. Use isolated configuration and test credentials; these checks do not require production data.
 
 The SEO test starts standalone servers on temporary loopback ports and stops them afterward. [`scripts/fixtures/seo-prisma.mjs`](../scripts/fixtures/seo-prisma.mjs) supplies in-memory data and rejects writes. The test covers HTML, metadata, XML, robots.txt, pagination, profile exclusions, internal links, private redirects, [structured data](aeo.md), and production/staging behavior using the same build. The fixture is loaded only by the test script.
 

@@ -7,20 +7,26 @@ import { CodeXml, Compass, HeartHandshake, Lightbulb, Users } from "lucide-react
 
 import { Card, CardContent } from "@/components/ui/card";
 import { translator } from "@/lib/language/language";
-import { getLanguage, getTranslations } from "@/lib/language/server";
+import { canonicalUrl } from "@/lib/seo/config";
+import { socialMetadata } from "@/lib/seo/metadata";
+import { getLanguage } from "@/lib/language/server";
 import styles from "./team.module.css";
 
 const teamTitle = ["Echipa", "Team", "L’équipe"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations();
+  const language = await getLanguage();
+  const t = translator(language);
+  const title = t(...teamTitle);
+  const description = t(
+    "Cunoaște-i pe Irina Nemeș și Nemeș Mihail și descoperă povestea din spatele UniversiDent.",
+    "Meet Irina Nemeș and Nemeș Mihail and discover the story behind UniversiDent.",
+    "Faites connaissance avec Irina Nemeș et Nemeș Mihail et découvrez l’histoire d’UniversiDent.",
+  );
   return {
-    title: t(...teamTitle),
-    description: t(
-      "Cunoaște-i pe Irina Nemeș și Nemeș Mihail și descoperă povestea din spatele UniversiDent.",
-      "Meet Irina Nemeș and Nemeș Mihail and discover the story behind UniversiDent.",
-      "Faites connaissance avec Irina Nemeș et Nemeș Mihail et découvrez l’histoire d’UniversiDent.",
-    ),
+    title,
+    description,
+    ...socialMetadata(language, `Universident — ${title}`, description, canonicalUrl("/echipa")),
     robots: { index: false, follow: true },
   };
 }

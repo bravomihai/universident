@@ -243,6 +243,7 @@ await withServer('production', async (get) => {
   assert.match(team.body, /<title>Echipa \| Universident<\/title>/);
   assert.equal(attribute(team.body, 'meta', 'content', 'name="robots"'), 'noindex, follow');
   assert.equal(attribute(team.body, 'link', 'href', 'rel="canonical"'), undefined);
+  assert.equal(attribute(team.body, 'meta', 'content', 'property="og:url"'), `${publicOrigin}/echipa`);
   assert.deepEqual(structuredData(team.body), []);
   const wrongHost = await get('/studenti', 'staging.universident.ro');
   assert.equal(wrongHost.response.headers.get('x-robots-tag'), 'noindex, nofollow');
