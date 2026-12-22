@@ -183,6 +183,25 @@ try {
 
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
   const sp = await db.studentProfile.create({ data: { userId: student.id, publicSlug: "student-chat-test", university: "UMFCD", studyYear: 4 } });
+  const { GET: readImage } = await import("../src/app/api/student-profile-images/[imageId]/route");
+  const { default: sharp } = await import("sharp");
+  const data = await sharp({ create: { width: 800, height: 600, channels: 3, background: "blue" } }).png().toBuffer();
+  const photo = await db.studentProfileImage.create({
+    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/png" },
+  });
+  const imageRequest = (headers: HeadersInit = {}) => readImage(
+    new Request(authOrigin + "/api/student-profile-images/" + photo.id + "?thumbnail=1", { headers }),
+    { params: Promise.resolve({ imageId: photo.id }) },
+  );
+  assert.equal((await imageRequest()).status, 404);
+  const ownImage = await imageRequest({ cookie: accountCookies.get(student.id)! });
+  assert.equal(ownImage.headers.get("content-type"), "image/webp");
+  assert.equal(ownImage.headers.get("cache-control"), "private, no-store");
+  assert.ok((await ownImage.arrayBuffer()).byteLength < data.length);
+  const cached = await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } });
+  assert.ok(cached.thumbnail);
+  assert.deepEqual(cached.updatedAt, photo.updatedAt);
+  assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 404);
   const city = await db.city.create({ data: { name: "Oraș test", slug: "oras-test" } });
   const treatment = await db.treatment.create({ data: { name: "Consultație de test", slug: "consultatie-test", description: "Test local" } });
   const location = await db.studentLocation.create({ data: { studentProfileId: sp.id, cityId: city.id, routeKey: "abc123", name: "Cabinet Test", address: "Adresă fictivă" } });
@@ -500,6 +519,8 @@ try {
 
   const { POST: bookAppointment } = await import("../src/app/api/studenti/[studentSlug]/programari/route");
   await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
+  assert.equal((await imageRequest()).status, 200);
+  assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 304);
   const studentSlug = sp.publicSlug!;
   const requestInput = {
     slotId: slot.id,

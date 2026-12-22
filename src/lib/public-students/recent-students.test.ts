@@ -58,7 +58,7 @@ test("public recent profile DTO excludes private fields even when present on the
   assert.equal(dto.name, "Student");
   assert.equal(dto.refreshedAt, at(8).toISOString());
   assert.deepEqual(dto.cities, ["București", "Iași"]);
-  assert.equal(dto.imageUrl, `/api/student-profile-images/image-id?v=${at(8).getTime()}`);
+  assert.equal(dto.imageUrl, `/api/student-profile-images/image-id?v=${at(8).getTime()}&thumbnail=1`);
   assert.equal(createRecentPublicStudent({ ...source, publicSlug: null }, { cities: new Set(), treatments: new Set() }), null);
   assert.equal(createRecentPublicStudent({ ...source, lastRefreshedAt: null }, { cities: new Set(), treatments: new Set() }), null);
 });

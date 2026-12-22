@@ -8,5 +8,5 @@ export function studentProfileImageUrl(
 ) {
   if (!image) return null;
 
-  return `/api/student-profile-images/${encodeURIComponent(image.id)}?v=${image.updatedAt.getTime()}`;
+  return `/api/student-profile-images/${encodeURIComponent(image.id)}?v=${image.updatedAt.getTime()}&thumbnail=1`;
 }
