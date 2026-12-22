@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { isLanguage, languageCookie } from "@/lib/language/language";
+import { isLanguage } from "@/lib/language/language";
 import { uiMessages } from "@/lib/language/ui-messages";
 import "./global-error.css";
 
@@ -11,12 +11,6 @@ type GlobalErrorProps = {
 
 function readLanguage() {
   const documentLanguage = document.documentElement.lang;
-  try {
-    const savedLanguage = localStorage.getItem(languageCookie) ?? undefined;
-    if (isLanguage(savedLanguage)) return savedLanguage;
-  } catch {
-    // The document may still expose the active locale.
-  }
   return isLanguage(documentLanguage) ? documentLanguage : "ro";
 }
 
