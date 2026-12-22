@@ -29,8 +29,8 @@
   },
   "dependencies": {
     "@fullcalendar/react": "^7.1.5",
-    "@hugeicons/core-free-icons": "^4.3.5",
-    "@hugeicons/react": "^1.1.9",
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "^1.7.30",
@@ -60,10 +60,10 @@
     "@types/react-dom": "^19",
     "@types/three": "0.187.0",
     "dotenv": "^17.4.2",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "prisma": "7.10.1",
-    "shadcn": "^4.23.0",
+    "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
