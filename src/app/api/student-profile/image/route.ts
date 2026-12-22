@@ -1,3 +1,4 @@
+import { studentThumbnail } from "@/lib/profile-images/thumbnail";
 import { UserRole } from "@/generated/prisma/enums";
 import { authorizeAccountRequest } from "@/lib/api/account-request";
 import { prisma } from "@/lib/prisma";
@@ -49,16 +50,19 @@ export async function PUT(request: Request) {
 
   try {
     const imageData = Uint8Array.from(validation.data);
+    const thumbnail = await studentThumbnail(imageData);
     const image = await prisma.studentProfileImage.upsert({
       where: { studentProfileId: result.profile.id },
       create: {
         studentProfileId: result.profile.id,
         data: imageData,
+        thumbnail,
         contentType: validation.contentType,
         byteSize: validation.data.byteLength,
       },
       update: {
         data: imageData,
+        thumbnail,
         contentType: validation.contentType,
         byteSize: validation.data.byteLength,
       },

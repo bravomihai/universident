@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
-import { policyConfirmations, privacyNoticePath, signUpPolicyHeader, signUpPrivacyHeader } from "@/lib/account/policy-confirmations";
+import { policyConfirmations, privacyNoticePath, signUpPolicyHeader, signUpPrivacyHeader, signUpTermsHeader, termsPath } from "@/lib/account/policy-confirmations";
 import Link from "@/components/navigation/app-link";
 
 type SignUpFormProps = {
@@ -35,6 +35,7 @@ export function SignUpForm({
 
   const isStudent = selectedAccountType === "student";
   const privacyPolicy = isStudent ? policyConfirmations.studentPrivacy : policyConfirmations.patientPrivacy;
+  const terms = policyConfirmations.terms;
   const declaration = policyConfirmations.studentDeclaration;
   const nameLabel = t("Nume", "Name", "Nom");
   const emailLabel = t("Adresă de email", "Email address", "Adresse e-mail");
@@ -46,7 +47,8 @@ export function SignUpForm({
 
     const formData = new FormData(event.currentTarget);
 
-    if (formData.get("confirmedPrivacy") !== privacyPolicy.version ||
+    if (formData.get("confirmedTerms") !== terms.version ||
+      formData.get("confirmedPrivacy") !== privacyPolicy.version ||
       (isStudent && formData.get("confirmedDeclaration") !== declaration.version)) return;
 
     const name = String(formData.get("name") ?? "");
@@ -77,6 +79,7 @@ export function SignUpForm({
         {
           headers: {
             "x-universident-account-type": selectedAccountType,
+            [signUpTermsHeader]: terms.version,
             [signUpPolicyHeader]: isStudent ? declaration.version : privacyPolicy.version,
             ...(isStudent ? { [signUpPrivacyHeader]: privacyPolicy.version } : {}),
           },
@@ -175,6 +178,16 @@ export function SignUpForm({
               <span>{ui(declaration.text)}</span>
             </label>
           ) : null}
+
+          <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+            <Link href={termsPath} target="_blank" className="w-fit font-medium underline underline-offset-4">
+              {ui(terms.title)}
+            </Link>
+            <label className="flex cursor-pointer items-start gap-2">
+              <Checkbox name="confirmedTerms" value={terms.version} required className="mt-0.5" />
+              <span>{ui(terms.text)}</span>
+            </label>
+          </div>
 
           <div key={privacyPolicy.version} className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
             <Link href={privacyNoticePath} target="_blank" className="w-fit font-medium underline underline-offset-4">

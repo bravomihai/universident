@@ -55,6 +55,9 @@ export function LanguageSelector() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" {...focusHandlers}>
+          <p className="max-w-48 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
+            {t("Un cookie va reține limba aleasă timp de un an.", "A cookie will remember your chosen language for one year.", "Un cookie mémorisera la langue choisie pendant un an.")}
+          </p>
           <DropdownMenuRadioGroup aria-label={label} value={language} onValueChange={selectLanguage}>
             {Object.entries(languages).map(([code, name]) => (
               <DropdownMenuRadioItem key={code} value={code} disabled={pending} lang={code}>

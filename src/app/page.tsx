@@ -1,3 +1,4 @@
+import { countPageRequest } from "@/lib/analytics/count";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
@@ -53,6 +54,7 @@ export default async function Home() {
   const language = await getLanguage();
   const t = await getTranslations();
   const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) await countPageRequest("home");
   const excludedUserId = session?.user.role === UserRole.STUDENT ? session.user.id : undefined;
   return (
     <main id="main-content" className="home-page">

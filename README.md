@@ -43,3 +43,13 @@ On the production host, `make prod` builds the production images, starts Postgre
 ## Documentation
 
 See the [documentation index](docs/README.md) for deployment, dependency security, chat, navigation, SEO, and brand assets. Product rules and contribution conventions are in [AGENTS.md](AGENTS.md).
+
+## Traffic and account policies
+
+Run `npm run traffic` with the intended database URL to list daily totals for the last 30 calendar days in Europe/Bucharest. Days without events are omitted. Counts begin with migration `20261222120000_thumbnails_and_daily_counts`. The report window does not delete older aggregates.
+
+- `home`, `directory` and `patient_form` count signed-out server page requests for the home page, student directory and registration page initially opened in patient mode. The server skips recognized prefetches, server actions and common crawlers. Reloads and some automated requests can count, while cached navigation and switching roles inside the form may not count.
+- `patient_signups` counts newly inserted patient accounts with a signup confirmation, including unverified accounts. PostgreSQL updates this total within the insert transaction. Deleting the account later leaves the total unchanged.
+- Totals cannot identify unique visitors, determine the role of an anonymous visitor or attribute a signup to a particular visit. The counters store only a date, metric and integer.
+
+The footer, terms and privacy notice show the contact mailbox. Configure approved public details with `OPERATOR_NAME` and, where applicable, `OPERATOR_TAX_ID` and `OPERATOR_ADDRESS`. The mailbox alone does not establish the controller's identity. Before launch, review the identity, legal bases, retention and backup schedule, vendor agreements and actual international transfer safeguards. Keep the approved terms and notice for each version, and bump the relevant versions in `src/lib/account/policy-confirmations.ts` when the text changes.

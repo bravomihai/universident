@@ -83,6 +83,7 @@ model StudentProfile {
 }
 
 model StudentProfileImage {
+  thumbnail        Bytes?
   id               String   @id @default(cuid())
   studentProfileId String   @unique
   data             Bytes
@@ -676,4 +677,13 @@ model ContentTranslation {
   @@index([reviewId])
   @@index([chatMessageId])
   @@map("content_translation")
+}
+
+model DailyCount {
+  day    DateTime @db.Date
+  metric String
+  count  Int      @default(0)
+
+  @@id([day, metric])
+  @@map("daily_count")
 }

@@ -11,6 +11,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",
     "test": "tsx --test src/lib/**/*.test.ts scripts/ai-worker-health.test.mjs",
+    "traffic": "node scripts/traffic.mjs",
     "test:seo": "node scripts/verify-seo.mjs",
     "test:maintenance": "node scripts/test-maintenance.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:seo",
@@ -44,6 +45,7 @@
     "react-dom": "19.2.4",
     "resend": "^6.18.0",
     "server-only": "^0.0.1",
+    "sharp": "0.35.5",
     "tailwind-merge": "^3.7.3",
     "temporal-polyfill": "^1.0.1",
     "three": "0.187.0",
@@ -72,7 +74,7 @@
       "effect": "3.22.5"
     },
     "prisma": {
-      "mysql2": "3.24.4"
+      "mysql2": "3.25.0"
     },
     "@ts-morph/common@0.27.0": {
       "minimatch": "^11.0.1"

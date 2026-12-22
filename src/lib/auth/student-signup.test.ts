@@ -5,6 +5,7 @@ import {
   policyConfirmations,
   signUpPolicyHeader,
   signUpPrivacyHeader,
+  signUpTermsHeader,
 } from "@/lib/account/policy-confirmations";
 import { requiresStudentAccountSwitch, signUpAccountType, studentJoinDestination, STUDENT_SIGN_UP_PATH } from "./student-signup";
 
@@ -30,12 +31,13 @@ test("existing non-student session requires an explicit account switch", () => {
   assert.equal(requiresStudentAccountSwitch("patient", "PATIENT"), false);
 });
 
-test("student signup requires both current confirmations", () => {
+test("student signup requires all current confirmations", () => {
   const { studentDeclaration, studentPrivacy, patientPrivacy } = policyConfirmations;
   assert.equal(confirmedSignUpPolicyVersion("STUDENT"), null);
 
   const headers = new Headers({ [signUpPolicyHeader]: studentDeclaration.version });
   assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), null);
+  headers.set(signUpTermsHeader, policyConfirmations.terms.version);
   headers.set(signUpPrivacyHeader, patientPrivacy.version);
   assert.equal(confirmedSignUpPolicyVersion("STUDENT", headers), null);
   headers.set(signUpPrivacyHeader, studentPrivacy.version);
@@ -49,5 +51,9 @@ test("patient signup continues to require the current patient privacy notice", (
   const headers = new Headers({ [signUpPolicyHeader]: studentPrivacy.version });
   assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), null);
   headers.set(signUpPolicyHeader, patientPrivacy.version);
+  assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), null);
+  headers.set(signUpTermsHeader, "old");
+  assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), null);
+  headers.set(signUpTermsHeader, policyConfirmations.terms.version);
   assert.equal(confirmedSignUpPolicyVersion("PATIENT", headers), patientPrivacy.version);
 });

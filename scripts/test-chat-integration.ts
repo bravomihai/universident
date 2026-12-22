@@ -7,7 +7,7 @@ import { mock } from "node:test";
 import { Client } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
-import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader } from "../src/lib/account/policy-confirmations";
+import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader, signUpTermsHeader } from "../src/lib/account/policy-confirmations";
 
 // Always create a fresh local database. Never run fixtures against the configured database.
 const source = new URL(process.env.DATABASE_URL ?? "");
@@ -66,6 +66,7 @@ try {
       origin: authOrigin,
       "x-forwarded-for": "192.0.2.3",
       "x-universident-account-type": "student",
+      [signUpTermsHeader]: policyConfirmations.terms.version,
       [signUpPolicyHeader]: policyConfirmations.studentDeclaration.version,
       ...(privacyVersion ? { [signUpPrivacyHeader]: privacyVersion } : {}),
     },
@@ -81,12 +82,28 @@ try {
   emailVerification.sendVerificationEmail = async () => {};
   try {
     assert.equal((await studentSignup(policyConfirmations.studentPrivacy.version)).status, 200);
+    assert.equal(await db.dailyCount.count(), 0);
+    const patientEmail = "patient-signup@example.invalid";
+    const patientSignup = await authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json", origin: authOrigin,
+        [signUpPolicyHeader]: policyConfirmations.patientPrivacy.version,
+        [signUpTermsHeader]: policyConfirmations.terms.version,
+      },
+      body: JSON.stringify({ name: "Patient Test Signup", email: patientEmail, password: testPassword }),
+    }));
+    assert.equal(patientSignup.status, 200);
+    assert.equal(await db.accountPolicyConfirmation.count({
+      where: { user: { email: patientEmail }, policy: "terms", version: policyConfirmations.terms.version },
+    }), 1);
+    assert.equal(await db.dailyCount.count({ where: { metric: "patientSignup", count: 1 } }), 1);
   } finally {
     emailVerification.sendVerificationEmail = sendVerificationEmail;
   }
   const signedUpStudent = await db.user.findUniqueOrThrow({
     where: { email: studentSignupEmail },
-    include: { policyConfirmations: true },
+    include: { policyConfirmations: { orderBy: { policy: "asc" } } },
   });
   assert.equal(signedUpStudent.role, "STUDENT");
   assert.equal(signedUpStudent.signupPolicyVersion, policyConfirmations.studentDeclaration.version);
@@ -94,6 +111,10 @@ try {
   assert.deepEqual(signedUpStudent.policyConfirmations.map(({ policy, version, confirmedAt }) => ({ policy, version, confirmedAt })), [{
     policy: "studentPrivacy",
     version: policyConfirmations.studentPrivacy.version,
+    confirmedAt: signedUpStudent.signupPolicyConfirmedAt,
+  }, {
+    policy: "terms",
+    version: policyConfirmations.terms.version,
     confirmedAt: signedUpStudent.signupPolicyConfirmedAt,
   }]);
 
@@ -143,6 +164,10 @@ try {
     assert.equal(accountFormResponse.status, 303);
     assert.equal(accountFormResponse.headers.get("location"), confirmationLocation);
     assert.equal((await chatUnread(chatRequest())).status, 403);
+    const extraPolicies = user.role === "STUDENT" ? [policyConfirmations.studentPrivacy, policyConfirmations.terms] : [policyConfirmations.terms];
+    for (const policy of extraPolicies) {
+      assert.equal((await confirm(confirmationRequest(policy.version))).status, 204);
+    }
     const chatFormResponse = await confirm(confirmationForm({ confirmedPolicy: chatPolicy.version, next }));
     assert.equal(chatFormResponse.status, 303);
     assert.equal(chatFormResponse.headers.get("location"), confirmationLocation);
@@ -150,7 +175,7 @@ try {
       where: { userId: user.id },
       orderBy: { policy: "asc" },
     });
-    assert.deepEqual(savedConfirmations.map(({ version }) => version).sort(), [accountPolicy.version, chatPolicy.version].sort());
+    assert.deepEqual(savedConfirmations.map(({ version }) => version).sort(), [accountPolicy.version, chatPolicy.version, ...extraPolicies.map((p) => p.version)].sort());
     assert.equal((await confirm(confirmationRequest(chatPolicy.version))).status, 204);
     const retriedFormResponse = await confirm(confirmationForm({
       confirmedPolicy: chatPolicy.version,
@@ -183,6 +208,25 @@ try {
 
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
   const sp = await db.studentProfile.create({ data: { userId: student.id, publicSlug: "student-chat-test", university: "UMFCD", studyYear: 4 } });
+  const { GET: readImage } = await import("../src/app/api/student-profile-images/[imageId]/route");
+  const { default: sharp } = await import("sharp");
+  const data = await sharp({ create: { width: 800, height: 600, channels: 3, background: "blue" } }).png().toBuffer();
+  const photo = await db.studentProfileImage.create({
+    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/png" },
+  });
+  const imageRequest = (headers: HeadersInit = {}) => readImage(
+    new Request(authOrigin + "/api/student-profile-images/" + photo.id + "?thumbnail=1", { headers }),
+    { params: Promise.resolve({ imageId: photo.id }) },
+  );
+  assert.equal((await imageRequest()).status, 404);
+  const ownImage = await imageRequest({ cookie: accountCookies.get(student.id)! });
+  assert.equal(ownImage.headers.get("content-type"), "image/webp");
+  assert.equal(ownImage.headers.get("cache-control"), "private, no-store");
+  assert.ok((await ownImage.arrayBuffer()).byteLength < data.length);
+  const cached = await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } });
+  assert.ok(cached.thumbnail);
+  assert.deepEqual(cached.updatedAt, photo.updatedAt);
+  assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 404);
   const city = await db.city.create({ data: { name: "Oraș test", slug: "oras-test" } });
   const treatment = await db.treatment.create({ data: { name: "Consultație de test", slug: "consultatie-test", description: "Test local" } });
   const location = await db.studentLocation.create({ data: { studentProfileId: sp.id, cityId: city.id, routeKey: "abc123", name: "Cabinet Test", address: "Adresă fictivă" } });
@@ -500,6 +544,8 @@ try {
 
   const { POST: bookAppointment } = await import("../src/app/api/studenti/[studentSlug]/programari/route");
   await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
+  assert.equal((await imageRequest()).status, 200);
+  assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 304);
   const studentSlug = sp.publicSlug!;
   const requestInput = {
     slotId: slot.id,

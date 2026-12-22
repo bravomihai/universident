@@ -76,7 +76,7 @@ export default async function StudentProfilePage() {
                 normalizedProfileUniversity,
         )?.slug ?? legacyUniversitySlugs[normalizedProfileUniversity] ?? null
         : null;
-    const needsDeclaration = await missingAccountPolicy(session.user);
+    const needsDeclaration = await missingAccountPolicy(session.user) === "studentDeclaration";
     const initialImageUrl = studentProfileImageUrl(profile?.profileImage);
     const cancellationsLast10 = appointmentData.studentReputation?.cancellationsLast10 ?? 0;
 
