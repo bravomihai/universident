@@ -74,7 +74,7 @@
       "effect": "3.22.5"
     },
     "prisma": {
-      "mysql2": "3.24.4"
+      "mysql2": "3.25.0"
     },
     "@ts-morph/common@0.27.0": {
       "minimatch": "^11.0.1"
