@@ -1,3 +1,4 @@
+import { countPageRequest } from "@/lib/analytics/count";
 import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -84,6 +85,7 @@ export default async function StudentsPage({ searchParams }: StudentsPageProps) 
     Array.isArray(params.tratament) ||
     Array.isArray(params.oras);
   const hasCompleteSelection = Boolean(treatment && city);
+  if (!session) await countPageRequest("directory");
   const excludedUserId = session?.user.role === UserRole.STUDENT ? session.user.id : undefined;
   const directory = !hasRequestedFilters && !hasInvalidFilter
     ? await listPublicStudentDirectory({ page, excludedUserId, language })

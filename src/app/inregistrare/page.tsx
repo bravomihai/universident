@@ -1,3 +1,4 @@
+import { countPageRequest } from "@/lib/analytics/count";
 import { getUiMessages } from "@/lib/language/server";
 import { privateRobots } from "@/lib/seo/metadata";
 import type { Metadata } from "next";
@@ -34,5 +35,6 @@ export default async function SignUpPage({ searchParams }: {
     );
   }
 
+  if (accountType === "patient") await countPageRequest("patientForm");
   return <SignUpForm key={accountType} accountType={accountType} />;
 }
