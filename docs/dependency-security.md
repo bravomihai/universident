@@ -47,8 +47,20 @@ At that review, the full audit reported eight high-severity affected packages, a
 
 The dependency is in the ESLint/shadcn toolchain, outside the npm production tree, and was absent from the inspected standalone server bundle. Build and migrator images do include development dependencies, so the tooling exposure remains relevant. Track the advisory and adopt a compatible fix when available. A forced downgrade of Next.js tooling or shadcn is not an accepted remediation. The production audit remains blocking; the full-tree result must not be described as clean.
 
-## Prisma overrides
+## Version alignment
 
-`package.json` contains scoped overrides for `@prisma/config@7.9.1 → deepmerge-ts@8.0.0` and `prisma → mysql2@3.24.4`. They address prior dependency advisories while retaining Prisma 7.9.1. Compatibility was checked through config loading, client generation, fresh migrations, and PostgreSQL integration tests. The Prisma configuration uses plain objects and does not depend on the changed Map behavior in deepmerge-ts 8.
+Keep `next`, `@next/env`, and `eslint-config-next` on the same version, and keep `tailwindcss` and `@tailwindcss/postcss` on the same version. The PostCSS package compiles the CSS with its own `tailwindcss` dependency, so updating only `tailwindcss` leaves the old compiler in use.
 
-Reevaluate these overrides when upgrading Prisma and remove them once the upstream dependency tree supplies suitable versions. See [deepmerge-ts 8.0.0](https://github.com/RebeccaStevens/deepmerge-ts/releases/tag/v8.0.0).
+## Dependency overrides
+
+`package.json` contains these scoped overrides:
+
+| Scope | Override | Reason |
+| --- | --- | --- |
+| `@prisma/config@7.10.1` | `deepmerge-ts@8.0.0`, `effect@3.22.5` | Patched versions while retaining Prisma 7.10.1 |
+| `prisma` | `mysql2@3.25.0` | Patched version while retaining Prisma 7.10.1 |
+| `@ts-morph/common@0.27.0` | `minimatch@^11.0.1` | Patched version in the shadcn CLI dependency tree |
+
+The Prisma configuration uses plain objects and does not depend on the changed Map behavior in deepmerge-ts 8. CI covers client generation, fresh migrations, and the PostgreSQL integration tests with these overrides.
+
+Reevaluate these overrides when upgrading Prisma or shadcn and remove them once the upstream dependency tree supplies suitable versions. See [deepmerge-ts 8.0.0](https://github.com/RebeccaStevens/deepmerge-ts/releases/tag/v8.0.0).
