@@ -8,6 +8,11 @@ const privacyNotice = {
 } as const;
 
 export const policyConfirmations = {
+  terms: {
+    title: "Termeni de utilizare",
+    text: "Accept termenii de utilizare. Înțeleg că Universident facilitează contactul cu studenții și nu furnizează servicii medicale.",
+    version: "termeni-v1",
+  },
   studentDeclaration: {
     version: "declaratie-student-v1",
     title: "Declarație privind profilul de student",
@@ -41,22 +46,25 @@ export function currentPolicyWhere(policy: AccountPolicy): Prisma.UserWhereInput
   const version = policyConfirmations[policy].version;
   const confirmation = { policyConfirmations: { some: { policy, version } } };
 
-  if (policy === "patientChat" || policy === "studentChat" || policy === "studentPrivacy") return confirmation;
+  if (policy !== "studentDeclaration" && policy !== "patientPrivacy") return confirmation;
   return { OR: [{ signupPolicyVersion: version, signupPolicyConfirmedAt: { not: null } }, confirmation] };
 }
 
+export const termsPath = "/termeni-de-utilizare";
+export const signUpTermsHeader = "x-universident-terms-version";
 export const signUpPolicyHeader = "x-universident-policy-version";
 export const signUpPrivacyHeader = "x-universident-privacy-version";
 export const privacyNoticePath = "/informare-date-personale";
 export const chatRulesPath = "/cont/mesaje/despre-verificare";
 
-export function accountPolicyForRole(role: string): AccountPolicy | null {
-  if (role === "STUDENT") return "studentDeclaration";
-  if (role === "PATIENT") return "patientPrivacy";
-  return null;
+export function accountPoliciesForRole(role: string): AccountPolicy[] {
+  if (role === "STUDENT") return ["studentDeclaration", "studentPrivacy", "terms"];
+  if (role === "PATIENT") return ["patientPrivacy", "terms"];
+  return [];
 }
 
 export function confirmedSignUpPolicyVersion(role: "PATIENT" | "STUDENT", headers?: Headers) {
+  if (headers?.get(signUpTermsHeader) !== policyConfirmations.terms.version) return null;
   const version = policyConfirmations[role === "STUDENT" ? "studentDeclaration" : "patientPrivacy"].version;
   if (headers?.get(signUpPolicyHeader) !== version) return null;
   if (role === "STUDENT" && headers.get(signUpPrivacyHeader) !== policyConfirmations.studentPrivacy.version) return null;
@@ -71,7 +79,7 @@ export function chatPolicyForRole(role: string): AccountPolicy | null {
 
 export function policyFromConfirmation(role: string, body: unknown): AccountPolicy | null {
   if (!body || typeof body !== "object" || !("confirmed" in body) || body.confirmed !== true || !("version" in body)) return null;
-  return [accountPolicyForRole(role), chatPolicyForRole(role)].find(
+  return [...accountPoliciesForRole(role), chatPolicyForRole(role)].find(
     (policy) => policy && policyConfirmations[policy].version === body.version,
   ) ?? null;
 }

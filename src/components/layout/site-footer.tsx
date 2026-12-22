@@ -1,7 +1,7 @@
 import { OperatorContact } from "@/components/layout/operator-contact";
 import { ResponsiveFooter } from "@/components/layout/responsive-footer";
 import Link from "@/components/navigation/app-link";
-import { privacyNoticePath } from "@/lib/account/policy-confirmations";
+import { privacyNoticePath, termsPath } from "@/lib/account/policy-confirmations";
 import { getTranslations, getUiMessages } from "@/lib/language/server";
 
 export async function SiteFooter() {
@@ -14,6 +14,7 @@ export async function SiteFooter() {
         </a>
         <OperatorContact />
       </address>
+      <Link href={termsPath} className="underline underline-offset-4">{ui("Termeni de utilizare")}</Link>
       <Link href={privacyNoticePath} className="underline underline-offset-4">
         {t("Informare despre datele personale", "Privacy notice", "Notice de confidentialité")}
       </Link>

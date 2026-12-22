@@ -7,21 +7,23 @@ import { UserRole } from "@/generated/prisma/enums";
 import { sendEmailVerificationMessage } from "@/lib/email/email-verification";
 import { sendPasswordResetMessage } from "@/lib/email/password-reset";
 import { prisma } from "@/lib/prisma";
-import { confirmedSignUpPolicyVersion, policyConfirmations } from "@/lib/account/policy-confirmations";
+import { accountPoliciesForRole, confirmedSignUpPolicyVersion, policyConfirmations } from "@/lib/account/policy-confirmations";
 
 const authPrisma = prisma.$extends({
   query: {
     user: {
       create({ args, query }) {
         const { role, signupPolicyVersion, signupPolicyConfirmedAt } = args.data;
-        if (role === UserRole.STUDENT && signupPolicyVersion === policyConfirmations.studentDeclaration.version && signupPolicyConfirmedAt) {
-          // The sign-up hook validates both versions before the account and its confirmation are written together.
+        if (role && signupPolicyVersion && signupPolicyConfirmedAt) {
+          // The primary confirmation lives on User. Write the others atomically.
           args.data.policyConfirmations = {
-            create: {
-              policy: "studentPrivacy",
-              version: policyConfirmations.studentPrivacy.version,
-              confirmedAt: signupPolicyConfirmedAt,
-            },
+            create: accountPoliciesForRole(role)
+              .filter((policy) => policyConfirmations[policy].version !== signupPolicyVersion)
+              .map((policy) => ({
+                policy,
+                version: policyConfirmations[policy].version,
+                confirmedAt: signupPolicyConfirmedAt,
+              })),
           };
         }
         return query(args);

@@ -5,7 +5,7 @@ import { PolicyConfirmationForm } from "@/components/auth/policy-confirmation-fo
 import Link from "@/components/navigation/app-link";
 import { requireAccountPageSession } from "@/lib/account/account-page-session";
 import { hasConfirmedPolicy, missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
-import { chatPolicyForRole, chatRulesPath, policyConfirmations, privacyNoticePath } from "@/lib/account/policy-confirmations";
+import { chatPolicyForRole, chatRulesPath, policyConfirmations, privacyNoticePath, termsPath } from "@/lib/account/policy-confirmations";
 import { safeChatReturnTo } from "@/lib/chat/policy";
 import { prisma } from "@/lib/prisma";
 import { privateRobots } from "@/lib/seo/metadata";
@@ -27,6 +27,7 @@ export default async function AccountConfirmationsPage({ searchParams }: { searc
 
   if (!policy) redirect(chatDestination ?? (next === "acasa" ? "/" : "/cont"));
 
+  const privacy = policy === "patientPrivacy" || policy === "studentPrivacy";
   const confirmation = policyConfirmations[policy];
   const profile = policy === "studentDeclaration"
     ? await prisma.studentProfile.findUnique({
@@ -46,11 +47,11 @@ export default async function AccountConfirmationsPage({ searchParams }: { searc
           </div>
         ) : (
           <Link
-            href={policy === "patientPrivacy" ? privacyNoticePath : chatRulesPath}
+            href={policy === "terms" ? termsPath : privacy ? privacyNoticePath : chatRulesPath}
             target="_blank"
             className="text-sm font-medium underline underline-offset-4"
           >
-            {policy === "patientPrivacy" ? ui("Citește informarea despre datele personale") : ui("Citește regulile și află cum sunt verificate mesajele")}
+            {policy === "terms" ? ui(confirmation.title) : privacy ? ui("Citește informarea despre datele personale") : ui("Citește regulile și află cum sunt verificate mesajele")}
           </Link>
         )}
         <PolicyConfirmationForm key={confirmation.version} version={confirmation.version} text={ui(confirmation.text)} next={next} />

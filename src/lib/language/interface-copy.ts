@@ -1,4 +1,6 @@
 export const interfaceCopy = {
+  "Termeni de utilizare": ["Terms of use", "Conditions d’utilisation"],
+  "Accept termenii de utilizare. Înțeleg că Universident facilitează contactul cu studenții și nu furnizează servicii medicale.": ["I accept the terms of use. I understand that Universident connects people with students and does not provide medical services.", "J’accepte les conditions d’utilisation. Je comprends qu’Universident facilite la mise en relation avec les étudiants et ne fournit pas de soins médicaux."],
   "Autentificare": ["Sign in", "Connexion"],
   "Autentifică-te în contul tău Universident.": ["Sign in to your Universident account.", "Connectez-vous à votre compte Universident."],
   "Confirmări pentru cont": ["Account confirmations", "Confirmations du compte"],

@@ -7,7 +7,7 @@ import { mock } from "node:test";
 import { Client } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
-import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader } from "../src/lib/account/policy-confirmations";
+import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader, signUpTermsHeader } from "../src/lib/account/policy-confirmations";
 
 // Always create a fresh local database. Never run fixtures against the configured database.
 const source = new URL(process.env.DATABASE_URL ?? "");
@@ -66,6 +66,7 @@ try {
       origin: authOrigin,
       "x-forwarded-for": "192.0.2.3",
       "x-universident-account-type": "student",
+      [signUpTermsHeader]: policyConfirmations.terms.version,
       [signUpPolicyHeader]: policyConfirmations.studentDeclaration.version,
       ...(privacyVersion ? { [signUpPrivacyHeader]: privacyVersion } : {}),
     },
@@ -81,12 +82,28 @@ try {
   emailVerification.sendVerificationEmail = async () => {};
   try {
     assert.equal((await studentSignup(policyConfirmations.studentPrivacy.version)).status, 200);
+    assert.equal(await db.dailyCount.count(), 0);
+    const patientEmail = "patient-signup@example.invalid";
+    const patientSignup = await authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json", origin: authOrigin,
+        [signUpPolicyHeader]: policyConfirmations.patientPrivacy.version,
+        [signUpTermsHeader]: policyConfirmations.terms.version,
+      },
+      body: JSON.stringify({ name: "Patient Test Signup", email: patientEmail, password: testPassword }),
+    }));
+    assert.equal(patientSignup.status, 200);
+    assert.equal(await db.accountPolicyConfirmation.count({
+      where: { user: { email: patientEmail }, policy: "terms", version: policyConfirmations.terms.version },
+    }), 1);
+    assert.equal(await db.dailyCount.count({ where: { metric: "patientSignup", count: 1 } }), 1);
   } finally {
     emailVerification.sendVerificationEmail = sendVerificationEmail;
   }
   const signedUpStudent = await db.user.findUniqueOrThrow({
     where: { email: studentSignupEmail },
-    include: { policyConfirmations: true },
+    include: { policyConfirmations: { orderBy: { policy: "asc" } } },
   });
   assert.equal(signedUpStudent.role, "STUDENT");
   assert.equal(signedUpStudent.signupPolicyVersion, policyConfirmations.studentDeclaration.version);
@@ -94,6 +111,10 @@ try {
   assert.deepEqual(signedUpStudent.policyConfirmations.map(({ policy, version, confirmedAt }) => ({ policy, version, confirmedAt })), [{
     policy: "studentPrivacy",
     version: policyConfirmations.studentPrivacy.version,
+    confirmedAt: signedUpStudent.signupPolicyConfirmedAt,
+  }, {
+    policy: "terms",
+    version: policyConfirmations.terms.version,
     confirmedAt: signedUpStudent.signupPolicyConfirmedAt,
   }]);
 
@@ -143,6 +164,10 @@ try {
     assert.equal(accountFormResponse.status, 303);
     assert.equal(accountFormResponse.headers.get("location"), confirmationLocation);
     assert.equal((await chatUnread(chatRequest())).status, 403);
+    const extraPolicies = user.role === "STUDENT" ? [policyConfirmations.studentPrivacy, policyConfirmations.terms] : [policyConfirmations.terms];
+    for (const policy of extraPolicies) {
+      assert.equal((await confirm(confirmationRequest(policy.version))).status, 204);
+    }
     const chatFormResponse = await confirm(confirmationForm({ confirmedPolicy: chatPolicy.version, next }));
     assert.equal(chatFormResponse.status, 303);
     assert.equal(chatFormResponse.headers.get("location"), confirmationLocation);
@@ -150,7 +175,7 @@ try {
       where: { userId: user.id },
       orderBy: { policy: "asc" },
     });
-    assert.deepEqual(savedConfirmations.map(({ version }) => version).sort(), [accountPolicy.version, chatPolicy.version].sort());
+    assert.deepEqual(savedConfirmations.map(({ version }) => version).sort(), [accountPolicy.version, chatPolicy.version, ...extraPolicies.map((p) => p.version)].sort());
     assert.equal((await confirm(confirmationRequest(chatPolicy.version))).status, 204);
     const retriedFormResponse = await confirm(confirmationForm({
       confirmedPolicy: chatPolicy.version,
