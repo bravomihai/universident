@@ -1,3 +1,4 @@
+import { OperatorContact } from "@/components/layout/operator-contact";
 import { ResponsiveFooter } from "@/components/layout/responsive-footer";
 import Link from "@/components/navigation/app-link";
 import { privacyNoticePath } from "@/lib/account/policy-confirmations";
@@ -11,9 +12,7 @@ export async function SiteFooter() {
         <a href="https://www.instagram.com/universident.ro/" className="underline underline-offset-4">
           Instagram: @universident.ro
         </a>
-        <a href="mailto:contact@universident.ro" className="underline underline-offset-4">
-          {t("Email: contact@universident.ro", "Email: contact@universident.ro", "E-mail : contact@universident.ro")}
-        </a>
+        <OperatorContact />
       </address>
       <Link href={privacyNoticePath} className="underline underline-offset-4">
         {t("Informare despre datele personale", "Privacy notice", "Notice de confidentialité")}
