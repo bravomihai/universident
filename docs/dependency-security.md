@@ -4,7 +4,7 @@
 
 CI runs `npm audit --omit=dev` against the committed lockfile. Any reported vulnerability in that dependency scope fails the job and blocks deployment. A lower severity does not inherently prevent a build from running; the audit exit status enforces the release policy. Changing `--audit-level` changes that policy rather than fixing a vulnerability. See the [npm audit reference](https://docs.npmjs.com/cli/v11/commands/npm-audit/).
 
-Use `npm ci` for reproducible installs. Review production and full-tree audit findings when updating dependencies, apply compatible fixes, and rerun the relevant application, Prisma, and Docker checks. Do not suppress failed checks or apply forced major-version changes without compatibility review. Dependabot proposes npm updates weekly and Action updates monthly; updates require review and successful CI.
+Use `npm ci` for reproducible installs. Review production and full-tree audit findings when updating dependencies, apply compatible fixes, and rerun the relevant application, Prisma, and Docker checks. Do not suppress failed checks or apply forced major-version changes without compatibility review. Dependabot groups weekly npm minor and patch updates into one PR and proposes each major update separately. Action updates are proposed monthly. Updates require review and successful CI. The group covers version updates only, so Dependabot security updates, when enabled in the repository settings, are neither grouped nor tied to the weekly schedule.
 
 An npm audit is a database of known package advisories, not a complete application or container security assessment. Its production scope does not cover every package used by build or migration tooling.
 
