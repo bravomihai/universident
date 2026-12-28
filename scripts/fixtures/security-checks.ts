@@ -82,3 +82,41 @@ export async function checkPasswordPolicy(userId: string, cookie: string, curren
     }
   }
 }
+
+export async function checkDuplicateSignup(user: { id: string; email: string }, original: string) {
+  const { prisma } = await import("../../src/lib/prisma");
+  const { POST } = await import("../../src/app/api/auth/[...all]/route");
+  const { policyConfirmations, signUpTermsHeader, signUpPolicyHeader } = await import("../../src/lib/account/policy-confirmations");
+  const origin = "http://localhost:3100";
+  const signupPassword = randomUUID();
+  const post = (path: string, email: string, password: string) => POST(new Request(origin + "/api/auth/" + path, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json", origin, "x-real-ip": "198.51.100.45",
+      [signUpTermsHeader]: policyConfirmations.terms.version,
+      [signUpPolicyHeader]: policyConfirmations.patientPrivacy.version,
+    },
+    body: JSON.stringify({ email, password, name: "Fixture" }),
+  }));
+  const counts = async () => [await prisma.user.count(), await prisma.account.count(), await prisma.session.count()];
+  const credential = () => prisma.account.findFirstOrThrow({
+    where: { userId: user.id, providerId: "credential" }, select: { password: true },
+  });
+  const before = await counts();
+  const account = await credential();
+  for (const address of [user.email, user.email.toUpperCase()]) {
+    const response = await post("sign-up/email", address, signupPassword);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.token, null);
+    assert.ok(body.user.id && body.user.id !== user.id);
+    assert.deepEqual(await counts(), before);
+    assert.ok((await credential()).password === account.password);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerified, true);
+  }
+  assert.equal((await post("sign-in/email", user.email, signupPassword)).status, 401);
+  assert.equal((await post("sign-in/email", user.email, original)).status, 200);
+  await assert.rejects(prisma.user.create({
+    data: { id: randomUUID(), role: "PATIENT", email: user.email.toUpperCase(), name: "Fixture" },
+  }), { code: "P2002" }, "PostgreSQL must reject case variants independently of the auth handler");
+}

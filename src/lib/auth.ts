@@ -35,6 +35,8 @@ const authPrisma = prisma.$extends({
 });
 
 export const auth = betterAuth({
+  // Better Auth logs duplicate email addresses at info level.
+  logger: { level: "warn" },
   database: prismaAdapter(authPrisma, {
     provider: "postgresql",
   }),

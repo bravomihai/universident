@@ -39,6 +39,7 @@ model User {
   chatMailboxes ChatMailbox[]
   chatSendAttempts ChatSendAttempt[]
 
+  // Migration 20261228120000 also enforces a unique index on lower(email).
   @@unique([email])
   @@map("user")
 }

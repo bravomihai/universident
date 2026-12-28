@@ -231,6 +231,8 @@ try {
   assert.equal((await signIn(outsider.email, legacyPassword)).status, 200);
   assert.equal(breachService.mock.callCount(), breachLookups, "existing passwords are never submitted for breach screening");
   await db.account.updateMany({ where: { userId: outsider.id }, data: { password: passwordHash } });
+  const { checkDuplicateSignup } = await import("./fixtures/security-checks");
+  await checkDuplicateSignup(patient, testPassword);
   breachService.mock.restore();
 
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
