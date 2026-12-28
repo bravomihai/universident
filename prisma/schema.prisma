@@ -690,3 +690,12 @@ model DailyCount {
   @@id([day, metric])
   @@map("daily_count")
 }
+
+model RequestLimit {
+  key       String   @id @db.Char(64)
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("request_limit")
+}

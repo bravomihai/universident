@@ -6,6 +6,7 @@ import {
 
 const blockedPaths = new Set([
   "/api/auth/request-password-reset",
+  "/api/auth/send-verification-email",
   "/api/auth/reset-password",
   "/api/auth/change-email",
   "/api/auth/verify-password",

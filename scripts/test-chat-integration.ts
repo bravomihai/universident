@@ -115,6 +115,8 @@ try {
   } finally {
     emailVerification.sendVerificationEmail = sendVerificationEmail;
   }
+  const { checkEmailLimits } = await import("./fixtures/security-checks");
+  await checkEmailLimits(patient.email, studentSignupEmail);
   const signedUpStudent = await db.user.findUniqueOrThrow({
     where: { email: studentSignupEmail },
     include: { policyConfirmations: { orderBy: { policy: "asc" } } },
