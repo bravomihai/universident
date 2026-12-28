@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { mock } from "node:test";
 import { Client } from "pg";
+import { assertCleanPhoto, taggedPhoto } from "./fixtures/profile-image";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
 import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader, signUpTermsHeader } from "../src/lib/account/policy-confirmations";
@@ -209,23 +210,71 @@ try {
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
   const sp = await db.studentProfile.create({ data: { userId: student.id, publicSlug: "student-chat-test", university: "UMFCD", studyYear: 4 } });
   const { GET: readImage } = await import("../src/app/api/student-profile-images/[imageId]/route");
-  const { default: sharp } = await import("sharp");
-  const data = await sharp({ create: { width: 800, height: 600, channels: 3, background: "blue" } }).png().toBuffer();
+  const { GET: readPatientImage } = await import("../src/app/api/patient-profile-images/[imageId]/route");
+  const { PUT: savePatientImage } = await import("../src/app/api/profil-pacient/image/route");
+  const { PUT: saveStudentImage } = await import("../src/app/api/student-profile/image/route");
+  const data = await taggedPhoto();
   const photo = await db.studentProfileImage.create({
-    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/png" },
+    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/jpeg" },
   });
-  const imageRequest = (headers: HeadersInit = {}) => readImage(
-    new Request(authOrigin + "/api/student-profile-images/" + photo.id + "?thumbnail=1", { headers }),
+  const imageRequest = (headers: HeadersInit = {}, query = "?thumbnail=1") => readImage(
+    new Request(authOrigin + "/api/student-profile-images/" + photo.id + query, { headers }),
     { params: Promise.resolve({ imageId: photo.id }) },
   );
+  const photoStudentHeaders = { cookie: accountCookies.get(student.id)! };
+  const photoPatientHeaders = { cookie: accountCookies.get(patient.id)! };
   assert.equal((await imageRequest()).status, 404);
-  const ownImage = await imageRequest({ cookie: accountCookies.get(student.id)! });
-  assert.equal(ownImage.headers.get("content-type"), "image/webp");
-  assert.equal(ownImage.headers.get("cache-control"), "private, no-store");
-  assert.ok((await ownImage.arrayBuffer()).byteLength < data.length);
-  const cached = await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } });
-  assert.ok(cached.thumbnail);
-  assert.deepEqual(cached.updatedAt, photo.updatedAt);
+  assert.equal((await imageRequest(photoStudentHeaders, "")).status, 404, "hide unprocessed originals even from owners");
+  const { backfillProfileImages } = await import("../src/lib/profile-images/backfill");
+  const legacyPatient = await db.patientProfileImage.create({
+    data: { patientProfileId: pp.id, data, byteSize: data.length, contentType: "image/jpeg" },
+  });
+  assert.equal((await readPatientImage(new Request(authOrigin, { headers: photoPatientHeaders }), {
+    params: Promise.resolve({ imageId: legacyPatient.id }),
+  })).status, 404);
+  assert.deepEqual(await backfillProfileImages(db, false), { scanned: 2, updated: 0, invalid: 0, changed: 0 });
+  assert.equal((await imageRequest(photoStudentHeaders)).status, 404);
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 2, updated: 2, invalid: 0, changed: 0 });
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 0, updated: 0, invalid: 0, changed: 0 });
+  for (const row of [
+    await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } }),
+    await db.patientProfileImage.findUniqueOrThrow({ where: { id: legacyPatient.id } }),
+  ]) {
+    await assertCleanPhoto(row.data);
+    assert.ok(row.thumbnail);
+    await assertCleanPhoto(row.thumbnail, true);
+    assert.equal(row.byteSize, row.data.byteLength);
+    assert.equal(row.contentType, "image/webp");
+  }
+  await db.patientProfileImage.update({
+    where: { id: legacyPatient.id }, data: { data: data.subarray(0, 100), sanitizationVersion: 0 },
+  });
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 1, updated: 0, invalid: 1, changed: 0 });
+  for (const [save, headers] of [[savePatientImage, photoPatientHeaders], [saveStudentImage, photoStudentHeaders]] as const) {
+    const form = new FormData();
+    form.set("image", new Blob([data]), "profile.jpg");
+    const saved = await save(new Request(authOrigin, {
+      method: "PUT", headers: { ...headers, origin: authOrigin }, body: form,
+    }));
+    assert.equal(saved.status, 200);
+  }
+  const patientPhoto = await db.patientProfileImage.findUniqueOrThrow({ where: { patientProfileId: pp.id } });
+  const patientImageRequest = (headers: HeadersInit = {}, query = "") => readPatientImage(
+    new Request(authOrigin + "/api/patient-profile-images/" + patientPhoto.id + query, { headers }),
+    { params: Promise.resolve({ imageId: patientPhoto.id }) },
+  );
+  for (const query of ["", "?thumbnail=1"]) {
+    assert.equal((await patientImageRequest({}, query)).status, 404);
+    assert.equal((await patientImageRequest(photoStudentHeaders, query)).status, 404, "unrelated student");
+    assert.equal((await imageRequest(photoPatientHeaders, query)).status, 404, "unpublished profile");
+    for (const response of [await patientImageRequest(photoPatientHeaders, query), await imageRequest(photoStudentHeaders, query)]) {
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-type"), "image/webp");
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      await assertCleanPhoto(new Uint8Array(await response.arrayBuffer()), !!query);
+    }
+  }
+  const ownImage = await imageRequest(photoStudentHeaders);
   assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 404);
   const city = await db.city.create({ data: { name: "Oraș test", slug: "oras-test" } });
   const treatment = await db.treatment.create({ data: { name: "Consultație de test", slug: "consultatie-test", description: "Test local" } });
@@ -242,6 +291,9 @@ try {
   };
   const appointment = await db.appointment.create({ data: { ...appointmentData, routeSlug: "consultatie-chat-test", scheduledStartsAt: start, scheduledEndsAt: new Date(start.getTime() + 1_800_000), status: "CONFIRMED", confirmedAt: new Date() } });
   const pending = await db.appointment.create({ data: { ...appointmentData, routeSlug: "cerere-chat-test", scheduledStartsAt: new Date(start.getTime() + 3_600_000), scheduledEndsAt: new Date(start.getTime() + 5_400_000), pendingExpiresAt: new Date(Date.now() + 3_600_000), status: "PENDING" } });
+  const sharedImage = await patientImageRequest(photoStudentHeaders, "?thumbnail=1");
+  assert.equal(sharedImage.status, 200, "student with a shared appointment");
+  await assertCleanPhoto(new Uint8Array(await sharedImage.arrayBuffer()), true);
   const slug = appointment.chatSlug;
   assert.match(slug, /^[0-9a-f]{12}$/);
   assert.match(pending.chatSlug, /^[0-9a-f]{12}$/);
@@ -357,6 +409,26 @@ try {
     assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 0, "blind reviews stay off the queue");
     await db.appointmentReview.update({ where: { id: review.id }, data: { publishedAt: new Date() } });
     assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 1);
+    const { GET: readAvatar } = await import("../src/app/api/review-avatars/[reviewId]/route");
+    await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
+    for (const headers of [{}, photoPatientHeaders, photoStudentHeaders]) {
+      const response = await readAvatar(new Request(authOrigin, { headers }), { params: Promise.resolve({ reviewId: review.id }) });
+      assert.equal(response.status, 404, "a public review never exposes a patient photo");
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+    }
+    const studentReview = await db.appointmentReview.create({ data: {
+      appointmentId: appointment.id, authorUserId: student.id, targetUserId: patient.id, authorRole: "STUDENT",
+      rating: 5, publishedAt: new Date(),
+    } });
+    const readStudentAvatar = (headers: HeadersInit) => readAvatar(new Request(authOrigin, { headers }), {
+      params: Promise.resolve({ reviewId: studentReview.id }),
+    });
+    assert.equal((await readStudentAvatar({})).status, 404);
+    const privateAvatar = await readStudentAvatar(photoPatientHeaders);
+    assert.equal(privateAvatar.headers.get("cache-control"), "private, no-store");
+    await assertCleanPhoto(new Uint8Array(await privateAvatar.arrayBuffer()), true);
+    await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: false, publishedAt: null } });
+    assert.equal((await readStudentAvatar(photoPatientHeaders)).status, 404, "withdrawn student photo");
     const source = { field: "patientProfileId" as const, id: pp.id, original: bio };
     assert.deepEqual((await loadContentTranslations([source], "fr")).map(({ text, pending }) => ({ text, pending })),
       [{ text: bio, pending: true }]);
@@ -545,6 +617,8 @@ try {
   const { POST: bookAppointment } = await import("../src/app/api/studenti/[studentSlug]/programari/route");
   await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
   assert.equal((await imageRequest()).status, 200);
+  await assertCleanPhoto(new Uint8Array(await (await imageRequest({}, "")).arrayBuffer()));
+  await assertCleanPhoto(new Uint8Array(await (await imageRequest()).arrayBuffer()), true);
   assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 304);
   const studentSlug = sp.publicSlug!;
   const requestInput = {
