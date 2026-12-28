@@ -4,13 +4,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ChatMessageBubble } from "@/components/chat/chat-message-bubble";
 
-test("translations are labelled, escaped and displayed with the original", () => {
-  const html = renderToStaticMarkup(createElement(ChatMessageBubble, {
+test("translated text replaces the original in place and both states escape markup", () => {
+  const render = (translation: string | null) => renderToStaticMarkup(createElement(ChatMessageBubble, {
     message: { id: "fixture", text: "Original <b>text</b>", own: false, createdAt: new Date().toISOString(), readAt: null },
-    translation: "<script>translated</script>", endpoint: "/", showActions: false, onToggleActions: () => {},
+    translation, endpoint: "/", showActions: false, onToggleActions: () => {},
   }));
-  assert.match(html, /Original &lt;b&gt;text/);
-  assert.match(html, /Traducere automată/);
-  assert.match(html, /&lt;script&gt;translated/);
-  assert.doesNotMatch(html, /<script>/);
+  const translated = render("<script>translated</script>");
+  assert.match(translated, /&lt;script&gt;translated/);
+  assert.doesNotMatch(translated, /<script>|Original/);
+  const original = render(null);
+  assert.match(original, /Original &lt;b&gt;text/);
+  assert.doesNotMatch(original, /translated|<b>/);
 });
