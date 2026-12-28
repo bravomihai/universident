@@ -5,6 +5,7 @@ Technical reference for contributors and operators. Application copy, route name
 | Guide | Scope |
 | --- | --- |
 | [Deployment](deployment.md) | GitHub Actions, VPS prerequisites, secrets, activation, migrations, and recovery |
+| [Profile photo release](photo-security.md) | Access policy, migration, backfill, cache purge and rollback |
 | [Dependency security](dependency-security.md) | Audit policy, dependency overrides, and known limitations |
 | [Appointment chat](chat.md) | Access rules, moderation, email worker, and integration tests |
 | [Navigation](navigation.md) | Contextual back navigation and client routing conventions |
