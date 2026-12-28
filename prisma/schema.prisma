@@ -83,6 +83,7 @@ model StudentProfile {
 }
 
 model StudentProfileImage {
+  sanitizationVersion Int @default(0)
   thumbnail        Bytes?
   id               String   @id @default(cuid())
   studentProfileId String   @unique
@@ -116,6 +117,8 @@ model PatientProfile {
 }
 
 model PatientProfileImage {
+  sanitizationVersion Int @default(0)
+  thumbnail        Bytes?
   id               String   @id @default(cuid())
   patientProfileId String   @unique
   data             Bytes

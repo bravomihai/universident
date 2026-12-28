@@ -23,7 +23,6 @@ export async function PUT(request: Request) {
   if (!validation.ok) return validation.response;
 
   try {
-    const imageData = Uint8Array.from(validation.data);
     const image = await prisma.$transaction(async (transaction) => {
       // A photo does not require a birth date or bio, and must never replace them.
       const profile = await transaction.patientProfile.upsert({
@@ -38,24 +37,15 @@ export async function PUT(request: Request) {
 
       return transaction.patientProfileImage.upsert({
         where: { patientProfileId: profile.id },
-        create: {
-          patientProfileId: profile.id,
-          data: imageData,
-          contentType: validation.contentType,
-          byteSize: imageData.byteLength,
-        },
-        update: {
-          data: imageData,
-          contentType: validation.contentType,
-          byteSize: imageData.byteLength,
-        },
+        create: { patientProfileId: profile.id, ...validation.image },
+        update: validation.image,
         select: { id: true, updatedAt: true },
       });
     });
 
     return jsonResponse({ imageUrl: patientProfileImageUrl(image) });
-  } catch (error) {
-    console.error("Patient profile image upload failed:", error);
+  } catch {
+    console.error("Patient profile image upload failed.");
     return jsonResponse(
       { error: "Fotografia nu a putut fi salvată.", code: "IMAGE_SAVE_FAILED" },
       500,
@@ -76,8 +66,8 @@ export async function DELETE(request: Request) {
     });
 
     return jsonResponse({ status: true });
-  } catch (error) {
-    console.error("Patient profile image deletion failed:", error);
+  } catch {
+    console.error("Patient profile image deletion failed.");
     return jsonResponse(
       { error: "Fotografia nu a putut fi ștearsă.", code: "IMAGE_DELETE_FAILED" },
       500,

@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Profile photos must always pass through the application's access checks.
+  images: {
+    localPatterns: [
+      { pathname: "/branding/**", search: "" },
+      { pathname: "/team/**", search: "" },
+    ],
+  },
   output: "standalone",
   experimental: {
     agentUpgrade: "security",

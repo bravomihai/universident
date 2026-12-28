@@ -2,44 +2,29 @@ import { UserRole } from "@/generated/prisma/enums";
 import { authorizeAccountRequest } from "@/lib/api/account-request";
 import { patientProfileAccessWhere } from "@/lib/patient/patient-profile-access";
 import { prisma } from "@/lib/prisma";
+import { photoNotFound, photoResponse } from "@/lib/profile-images/response";
+import { sanitizationVersion } from "@/lib/profile-images/sanitize";
 
 type Props = { params: Promise<{ imageId: string }> };
-const imageIdPattern = /^[a-z0-9_-]{10,64}$/i;
-
-function notFoundResponse() {
-  return new Response(null, {
-    status: 404,
-    headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
-  });
-}
 
 export async function GET(request: Request, { params }: Props) {
   const authorization = await authorizeAccountRequest(request, {
     roles: [UserRole.PATIENT, UserRole.STUDENT],
   });
-  if (!authorization.ok) return notFoundResponse();
+  if (!authorization.ok) return photoNotFound();
 
   const { imageId } = await params;
-  if (!imageIdPattern.test(imageId)) return notFoundResponse();
+  if (!/^[a-z0-9_-]{10,64}$/i.test(imageId)) return photoNotFound();
 
-  // Filter by the viewer's permissions before loading any image bytes.
+  const small = new URL(request.url).searchParams.get("thumbnail") === "1";
   const image = await prisma.patientProfileImage.findFirst({
     where: {
       id: imageId,
+      sanitizationVersion,
       patientProfile: patientProfileAccessWhere(authorization.user),
     },
-    select: { data: true, contentType: true, byteSize: true },
+    select: { data: !small, thumbnail: small },
   });
-  if (!image) return notFoundResponse();
-
-  return new Response(Uint8Array.from(image.data).buffer, {
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Content-Type": image.contentType,
-      "Content-Length": String(image.byteSize),
-      "X-Content-Type-Options": "nosniff",
-      "Cross-Origin-Resource-Policy": "same-origin",
-      Vary: "Cookie",
-    },
-  });
+  if (!image) return photoNotFound();
+  return photoResponse(small ? image.thumbnail : image.data);
 }
