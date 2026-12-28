@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
     }
     const appointment = await chatAppointment((await params).conversationSlug, auth.user);
     const message = await prisma.chatMessage.findFirst({
-      where: { id, appointmentId: appointment.id },
+      where: { id, appointmentId: appointment.id, recipientUserId: auth.user.id },
       select: { id: true, text: true },
     });
     if (!message) return chatJson({ error: "Mesajul nu este disponibil." }, 404);

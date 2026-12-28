@@ -53,7 +53,7 @@ Production runs the separate `ai-worker` service from the `prod` profile in [`co
 
 Descriptions and published review comments are translated in the background. The active site language determines which version is displayed. The AI worker claims translation jobs independently of the email loop. Existing descriptions and comments enter the queue when first displayed.
 
-An authorized chat participant can request a translation of one message in the current site language. The application stores it with the original message and version for reuse by participants. Editing or deleting the original invalidates its saved translations. Requests send the selected text and target language to OpenAI using `store: false`.
+Only the recipient can request a translation of an incoming message in the current site language. The translation replaces the displayed text until the reader selects `Vezi originalul`. The application retains the original and caches translations per message version and language. PostgreSQL limits each account to 10 new provider attempts per minute and 100 per 24 hours. Cached reads are free. Translation accepts up to 4,000 Unicode code points without changing the chat send limit. Editing or deleting the original invalidates its saved translations. Requests send the selected text and target language to OpenAI using `store: false`.
 
 ## Email delivery and recovery
 

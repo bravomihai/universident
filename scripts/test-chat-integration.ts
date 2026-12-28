@@ -410,12 +410,13 @@ try {
     assert.equal((await translate(translateRequest(studentCookie, first.id, "de"), conversationParams)).status, 400);
     assert.equal((await translate(translateRequest(studentCookie, randomUUID()), conversationParams)).status, 404);
     assert.equal(provider.mock.callCount(), 0);
-    for (const cookie of [studentCookie, patientCookie]) {
-      const response = await translate(translateRequest(cookie, first.id), conversationParams);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404);
+    for (let read = 0; read < 2; read++) {
+      const response = await translate(translateRequest(studentCookie, first.id), conversationParams);
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous. ".repeat(100).trim(), language: "fr" });
     }
-    assert.equal(provider.mock.callCount(), 1, "both participants reuse a translation of the same version");
+    assert.equal(provider.mock.callCount(), 1, "the recipient reuses a translation of the same version");
     assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).text, firstInput.text);
     await db.chatMessage.update({ where: { id: first.id }, data: { text: "Mesaj redactat" } });
     assert.equal(await db.contentTranslation.count({ where: { chatMessageId: first.id } }), 0);
@@ -426,14 +427,19 @@ try {
     assert.equal(provider.mock.callCount(), 1);
     await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
     const { translationLimit } = await import("../src/lib/security/request-limit");
-    // The student used one provider call and the patient used a cache hit.
+    // The second read was cached and consumed no quota.
     const attempts = await Promise.all(Array.from({ length: 10 }, () => translationLimit(student.id)));
     assert.equal(attempts.filter(Boolean).length, 1);
     assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 429);
     assert.equal(provider.mock.callCount(), 1);
-    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 200);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404);
+    assert.equal(await translationLimit(patient.id), null, "limits are per user");
+    await db.requestLimit.updateMany({
+      where: { expiresAt: { lt: new Date(Date.now() + 65_000) } }, data: { expiresAt: new Date(0) },
+    });
     assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 200);
     assert.equal(provider.mock.callCount(), 2);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404, "senders cannot read cached translations");
     await db.requestLimit.updateMany({
       where: { expiresAt: { gt: new Date(Date.now() + 3600000) } }, data: { count: 100 },
     });

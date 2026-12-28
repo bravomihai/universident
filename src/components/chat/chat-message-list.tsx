@@ -124,19 +124,21 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
         const error = entries.find((entry) => entry?.status === "error" && entry.reason === "daily-limit")
           ?? entries.find((entry) => entry?.status === "error");
 
+        const bubbles = group.map((message, index) => {
+          const entry = entries[index];
+          return (
+            <div key={message.id} className={cn("mb-1 flex", message.own ? "justify-end" : "justify-start")}
+              data-chat-message="" data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
+              <ChatMessageBubble message={message} endpoint={endpoint}
+                translation={!message.own && entry?.status === "ready" && entry.showing ? entry.text : null}
+                showActions={selectedMessageId === message.id} onToggleActions={() => onToggleMessage(message.id)} />
+            </div>
+          );
+        });
+        if (group[0].own) return bubbles;
         return [
-          ...group.map((message, index) => {
-            const entry = entries[index];
-            return (
-              <div key={message.id} className={cn("mb-1 flex", message.own ? "justify-end" : "justify-start")}
-                data-chat-message="" data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
-                <ChatMessageBubble message={message} endpoint={endpoint}
-                  translation={entry?.status === "ready" && entry.showing ? entry.text : null}
-                  showActions={selectedMessageId === message.id} onToggleActions={() => onToggleMessage(message.id)} />
-              </div>
-            );
-          }),
-          <div key={`translation:${group[0].id}`} className={cn("mb-3 last:mb-0", group[0].own ? "text-right" : "text-left")}>
+          ...bubbles,
+          <div key={`translation:${group[0].id}`} className="mb-3 text-left last:mb-0">
             {unchanged ? (
               <p className="px-2 text-xs text-muted-foreground" role="status">{single
                 ? t("Mesajul rămâne la fel în această limbă.", "The message reads the same in this language.", "Le message est identique dans cette langue.")
