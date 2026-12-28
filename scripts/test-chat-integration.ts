@@ -47,6 +47,8 @@ try {
 
   // Exercise the application auth handlers against the migrated account schema.
   // These verified fixtures never trigger verification or password-reset emails.
+  const { mockBreachService, checkPasswordPolicy } = await import("./fixtures/security-checks");
+  const breachService = mockBreachService();
   const { GET: authGet, POST: authPost } = await import("../src/app/api/auth/[...all]/route");
   const { POST: confirm } = await import("../src/app/api/confirmari-cont/route");
   const { GET: chatUnread } = await import("../src/app/api/mesaje/necitite/route");
@@ -221,6 +223,15 @@ try {
     accountCookies.set(user.id, freshCookie);
   }
   console.log("PASS: credential sign-in, participant roles, origin checks and session invalidation.");
+
+  await checkPasswordPolicy(patient.id, accountCookies.get(patient.id)!, testPassword);
+  const legacyPassword = randomBytes(4).toString("hex");
+  await db.account.updateMany({ where: { userId: outsider.id }, data: { password: await hashPassword(legacyPassword) } });
+  const breachLookups = breachService.mock.callCount();
+  assert.equal((await signIn(outsider.email, legacyPassword)).status, 200);
+  assert.equal(breachService.mock.callCount(), breachLookups, "existing passwords are never submitted for breach screening");
+  await db.account.updateMany({ where: { userId: outsider.id }, data: { password: passwordHash } });
+  breachService.mock.restore();
 
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
   const sp = await db.studentProfile.create({ data: { userId: student.id, publicSlug: "student-chat-test", university: "UMFCD", studyYear: 4 } });

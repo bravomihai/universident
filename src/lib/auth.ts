@@ -1,5 +1,7 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { haveIBeenPwned } from "better-auth/plugins";
+import { checkNewPassword, compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { after } from "next/server";
 
@@ -36,6 +38,17 @@ export const auth = betterAuth({
   database: prismaAdapter(authPrisma, {
     provider: "postgresql",
   }),
+
+  plugins: [haveIBeenPwned({ customPasswordCompromisedMessage: compromisedPasswordMessage })],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      const password = ctx.path === "/sign-up/email" ? ctx.body?.password
+        : ctx.path === "/change-password" || ctx.path === "/reset-password" ? ctx.body?.newPassword : undefined;
+      if (typeof password !== "string" || password.length > 128) return;
+      const problem = checkNewPassword(password);
+      if (problem) throw new APIError("BAD_REQUEST", problem);
+    }),
+  },
 
   // nginx overwrites this header and the application port is bound to loopback.
   advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
@@ -142,6 +155,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    minPasswordLength: minimumPasswordLength,
 
     sendResetPassword: async ({ user, url }) => {
       after(async () => {

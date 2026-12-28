@@ -29,6 +29,11 @@ export default async function PrivacyUpdatePage() {
                 <span>{ui("Cont și autentificare")}</span>
               </h2>
               <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Universident folosește datele contului pentru autentificare și verificarea adresei de email. Data nașterii este cerută înainte de prima programare, pentru verificarea vârstei și calcularea vârstei la data programării.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{t(
+                "La înregistrare, resetare sau schimbarea parolei, verificăm dacă noua parolă apare în breșe de date. Serverul trimite serviciului Pwned Passwords doar primele cinci caractere ale amprentei criptografice a parolei. Comparația se face pe serverul nostru.",
+                "When you register, reset or change your password, we check for known breaches. Our server sends only the first five characters of the password hash to Pwned Passwords and compares the results locally.",
+                "À l’inscription, à la réinitialisation ou au changement du mot de passe, nous vérifions les fuites connues. Notre serveur envoie uniquement les cinq premiers caractères de l’empreinte du mot de passe à Pwned Passwords et compare les résultats localement."
+              )}</p>
             </section>
 
             <section className="space-y-2 py-5 pl-8">

@@ -1,4 +1,5 @@
 export const interfaceCopy = {
+  "Această parolă este prea comună sau a apărut într-o breșă de date. Alege alta.": ["This password is too common or appeared in a data breach. Choose another.", "Ce mot de passe est trop courant ou figure dans une fuite de données. Choisissez-en un autre."],
   "Termeni de utilizare": ["Terms of use", "Conditions d’utilisation"],
   "Accept termenii de utilizare. Înțeleg că Universident facilitează contactul cu studenții și nu furnizează servicii medicale.": ["I accept the terms of use. I understand that Universident connects people with students and does not provide medical services.", "J’accepte les conditions d’utilisation. Je comprends qu’Universident facilite la mise en relation avec les étudiants et ne fournit pas de soins médicaux."],
   "Autentificare": ["Sign in", "Connexion"],
@@ -175,7 +176,7 @@ export const interfaceCopy = {
   "Parola actuală": ["Current password", "Mot de passe actuel"],
   "Trimite linkul de verificare": ["Send verification link", "Envoyer le lien de vérification"],
   "Parola nu a putut fi schimbată. Încearcă din nou.": ["The password could not be changed. Try again.", "Impossible de modifier le mot de passe. Réessayez."],
-  "Parola nouă trebuie să conțină cel puțin 8 caractere.": ["The new password must be at least 8 characters long.", "Le nouveau mot de passe doit comporter au moins 8 caractères."],
+  "Parola nouă trebuie să conțină cel puțin 15 caractere.": ["The new password must be at least 15 characters long.", "Le nouveau mot de passe doit comporter au moins 15 caractères."],
   "Parola nouă poate conține cel mult 128 de caractere.": ["The new password can contain up to 128 characters.", "Le nouveau mot de passe peut comporter jusqu’à 128 caractères."],
   "Contul nu are o parolă configurată.": ["This account does not have a password set.", "Aucun mot de passe n’a été défini pour ce compte."],
   "Parola a fost schimbată. Celelalte sesiuni au fost deconectate.": ["Your password has been changed. Other sessions have been signed out.", "Votre mot de passe a été modifié. Les autres sessions ont été déconnectées."],
@@ -260,7 +261,7 @@ export const interfaceCopy = {
   "Retrimite emailul de verificare": ["Resend verification email", "Renvoyer l’e-mail de vérification"],
   "Ai verificat deja adresa?": ["Already verified your address?", "Adresse déjà vérifiée ?"],
   "Parola nu a putut fi resetată. Încearcă din nou.": ["The password could not be reset. Try again.", "Impossible de réinitialiser le mot de passe. Réessayez."],
-  "Parola trebuie să conțină cel puțin 8 caractere.": ["Your password must be at least 8 characters long.", "Le mot de passe doit comporter au moins 8 caractères."],
+  "Parola trebuie să conțină cel puțin 15 caractere.": ["Your password must be at least 15 characters long.", "Le mot de passe doit comporter au moins 15 caractères."],
   "Parola poate conține cel mult 128 de caractere.": ["Your password can contain up to 128 characters.", "Le mot de passe peut comporter jusqu’à 128 caractères."],
   "Parolele nu coincid.": ["The passwords do not match.", "Les mots de passe ne correspondent pas."],
   "Parola a fost resetată. Autentifică-te folosind noua parolă.": ["Your password has been reset. Sign in with your new password.", "Votre mot de passe a été réinitialisé. Connectez-vous avec votre nouveau mot de passe."],
