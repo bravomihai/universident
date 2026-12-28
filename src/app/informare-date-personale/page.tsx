@@ -49,7 +49,7 @@ export default async function PrivacyUpdatePage() {
                 <CalendarDays className="mt-1 size-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
                 <span>{ui("Programări și recenzii")}</span>
               </h2>
-              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Studentul cu care ai o programare sau o cerere poate vedea numele tău, vârsta calculată, nota pentru programarea respectivă, descrierea opțională, recenziile publicate despre tine și istoricul programărilor voastre. Profilul pacientului este privat. Dacă publici o recenzie pe profilul unui student, aceasta afișează numele tău și fotografia din profil, dacă ai adăugat una.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Studentul cu care ai o programare sau o cerere poate vedea numele tău, fotografia de profil dacă ai adăugat una, vârsta calculată, nota pentru programarea respectivă, descrierea opțională, recenziile publicate despre tine și istoricul programărilor voastre. Profilul pacientului este privat. Dacă publici o recenzie pe profilul unui student, aceasta afișează numele și inițialele tale. Fotografia ta rămâne privată.")}</p>
               <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Universident folosește OpenAI pentru a traduce automat descrierile scrise de utilizatori și comentariile recenziilor publicate. Serviciul primește textul de tradus și limbile de afișare.")}</p>
             </section>
 

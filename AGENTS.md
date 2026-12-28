@@ -91,7 +91,7 @@ npm run db:seed
 - A completed appointment remains active and highlighted separately for each participant until that participant submits a 1–5 rating. A no-show is archived immediately for the patient, who cannot review it and receives no no-show notification; the student's required review is created atomically when the student records the no-show.
 - A patient with an outstanding review cannot create a new appointment request. A student with an overdue confirmed appointment or missing review cannot confirm a new request. Never block one participant on the other participant's unfinished review.
 - Reviews for completed appointments are blind: keep both unpublished until patient and student have submitted, then publish both atomically. For a no-show, publish the student's review of the patient immediately because no patient review is allowed.
-- Published patient-to-student reviews show the author's current name and optional profile photo on the student's public professional profile. Published student-to-patient reviews show the student author's name and optional photo on the protected patient profile. Never expose a private patient profile slug or link in public review DTOs.
+- Published patient-to-student reviews show the author's current name and initials on the student's public professional profile. Published student-to-patient reviews show the student author's name and optional photo on the protected patient profile. Never expose a private patient profile slug or link in public review DTOs.
 - Keep Romanian count labels grammatically correct, including singular forms such as `o anulare târzie` and `o recenzie`.
 
 ## Patient data and privacy
@@ -103,7 +103,7 @@ npm run db:seed
 - Patient and student names are edited from their respective profile pages. Keep account email and role read-only in the account dashboard, and never regenerate an existing public or private profile slug after a name change.
 - Students receive only the patient's name, calculated age, optional bio, current note, published aggregate rating/reviews, aggregate late-cancellation reputation, and appointment history shared with that student.
 - A patient review profile is private. Expose its slug and contents only to the owning patient or to a signed-in student who has at least one appointment/request with that patient.
-- Review avatars are a narrow exception for author identity, not public access to patient profiles or their private image endpoint. Serve them only for published reviews visible on a public student profile or to an authorized profile viewer; do not cache them beyond withdrawal or deletion. Inform patients that published reviews include their name and optional photo.
+- Public reviews never include patient photos or image URLs. Review avatars are sanitized student thumbnails for published reviews on authorized private patient profiles only. Never serve original uploads or publicly cache private images.
 - Never expose the patient's email, exact date of birth, other providers' appointment details, or unrelated account data to a student.
 - Keep public, patient-private, and student-private response DTOs intentionally separate; do not return broad Prisma `include` graphs from APIs.
 
