@@ -51,6 +51,19 @@ try {
   const { POST: confirm } = await import("../src/app/api/confirmari-cont/route");
   const { GET: chatUnread } = await import("../src/app/api/mesaje/necitite/route");
   const authOrigin = process.env.BETTER_AUTH_URL;
+  for (const path of ["sign-up/email", "sign-in/email"]) {
+    const attempt = (ip: string, suffix: number) => authPost(new Request(authOrigin + "/api/auth/" + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json", origin: authOrigin,
+        "x-real-ip": ip, "x-forwarded-for": `192.0.2.${suffix}`,
+      },
+      body: "{}",
+    }));
+    for (let i = 1; i <= 3; i++) assert.equal((await attempt("198.51.100.11", i)).status, 400);
+    assert.equal((await attempt("198.51.100.11", 4)).status, 429, "only the proxy-set IP identifies the client");
+    assert.equal((await attempt("198.51.100.12", 4)).status, 400);
+  }
   const unsignedSignup = await authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
     method: "POST",
     headers: { "content-type": "application/json", origin: authOrigin, "x-universident-account-type": "student", [signUpPolicyHeader]: "old-version" },
@@ -65,7 +78,7 @@ try {
     headers: {
       "content-type": "application/json",
       origin: authOrigin,
-      "x-forwarded-for": "192.0.2.3",
+      "x-real-ip": "192.0.2.3",
       "x-universident-account-type": "student",
       [signUpTermsHeader]: policyConfirmations.terms.version,
       [signUpPolicyHeader]: policyConfirmations.studentDeclaration.version,
@@ -124,7 +137,7 @@ try {
     headers: {
       "content-type": "application/json",
       origin: authOrigin,
-      "x-forwarded-for": email === patient.email ? "192.0.2.1" : "192.0.2.2",
+      "x-real-ip": email === patient.email ? "192.0.2.1" : "192.0.2.2",
     },
     body: JSON.stringify({ email, password }),
   }));

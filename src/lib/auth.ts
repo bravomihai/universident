@@ -37,6 +37,9 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
 
+  // nginx overwrites this header and the application port is bound to loopback.
+  advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
+
   rateLimit: {
     enabled: true,
     customRules: {
