@@ -769,7 +769,9 @@ try {
       await assert.rejects(cancel(patient), { code: "ALREADY_STARTED" });
       mock.timers.setTime(startsAt - 7_200_000 + offset);
       await cancel(patient);
-      const saved = await db.appointment.findUniqueOrThrow({ where: { id: target.id } });
+      const saved: { isLateCancellation: boolean } = await db.appointment.findUniqueOrThrow({
+        where: { id: target.id }, select: { isLateCancellation: true },
+      });
       assert.equal(saved.isLateCancellation, offset === 1);
     } finally {
       mock.timers.reset();
