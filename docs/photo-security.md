@@ -9,6 +9,8 @@ Both upload APIs accept a single JPEG, PNG or WebP of up to 2 MiB and 64–4096 
 
 ## Operator procedure
 
+For the combined [security release](security-release.md), use its ordered procedure below the nginx checks. Run the migration and conversion sequence only once.
+
 Use the [deployment guide](deployment.md) and [maintenance procedure](maintenance.md). Confirm the existing project, target database, tested backup, reviewed checkout and release gates first. Disable automatic deployment and ensure no other deployment is running. Keep public traffic behind the maintenance page from before stopping the old app until verification finishes. Never mix old writers with the new release.
 
 From the reviewed checkout on the VPS, in one Bash session, acquire the same release lock as deployment. Keep the shell open through verification.
