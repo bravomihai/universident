@@ -754,6 +754,27 @@ try {
     fetchResend.mock.restore();
   }
 
+  for (const [index, offset] of [0, 1].entries()) {
+    const startsAt = start.getTime() + (6 + index) * 1_800_000;
+    const target = await db.appointment.create({ data: {
+      ...appointmentData, routeSlug: `prag-anulare-${index}`, status: "CONFIRMED", confirmedAt: new Date(),
+      scheduledStartsAt: new Date(startsAt), scheduledEndsAt: new Date(startsAt + 1_800_000),
+    } });
+    const cancel = (actor: typeof patient) => actOnAppointment(target.routeSlug, actor, {
+      action: "CANCEL", expectedVersion: target.version, reason: null, rating: null, comment: null,
+    });
+    await assert.rejects(cancel(outsider), { code: "APPOINTMENT_NOT_FOUND" });
+    mock.timers.enable({ apis: ["Date"], now: startsAt });
+    try {
+      await assert.rejects(cancel(patient), { code: "ALREADY_STARTED" });
+      mock.timers.setTime(startsAt - 7_200_000 + offset);
+      await cancel(patient);
+      const saved = await db.appointment.findUniqueOrThrow({ where: { id: target.id } });
+      assert.equal(saved.isLateCancellation, offset === 1);
+    } finally {
+      mock.timers.reset();
+    }
+  }
   const { checkEmailChange } = await import("./fixtures/security-checks");
   await checkEmailChange(outsider, testPassword);
   console.log("PASS: isolated database tests — access, moderation, translations, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
@@ -761,7 +782,7 @@ try {
     const config = Object.fromEntries(["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "CHAT_WORKER_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY"].map((key) => [key, process.env[key] ?? ""]));
     config.CHAT_TEST_PASSWORD = testPassword;
     await writeFile(".env.chat-test", Object.entries(config).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join("\n") + "\n", { mode: 0o600 });
-    console.log(JSON.stringify({ testDatabase: databaseName, patientEmail: patient.email, studentEmail: student.email, testPassword, conversation: slug }));
+    console.log("Test database retained. Local credentials saved to .env.chat-test.");
     preserve = true;
   }
 } finally {
