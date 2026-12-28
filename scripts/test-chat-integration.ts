@@ -410,6 +410,24 @@ try {
     assert.equal(await db.contentTranslation.count({ where: { chatMessageId: first.id } }), 0);
     await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
 
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: "x".repeat(4001) } });
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 413);
+    assert.equal(provider.mock.callCount(), 1);
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
+    const { translationLimit } = await import("../src/lib/security/request-limit");
+    // The student used one provider call and the patient used a cache hit.
+    const attempts = await Promise.all(Array.from({ length: 10 }, () => translationLimit(student.id)));
+    assert.equal(attempts.filter(Boolean).length, 1);
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 429);
+    assert.equal(provider.mock.callCount(), 1);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 200);
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 200);
+    assert.equal(provider.mock.callCount(), 2);
+    await db.requestLimit.updateMany({
+      where: { expiresAt: { gt: new Date(Date.now() + 3600000) } }, data: { count: 100 },
+    });
+    assert.equal(await translationLimit(patient.id), "translation-day");
+
     const { POST: translateContent } = await import("../src/app/api/internal/content-translations/route");
     const { loadContentTranslations } = await import("../src/lib/translations/content");
     const workerRoute = `${authOrigin}/api/internal/content-translations`;

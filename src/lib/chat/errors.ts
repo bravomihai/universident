@@ -12,6 +12,6 @@ export function chatErrorResponse(error: unknown) {
     code: known ? error.code : "CHAT_UNAVAILABLE",
   }, {
     status: known ? error.status : 503,
-    headers: { "Cache-Control": "no-store", ...((known && error.status === 429) ? { "Retry-After": "60" } : {}) },
+    headers: { "Cache-Control": "no-store", ...((known && error.status === 429 && error.code !== "TRANSLATION_DAILY_LIMIT") ? { "Retry-After": "60" } : {}) },
   });
 }

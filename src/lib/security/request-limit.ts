@@ -38,3 +38,10 @@ export async function emailLimited(purpose: "reset" | "verification", email: str
     { scope: purpose + "-email", identity: email.trim().toLowerCase(), maximum: 3, seconds: 600 },
   ]);
 }
+
+export function translationLimit(userId: string) {
+  return consumeLimits([
+    { scope: "translation-minute", identity: userId, maximum: 10, seconds: 60 },
+    { scope: "translation-day", identity: userId, maximum: 100, seconds: 86_400 },
+  ]);
+}

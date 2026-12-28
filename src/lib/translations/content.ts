@@ -60,7 +60,7 @@ export async function loadContentTranslations(
 export async function getChatTranslation(
   message: { id: string; text: string },
   language: Language,
-  beforeProvider: () => void,
+  beforeProvider: () => Promise<void>,
 ) {
   const sourceHash = contentSourceHash(message.text);
   const id = `chatMessageId:${message.id}:${sourceHash}:${language}`;
@@ -68,7 +68,6 @@ export async function getChatTranslation(
   const cachedResult = parseTranslation(cached?.result, [language]);
   if (cachedResult) return translatedText(cachedResult, language, message.text);
 
-  beforeProvider();
   if (!cached) {
     await prisma.$executeRaw`
       INSERT INTO "content_translation" ("id", "sourceHash", "chatMessageId", "targetLanguage")
@@ -97,6 +96,7 @@ export async function getChatTranslation(
   }
 
   try {
+    await beforeProvider();
     const result = await requestTranslation(message.text, [language]);
     const completed = await completeTranslation(id, leaseToken, result);
     if (!completed.count) throw new Error("TRANSLATION_UNAVAILABLE");
