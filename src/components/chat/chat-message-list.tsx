@@ -145,7 +145,7 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
               <button type="button" onClick={() => void toggleGroup(group)} disabled={loading} aria-busy={loading}
                 className="rounded-sm px-2 py-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60">
                 {loading ? t("Se traduce…", "Translating…", "Traduction en cours…") : showing
-                  ? t("Vezi originalul", "See original", "Voir l’original") : single
+                  ? t("Ascunde traducerea", "Hide translation", "Masquer la traduction") : single
                     ? t("Tradu mesajul", "Translate message", "Traduire le message")
                     : t("Tradu mesajele", "Translate messages", "Traduire les messages")}
               </button>

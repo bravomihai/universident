@@ -379,11 +379,11 @@ try {
   process.env.OPENAI_API_KEY = "test-only-mocked-translation";
   const provider = mock.method(globalThis, "fetch", async (_input: RequestInfo | URL, options?: RequestInit) => {
     const body = JSON.parse(String(options?.body));
-    const input = JSON.parse(body.input);
+    const input = JSON.parse(body.input[0].content);
     const isChat = input.text === firstInput.text;
-    assert.deepEqual(input.targets, isChat ? ["French"] : ["Romanian", "English", "French"]);
+    assert.deepEqual(body.text.format.schema.properties.translations.required, isChat ? ["fr"] : ["ro", "en", "fr"]);
     const translations = isChat
-      ? { fr: "Bonjour ! Je confirme le rendez-vous." }
+      ? { fr: "Bonjour ! Je confirme le rendez-vous. ".repeat(100).trim() }
       : { ro: "Descriere nouă", en: "New description", fr: "Nouvelle description" };
     return Response.json({
       status: "completed",
@@ -402,7 +402,7 @@ try {
     for (const cookie of [studentCookie, patientCookie]) {
       const response = await translate(translateRequest(cookie, first.id), conversationParams);
       assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous.", language: "fr" });
+      assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous. ".repeat(100).trim(), language: "fr" });
     }
     assert.equal(provider.mock.callCount(), 1, "both participants reuse a translation of the same version");
     assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).text, firstInput.text);

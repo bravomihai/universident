@@ -63,7 +63,7 @@ export async function getChatTranslation(
   beforeProvider: () => Promise<void>,
 ) {
   const sourceHash = contentSourceHash(message.text);
-  const id = `chatMessageId:${message.id}:${sourceHash}:${language}`;
+  const id = `chat-v2:chatMessageId:${message.id}:${sourceHash}:${language}`;
   const cached = await prisma.contentTranslation.findUnique({ where: { id }, select: { result: true } });
   const cachedResult = parseTranslation(cached?.result, [language]);
   if (cachedResult) return translatedText(cachedResult, language, message.text);
