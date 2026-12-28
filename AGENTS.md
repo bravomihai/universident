@@ -46,6 +46,7 @@ npm run db:seed
 - Supported production runtime is Node.js 20.9 or newer; use Node 24 when possible.
 - Production requires `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and `EMAIL_FROM`. `BETTER_AUTH_URL` must be the exact final HTTPS origin used by browsers.
 - Apply migrations with `npm run db:deploy` in one serialized release step before routing traffic to the new build. Never run concurrent migration jobs from multiple application instances.
+- Merging to `main` sends a database backup to a separate server and applies pending migrations while the previous version is still running. Keep every migration compatible with that version, or put `-- deploy: manual` in `migration.sql` to hold the release for an operator.
 - Use pooled TLS PostgreSQL connections for serverless hosting, automated backups, and a tested restore procedure.
 - `GET /api/health` is the liveness/readiness endpoint. It must stay unauthenticated, return no internal error details, and disable caching.
 - Preserve the global security headers configured in `next.config.ts`; review them deliberately before adding browser capabilities or third-party embeds.
