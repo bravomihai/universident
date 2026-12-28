@@ -132,6 +132,7 @@ http {
   }
   const offline = await request(base, "/__test_app_offline");
   assert.equal(offline.status, 502);
+  assert.equal(offline.headers.get("server"), "nginx", "suppress nginx version on error pages");
   await offline.text();
   console.log("PASS: inactive maintenance preserves existing exact, prefix and regex locations.");
 

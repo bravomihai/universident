@@ -64,3 +64,9 @@ Keep `next`, `@next/env`, and `eslint-config-next` on the same version, and keep
 The Prisma configuration uses plain objects and does not depend on the changed Map behavior in deepmerge-ts 8. CI covers client generation, fresh migrations, and the PostgreSQL integration tests with these overrides.
 
 Reevaluate these overrides when upgrading Prisma or shadcn and remove them once the upstream dependency tree supplies suitable versions. See [deepmerge-ts 8.0.0](https://github.com/RebeccaStevens/deepmerge-ts/releases/tag/v8.0.0).
+
+## Release review on 28 December 2026
+
+The local production-only npm audit reported zero advisories for the lockfile. The reviewed [Next.js](https://github.com/vercel/next.js/security/advisories) December patches (16.5.2), [React Server Components](https://github.com/react/react/security/advisories) October fixes (19.3.1), and [Better Auth](https://github.com/better-auth/better-auth/security/advisories) November fixes (1.7.16) are covered by the locked Next.js 16.5.3, React/React DOM 19.3.1 and Better Auth 1.7.31. Rerun the audit before release.
+
+The reported nginx 1.28.3 version falls in affected upstream ranges, including CVE-2026-137663. Check the installed distribution package revision and vendor backports against [nginx advisories](https://nginx.org/en/security_advisories.html). Require a patched package before release. At review time the upstream stable branch includes these fixes from 1.30.9. The maintenance test image is an isolated fixture. Changing the Server header does not patch nginx.
