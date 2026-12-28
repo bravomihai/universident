@@ -754,6 +754,8 @@ try {
     fetchResend.mock.restore();
   }
 
+  const { checkEmailChange } = await import("./fixtures/security-checks");
+  await checkEmailChange(outsider, testPassword);
   console.log("PASS: isolated database tests — access, moderation, translations, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
   if (process.env.CHAT_KEEP_TEST_DB === "1") {
     const config = Object.fromEntries(["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "CHAT_WORKER_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY"].map((key) => [key, process.env[key] ?? ""]));

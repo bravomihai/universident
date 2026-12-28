@@ -18,9 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
 };
 }
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; emailSchimbat?: string; error?: string }> }) {
   const t = await getTranslations();
-  const returnTo = safeChatReturnTo((await searchParams).next);
+  const params = await searchParams;
+  const returnTo = safeChatReturnTo(params.next);
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -36,6 +37,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       title={t("Autentificare", "Sign in", "Connexion")}
       description={t("Introdu datele contului tău Universident.", "Enter your Universident account details.", "Saisissez les identifiants de votre compte Universident.")}
     >
+      {params.emailSchimbat === "1" && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {params.error
+            ? t("Linkul de verificare nu este valid sau a expirat.", "The verification link is invalid or expired.", "Le lien de vérification est invalide ou expiré.")
+            : t("Adresa de email a fost schimbată. Autentifică-te din nou cu noua adresă.", "Your email has changed. Sign in again with your new address.", "Votre adresse e-mail a changé. Reconnectez-vous avec la nouvelle adresse.")}
+        </p>
+      )}
       <SignInForm returnTo={returnTo} />
     </AuthFormCard>
   );

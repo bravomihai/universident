@@ -120,3 +120,50 @@ export async function checkDuplicateSignup(user: { id: string; email: string }, 
     data: { id: randomUUID(), role: "PATIENT", email: user.email.toUpperCase(), name: "Fixture" },
   }), { code: "P2002" }, "PostgreSQL must reject case variants independently of the auth handler");
 }
+
+export async function checkEmailChange(user: { id: string; email: string }, password: string) {
+  const { prisma } = await import("../../src/lib/prisma");
+  const { auth } = await import("../../src/lib/auth");
+  const { GET, POST } = await import("../../src/app/api/auth/[...all]/route");
+  const { POST: change } = await import("../../src/app/api/account/email/route");
+  const origin = "http://localhost:3100";
+  const headers = { origin, "content-type": "application/json", "x-real-ip": "198.51.100.91" };
+  const signIn = await POST(new Request(origin + "/api/auth/sign-in/email", {
+    method: "POST", headers, body: JSON.stringify({ email: user.email, password }),
+  }));
+  assert.equal(signIn.status, 200);
+  const cookie = signIn.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+  const newEmail = "updated@example.invalid";
+  const send = (currentPassword: string, from = origin, session = cookie) => change(new Request(origin + "/api/account/email", {
+    method: "POST", headers: { ...headers, origin: from, cookie: session },
+    body: JSON.stringify({ newEmail, currentPassword }),
+  }));
+  const ctx = await auth.$context;
+  const reset = "reset-password:" + randomUUID();
+  await ctx.internalAdapter.createVerificationValue({ identifier: reset, value: user.id, expiresAt: new Date(Date.now() + 60_000) });
+  let link = "";
+  const mail = mock.method(ctx.options.emailVerification!, "sendVerificationEmail", async ({ url }: { url: string }) => {
+    link = url;
+  });
+  const sessionCount = () => prisma.session.count({ where: { userId: user.id } });
+  try {
+    assert.equal((await send(password, origin, "")).status, 401);
+    assert.equal((await send(password, "https://example.invalid")).status, 403);
+    assert.equal((await send(password + "-wrong")).status, 400);
+    assert.ok(!link);
+    assert.equal((await send(password)).status, 200);
+    assert.ok(link.startsWith(origin + "/api/auth/verify-email?"));
+    assert.ok(await sessionCount() >= 2);
+    assert.ok((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).email === user.email);
+    const verified = await GET(new Request(link, { headers: { cookie } }));
+    assert.ok([200, 302].includes(verified.status));
+    const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updated.email === newEmail && updated.emailVerified);
+    assert.deepEqual({
+      sessions: await sessionCount(), resetStillValid: !!await ctx.internalAdapter.findVerificationValue(reset),
+    }, { sessions: 0, resetStillValid: false });
+    assert.ok(!await auth.api.getSession({ headers: new Headers({ cookie }) }));
+  } finally {
+    mail.mock.restore();
+  }
+}
