@@ -5,12 +5,12 @@ import { useUiMessages, useUiFeedback } from "@/components/layout/language-provi
 import Link from "@/components/navigation/app-link";
 import {
   type SubmitEvent,
-  useEffect,
-  useRef,
+  useCallback,
   useState,
 } from "react";
 
 import { AuthFormField } from "@/components/auth/auth-form-field";
+import { PasswordBreachWarning, signupBreachNoticeKey } from "@/components/auth/password-breach-warning";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
 import { Input } from "@/components/ui/input";
 
@@ -29,7 +29,7 @@ export function EmailVerificationForm({
   const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
-  const emailInputRef = useRef<HTMLInputElement>(null);
+  const [showBreachNotice, setShowBreachNotice] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(
     emailWasSent
@@ -40,19 +40,22 @@ export function EmailVerificationForm({
     null,
   );
 
-  useEffect(() => {
+  const restoreSignupDetails = useCallback((input: HTMLInputElement | null) => {
+    if (!input) return;
     try {
+      if (emailWasSent && window.sessionStorage.getItem(signupBreachNoticeKey) === "1") {
+        window.sessionStorage.removeItem(signupBreachNoticeKey);
+        setShowBreachNotice(true);
+      }
       const storedEmail = window.sessionStorage.getItem(
         "universident-verification-email",
       );
 
-      if (storedEmail && emailInputRef.current) {
-        emailInputRef.current.value = storedEmail;
-      }
+      if (storedEmail) input.value = storedEmail;
     } catch {
       // Adresa poate fi introdusă manual.
     }
-  }, []);
+  }, [emailWasSent]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,6 +105,7 @@ export function EmailVerificationForm({
 
   return (
     <div className="space-y-4">
+      {showBreachNotice && <PasswordBreachWarning />}
       <form className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="verification-email"
@@ -112,7 +116,7 @@ export function EmailVerificationForm({
             {...validation.field("email")}
             type="email"
             autoComplete="email"
-            ref={emailInputRef}
+            ref={restoreSignupDetails}
             required
           />
           {validation.feedback("email")}

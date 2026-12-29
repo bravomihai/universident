@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuthValidation } from "@/components/auth/use-auth-validation";
-import { passwordErrorMessages } from "@/lib/auth/password-policy";
+import { passwordBreachHeader, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { PasswordBreachWarning } from "@/components/auth/password-breach-warning";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
@@ -49,6 +50,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
   const [isPending, setIsPending] = useState(false);
+  const [showBreachNotice, setShowBreachNotice] = useState(false);
   const [formState, setFormState] =
     useState<FormState>("ready");
   const [errorMessage, setErrorMessage] = useState<string | null>(
@@ -120,6 +122,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
         return;
       }
 
+      setShowBreachNotice(response.headers.get(passwordBreachHeader) === "1");
       refreshAuthSession();
       setFormState("success");
     } catch {
@@ -140,6 +143,7 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
         >
           {ui("Parola a fost resetată. Autentifică-te folosind noua parolă.")}
         </p>
+        {showBreachNotice && <PasswordBreachWarning />}
 
         <Button asChild className="w-full">
           <Link href="/autentificare">

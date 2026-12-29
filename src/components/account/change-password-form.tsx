@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuthValidation } from "@/components/auth/use-auth-validation";
-import { passwordErrorMessages } from "@/lib/auth/password-policy";
+import { passwordBreachHeader, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { PasswordBreachWarning } from "@/components/auth/password-breach-warning";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
@@ -34,6 +35,7 @@ export function ChangePasswordForm() {
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [showBreachNotice, setShowBreachNotice] = useState(false);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +67,10 @@ export function ChangePasswordForm() {
         currentPassword,
         newPassword,
         revokeOtherSessions: true,
+      }, {
+        onSuccess: ({ response }) => {
+          setShowBreachNotice(response.headers.get(passwordBreachHeader) === "1");
+        },
       });
 
       if (error) {
@@ -143,6 +149,8 @@ export function ChangePasswordForm() {
           {localizeFeedback(statusMessage)}
         </p>
       ) : null}
+
+      {statusMessage && showBreachNotice && <PasswordBreachWarning />}
 
       <PendingSubmitButton
         isPending={isPending}

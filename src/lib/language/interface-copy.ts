@@ -1,5 +1,6 @@
 export const interfaceCopy = {
-  "Această parolă este prea comună sau a apărut într-o breșă de date. Alege alta.": ["This password is too common or appeared in a data breach. Choose another.", "Ce mot de passe est trop courant ou figure dans une fuite de données. Choisissez-en un autre."],
+  "Această parolă este prea comună. Alege alta.": ["This password is too common. Choose another.", "Ce mot de passe est trop courant. Choisissez-en un autre."],
+  "Această parolă a apărut într-o breșă de date. Îți recomandăm să o schimbi.": ["This password has been part of a data breach. We suggest changing it.", "Ce mot de passe a été exposé lors d’une fuite de données. Nous vous conseillons de le changer."],
   "Termeni de utilizare": ["Terms of use", "Conditions d’utilisation"],
   "Accept termenii de utilizare. Înțeleg că Universident facilitează contactul cu studenții și nu furnizează servicii medicale.": ["I accept the terms of use. I understand that Universident connects people with students and does not provide medical services.", "J’accepte les conditions d’utilisation. Je comprends qu’Universident facilite la mise en relation avec les étudiants et ne fournit pas de soins médicaux."],
   "Autentificare": ["Sign in", "Connexion"],

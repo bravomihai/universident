@@ -47,7 +47,7 @@ try {
 
   // Exercise the application auth handlers against the migrated account schema.
   // These verified fixtures never trigger verification or password-reset emails.
-  const { mockBreachService, checkPasswordPolicy } = await import("./fixtures/security-checks");
+  const { mockBreachService, checkPasswordPolicy, checkBreachAdvice, breachedFixture } = await import("./fixtures/security-checks");
   const breachService = mockBreachService();
   const { GET: authGet, POST: authPost } = await import("../src/app/api/auth/[...all]/route");
   const { POST: confirm } = await import("../src/app/api/confirmari-cont/route");
@@ -97,7 +97,9 @@ try {
   const sendVerificationEmail = emailVerification.sendVerificationEmail;
   emailVerification.sendVerificationEmail = async () => {};
   try {
-    assert.equal((await studentSignup(policyConfirmations.studentPrivacy.version)).status, 200);
+    const cleanSignup = await studentSignup(policyConfirmations.studentPrivacy.version);
+    assert.equal(cleanSignup.status, 200);
+    assert.equal(cleanSignup.headers.has("x-password-breach"), false);
     assert.equal(await db.dailyCount.count(), 0);
     const patientEmail = "patient-signup@example.invalid";
     const patientSignup = await authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
@@ -107,9 +109,10 @@ try {
         [signUpPolicyHeader]: policyConfirmations.patientPrivacy.version,
         [signUpTermsHeader]: policyConfirmations.terms.version,
       },
-      body: JSON.stringify({ name: "Patient Test Signup", email: patientEmail, password: testPassword }),
+      body: JSON.stringify({ name: "Patient Test Signup", email: patientEmail, password: breachedFixture }),
     }));
     assert.equal(patientSignup.status, 200);
+    assert.equal(patientSignup.headers.get("x-password-breach"), "1");
     assert.equal(await db.accountPolicyConfirmation.count({
       where: { user: { email: patientEmail }, policy: "terms", version: policyConfirmations.terms.version },
     }), 1);
@@ -225,6 +228,14 @@ try {
   console.log("PASS: credential sign-in, participant roles, origin checks and session invalidation.");
 
   await checkPasswordPolicy(patient.id, accountCookies.get(patient.id)!, testPassword);
+  const outsiderLogin = await authPost(new Request(authOrigin + "/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { origin: authOrigin, "content-type": "application/json", "x-real-ip": "198.51.100.91" },
+    body: JSON.stringify({ email: outsider.email, password: testPassword }),
+  }));
+  assert.equal(outsiderLogin.status, 200);
+  const outsiderCookie = outsiderLogin.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+  await checkBreachAdvice(outsider.id, outsiderCookie, testPassword);
   const legacyPassword = randomBytes(4).toString("hex");
   await db.account.updateMany({ where: { userId: outsider.id }, data: { password: await hashPassword(legacyPassword) } });
   const breachLookups = breachService.mock.callCount();

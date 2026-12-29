@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuthValidation } from "@/components/auth/use-auth-validation";
-import { passwordErrorMessages } from "@/lib/auth/password-policy";
+import { passwordBreachHeader, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { PasswordBreachWarning, signupBreachNoticeKey } from "@/components/auth/password-breach-warning";
 
 import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -10,6 +11,7 @@ import { type SubmitEvent, useState } from "react";
 import { AccountTypeSwitcher } from "@/components/auth/account-type-switcher";
 import { AuthFormCard } from "@/components/auth/auth-form-card";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -30,6 +32,7 @@ export function SignUpForm({
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
+  const [showNoticeBeforeRedirect, setShowNoticeBeforeRedirect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [selectedAccountType, setSelectedAccountType] = useState<
@@ -67,6 +70,7 @@ export function SignUpForm({
     setErrorMessage(null);
 
     try {
+      let showBreachNotice = false;
       const { error } = await authClient.signUp.email(
         {
           name,
@@ -75,6 +79,9 @@ export function SignUpForm({
           callbackURL: "/verifica-email?verificat=1",
         },
         {
+          onSuccess: ({ response }) => {
+            showBreachNotice = response.headers.get(passwordBreachHeader) === "1";
+          },
           headers: {
             "x-universident-account-type": selectedAccountType,
             [signUpTermsHeader]: terms.version,
@@ -99,12 +106,18 @@ export function SignUpForm({
       }
 
       try {
+        window.sessionStorage.removeItem(signupBreachNoticeKey);
         window.sessionStorage.setItem(
           "universident-verification-email",
           email.trim(),
         );
+        if (showBreachNotice) window.sessionStorage.setItem(signupBreachNoticeKey, "1");
       } catch {
-        // Formularul de retrimitere rămâne utilizabil manual.
+        // Show the notice here when the browser can't carry it across navigation.
+        if (showBreachNotice) {
+          setShowNoticeBeforeRedirect(true);
+          return;
+        }
       }
 
       router.replace("/verifica-email?trimis=1");
@@ -116,6 +129,19 @@ export function SignUpForm({
     } finally {
       setIsPending(false);
     }
+  }
+
+  if (showNoticeBeforeRedirect) {
+    return (
+      <AuthFormCard title={ui("Verifică adresa de email")}>
+        <div className="space-y-4">
+          <PasswordBreachWarning />
+          <Button asChild className="w-full">
+            <Link href="/verifica-email?trimis=1">{ui("Verifică adresa de email")}</Link>
+          </Button>
+        </div>
+      </AuthFormCard>
+    );
   }
 
   return (

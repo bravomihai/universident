@@ -1,11 +1,11 @@
 export const minimumPasswordLength = 10;
 const passwordRequirementsMessage = "Folosește cel puțin 10 caractere, inclusiv un caracter special precum !, @ sau #.";
-export const compromisedPasswordMessage = "Această parolă este prea comună sau a apărut într-o breșă de date. Alege alta.";
+export const passwordBreachHeader = "x-password-breach";
 
 export const passwordErrorMessages = {
   PASSWORD_TOO_SHORT: passwordRequirementsMessage,
   PASSWORD_SPECIAL_REQUIRED: passwordRequirementsMessage,
-  PASSWORD_COMPROMISED: compromisedPasswordMessage,
+  PASSWORD_TOO_COMMON: "Această parolă este prea comună. Alege alta.",
 } as const;
 
 function passwordProblem(code: keyof typeof passwordErrorMessages) {
@@ -23,6 +23,6 @@ export function checkNewPassword(password: string) {
   const value = password.normalize("NFKC").trim().toLowerCase();
   if (!value || /^([\s\S]{1,8})\1+$/u.test(value) ||
       /^(?:universident|password|parola|qwerty|letmein|1234567890)[\d\W_]*$/u.test(value)) {
-    return passwordProblem("PASSWORD_COMPROMISED");
+    return passwordProblem("PASSWORD_TOO_COMMON");
   }
 }

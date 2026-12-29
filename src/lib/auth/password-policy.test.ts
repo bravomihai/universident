@@ -12,6 +12,6 @@ test("new passwords require ten Unicode characters including a punctuation mark 
 });
 
 test("predictable passwords are still rejected even with a special character", () => {
-  assert.equal(checkNewPassword("Universident12345!")?.code, "PASSWORD_COMPROMISED");
-  assert.equal(checkNewPassword("abc!".repeat(3))?.code, "PASSWORD_COMPROMISED");
+  assert.equal(checkNewPassword("Universident12345!")?.code, "PASSWORD_TOO_COMMON");
+  assert.equal(checkNewPassword("abc!".repeat(3))?.code, "PASSWORD_TOO_COMMON");
 });
