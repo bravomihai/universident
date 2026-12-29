@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import Link from "@/components/navigation/app-link";
 import {
     ChevronDown,
@@ -20,7 +21,6 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -110,6 +110,7 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
 
             <DropdownMenuSeparator />
 
+            {errorMessage ? <FormNotice className="mb-2">{errorMessage}</FormNotice> : null}
             <DropdownMenuItem
                 disabled={isPending}
                 className="text-destructive focus:text-destructive"
@@ -124,11 +125,6 @@ export function AccountMenuItems({ showStudentNavigation }: Pick<AccountMenuProp
                     : t("Deconectare", "Sign out", "Se déconnecter")}
             </DropdownMenuItem>
 
-            {errorMessage ? (
-                <DropdownMenuLabel className="text-xs font-normal text-destructive">
-                    {errorMessage}
-                </DropdownMenuLabel>
-            ) : null}
         </>
     );
 }

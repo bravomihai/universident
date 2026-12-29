@@ -1,0 +1,17 @@
+# Loaded explicitly by make dev only. Compose merges mounts by container path.
+services:
+  db:
+    profiles: [dev]
+    environment:
+      POSTGRES_DB: universident
+      POSTGRES_USER: universident
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql
+    restart: "no"
+    labels:
+      universident.development: "true"
+
+volumes:
+  postgres_dev_data:

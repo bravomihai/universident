@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { Pencil } from "lucide-react";
@@ -226,6 +227,15 @@ export function ProfileImageForm({
           >
             {ui("Șterge fotografia")}
           </Button>
+          {invalidFile ? (
+            <FormNotice id={imageErrorId} className="sm:col-span-2">
+              {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
+            </FormNotice>
+          ) : errorMessage ? (
+            <FormNotice className="sm:col-span-2">{localizeFeedback(errorMessage)}</FormNotice>
+          ) : !canUpload && unavailableMessage ? (
+            <FormNotice tone="warning" className="sm:col-span-2">{unavailableMessage}</FormNotice>
+          ) : null}
           <Button
             type="submit"
             className="w-full sm:col-span-2"
@@ -236,17 +246,6 @@ export function ProfileImageForm({
           </Button>
           {selectedFile ? (
             <p role="status" className="sr-only">{selectedFile.name}</p>
-          ) : null}
-          {invalidFile ? (
-            <p id={imageErrorId} role="alert" className="text-xs text-destructive sm:col-span-2">
-              {ui("Alege o imagine JPEG, PNG sau WebP validă, de maximum 2 MB, cu fiecare latură între 64 și 4096 px.")}
-            </p>
-          ) : null}
-          {!canUpload && unavailableMessage ? (
-            <p className="text-xs text-muted-foreground sm:col-span-2">{unavailableMessage}</p>
-          ) : null}
-          {errorMessage ? (
-            <p role="alert" className="text-sm text-destructive sm:col-span-2">{localizeFeedback(errorMessage)}</p>
           ) : null}
         </form>
       </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { Globe } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -68,9 +69,11 @@ export function LanguageSelector() {
         </DropdownMenuContent>
       </DropdownMenu>
       {failed ? (
-        <p role="alert" className="absolute right-0 top-full z-50 w-48 rounded-xl border bg-popover p-3 text-xs text-popover-foreground shadow-lg">
-          {t("Limba nu a putut fi schimbată.", "The language could not be changed.", "Impossible de changer la langue.")}
-        </p>
+        <div className="absolute right-0 top-full z-50 w-48 rounded-xl bg-popover shadow-lg">
+          <FormNotice>
+            {t("Limba nu a putut fi schimbată.", "The language could not be changed.", "Impossible de changer la langue.")}
+          </FormNotice>
+        </div>
       ) : null}
     </div>
   );

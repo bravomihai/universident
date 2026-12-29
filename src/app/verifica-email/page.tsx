@@ -69,15 +69,7 @@ export default async function VerifyEmailPage({
             </Button>
           </>
         ) : (
-          <>
-            {errorMessage ? (
-              <p role="alert" className="text-sm text-destructive">
-                {errorMessage}
-              </p>
-            ) : null}
-
-            <EmailVerificationForm emailWasSent={emailWasSent} signInHref={signInHref} />
-          </>
+          <EmailVerificationForm initialError={errorMessage} emailWasSent={emailWasSent} signInHref={signInHref} />
         )}
       </div>
     </AuthFormCard>

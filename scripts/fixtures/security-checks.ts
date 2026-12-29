@@ -49,7 +49,7 @@ export function mockBreachService() {
   });
 }
 
-const breachedFixture = "synthetic breach fixture for checking";
+export const breachedFixture = "synthetic breach fixture for checking!";
 
 export async function checkPasswordPolicy(userId: string, cookie: string, currentPassword: string) {
   const { auth } = await import("../../src/lib/auth");
@@ -68,9 +68,9 @@ export async function checkPasswordPolicy(userId: string, cookie: string, curren
     return path === "/api/password-reset/confirm" ? reset(request) : post(request);
   };
   for (const [password, code] of [
-    ["a".repeat(8), "PASSWORD_TOO_SHORT"],
-    ["a".repeat(16), "PASSWORD_COMPROMISED"],
-    [breachedFixture, "PASSWORD_COMPROMISED"],
+    ["abcdefgh!", "PASSWORD_TOO_SHORT"],
+    ["abcdefghij", "PASSWORD_SPECIAL_REQUIRED"],
+    ["abc!".repeat(3), "PASSWORD_TOO_COMMON"],
   ]) {
     for (const response of [
       await send("/api/auth/sign-up/email", { email: "policy@example.invalid", name: "Fixture", password }),
@@ -81,6 +81,40 @@ export async function checkPasswordPolicy(userId: string, cookie: string, curren
       assert.equal((await response.json()).code, code);
     }
   }
+}
+
+export async function checkBreachAdvice(userId: string, cookie: string, currentPassword: string) {
+  const { auth } = await import("../../src/lib/auth");
+  const { POST: post } = await import("../../src/app/api/auth/[...all]/route");
+  const { POST: reset } = await import("../../src/app/api/password-reset/confirm/route");
+  const origin = "http://localhost:3100";
+  const request = (path: string, body: object) => new Request(origin + path, {
+    method: "POST",
+    headers: { origin, cookie, "content-type": "application/json", "x-real-ip": "198.51.100.90" },
+    body: JSON.stringify(body),
+  });
+  const change = (currentPassword: string, newPassword: string) =>
+    post(request("/api/auth/change-password", { currentPassword, newPassword }));
+  const changed = await change(currentPassword, breachedFixture);
+  assert.equal(changed.status, 200);
+  assert.equal(changed.headers.get("x-password-breach"), "1");
+  const unavailable = mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  try {
+    const restored = await change(breachedFixture, currentPassword);
+    assert.equal(unavailable.mock.callCount(), 1);
+    assert.equal(restored.status, 200);
+    assert.equal(restored.headers.has("x-password-breach"), false);
+  } finally {
+    unavailable.mock.restore();
+  }
+
+  const token = randomUUID();
+  await (await auth.$context).internalAdapter.createVerificationValue({
+    identifier: "reset-password:" + token, value: userId, expiresAt: new Date(Date.now() + 60_000),
+  });
+  const result = await reset(request("/api/password-reset/confirm", { newPassword: breachedFixture, token }));
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("x-password-breach"), "1");
 }
 
 export async function checkDuplicateSignup(user: { id: string; email: string }, original: string) {

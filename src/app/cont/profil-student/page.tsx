@@ -1,5 +1,4 @@
 import Link from "@/components/navigation/app-link";
-import { ProfileIncompleteNotice } from "@/components/account/profile-incomplete-notice";
 import { getUiMessages } from "@/lib/language/server";
 import { missingAccountPolicy } from "@/lib/account/policy-confirmation-service";
 import type { Metadata } from "next";
@@ -105,9 +104,6 @@ export default async function StudentProfilePage() {
 
                 <Card id="date-profesionale">
                     <CardContent className="space-y-4">
-                        {!profile ? (
-                            <ProfileIncompleteNotice>{ui("Alege universitatea și anul de studiu pentru a completa profilul profesional.")}</ProfileIncompleteNotice>
-                        ) : null}
                         <StudentProfileForm
                             initialName={session.user.name}
                             initialProfile={

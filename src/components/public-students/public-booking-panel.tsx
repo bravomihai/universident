@@ -1,5 +1,7 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import type { Language } from "@/lib/language/language";
 import { calendarLocale, calendarNavigationLabel, type VisibleCalendarRange } from "@/components/student-calendar/calendar-locale";
 import { treatmentName } from "@/lib/language/treatments";
@@ -86,6 +88,8 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
   const [birthDateDialogOpen, setBirthDateDialogOpen] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [birthDateError, setBirthDateError] = useState<string | null>(null);
+  const birthValidation = useFormValidation(() => setBirthDateError(null));
+  const birthFeedback = birthValidation.feedback(birthDateError && localizeFeedback(birthDateError));
   const [patientNote, setPatientNote] = useState("");
   const [patientState, setPatientState] = useState<PatientState>("loading");
   const [loading, setLoading] = useState(true);
@@ -219,6 +223,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
         canGoBack={canGoBack}
         periodLabel={visibleRange ? calendarNavigationLabel(visibleRange, dayDistance(visibleRange.start), language) : ui("Azi")}
       />
+      {error && !bookingDialogOpen ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
       {loading ? <p className="text-sm text-muted-foreground">{t("Se încarcă orele…", "Loading available times…", "Chargement des créneaux…")}</p> : null}{!loading && !slots.length ? <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t("Nu există ore libere în următoarele 60 de zile.", "No times are available in the next 60 days.", "Aucun créneau n’est disponible dans les 60 prochains jours.")}</p> : null}
       <div className="student-calendar booking-calendar min-w-0"><FullCalendar ref={calendarRef} plugins={[marketplaceCalendarTheme, timeGridPlugin, interactionPlugin]} initialView="timeGridDay" locale={calendarLocale[language]} firstDay={1} headerToolbar={false} allDaySlot={false} slotMinTime="07:00:00" slotMaxTime="21:00:00" slotDuration="00:15:00" slotHeaderInterval="01:00:00" slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }} nowIndicator validRange={{ start: localKey(new Date()) }} editable={false} selectable={false} eventClick={chooseBookingSlot} eventContent={(content) => <BookingEventContent {...content} />} events={events} datesSet={datesChanged} dayHeaderFormat={{ weekday: "short", day: "numeric", month: "short" }} height="auto" expandRows scrollTime="07:00:00" scrollTimeReset={false} /></div>
     </CardContent></Card>
@@ -232,30 +237,22 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
             {t("Completează data nașterii", "Enter your date of birth", "Saisissez votre date de naissance")}
           </DialogTitle>
         </DialogHeader>
-        <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={saveBirthDate}>
+        <form {...birthValidation.formProps} className={birthFeedback ? "grid gap-3" : "grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"} onSubmit={saveBirthDate}>
           <Input
             type="date"
             className="min-w-0"
             autoComplete="bday"
             aria-label={ui("Data nașterii")}
-            aria-invalid={Boolean(birthDateError)}
-            aria-describedby={birthDateError ? "booking-birth-date-error" : undefined}
+            {...birthValidation.field("birthDate")}
             value={dateOfBirth}
-            onChange={(event) => {
-              setDateOfBirth(event.target.value);
-              setBirthDateError(null);
-            }}
+            onChange={(event) => setDateOfBirth(event.target.value)}
             disabled={savingProfile}
             required
           />
+          {birthFeedback}
           <Button type="submit" className="w-full" disabled={savingProfile || !dateOfBirth}>
             {savingProfile ? ui("Se salvează…") : t("Salvează și continuă", "Save and continue", "Enregistrer et continuer")}
           </Button>
-          {birthDateError ? (
-            <p id="booking-birth-date-error" role="alert" className="text-sm text-destructive sm:col-span-2">
-              {localizeFeedback(birthDateError)}
-            </p>
-          ) : null}
         </form>
       </DialogContent>
     </Dialog>
@@ -279,7 +276,7 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
                   )}
                 </p>
               ) : (
-                <Select value={selectedStart} onValueChange={(value) => { setSelectedStart(value); idempotencyKeyRef.current = crypto.randomUUID(); }}>
+                <Select value={selectedStart} onValueChange={(value) => { setSelectedStart(value); setError(null); idempotencyKeyRef.current = crypto.randomUUID(); }}>
                   <SelectTrigger id="booking-start" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {selected.startOptions.map((start) => (
@@ -303,10 +300,10 @@ export function PublicBookingPanel({ studentSlug, university, treatmentSlug, cit
                     id="booking-note"
                     maxLength={1000}
                     value={patientNote}
-                    onChange={(event) => { setPatientNote(event.target.value); idempotencyKeyRef.current = crypto.randomUUID(); }}
+                    onChange={(event) => { setPatientNote(event.target.value); setError(null); idempotencyKeyRef.current = crypto.randomUUID(); }}
                   />
                 </div>
-                {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+                {error ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => changeBookingDialog(false)}>{t("Anulează", "Cancel", "Annuler")}</Button>
                   <Button disabled={submitting || !selectedStart} onClick={() => void book()}>

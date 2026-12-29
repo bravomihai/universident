@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -41,7 +42,7 @@ export function StudentAccountSwitch() {
         <p className="text-base leading-relaxed text-muted-foreground">
           {ui("Pentru a crea un cont de student, deconectează-te mai întâi. Contul actual se păstrează, iar noul cont va avea nevoie de o altă adresă de email.")}
         </p>
-        {errorMessage ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(errorMessage)}</p> : null}
+        {errorMessage ? <FormNotice>{localizeFeedback(errorMessage)}</FormNotice> : null}
         <div className="flex flex-col gap-3">
           <Button type="button" disabled={isPending} aria-busy={isPending} onClick={continueAsStudent}>
             {isPending ? ui("Se deconectează...") : ui("Deconectează-mă și continuă >")}

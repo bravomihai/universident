@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { open, rm } from "node:fs/promises";
@@ -7,7 +7,18 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const socketPath = ".local-dev/control.sock";
 const logPath = ".local-dev/app.log";
-const composeArgs = ["compose", "-f", "compose.yaml", "--profile", "dev"];
+const composeArgs = ["compose", "-f", "compose.yaml", "-f", "compose.dev.yaml", "--profile", "dev"];
+
+function checkDevelopmentTarget() {
+  const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" }).trim();
+  const endpoint = process.env.DOCKER_HOST || docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}");
+  if (!endpoint.startsWith("unix:")) throw new Error("Development requires a local Docker socket.");
+  // Both stacks use the same service name. Never stop a running production db.
+  const db = docker(...composeArgs, "ps", "--quiet", "db");
+  if (db && docker("inspect", "--format", '{{index .Config.Labels "universident.development"}}', db) !== "true") {
+    throw new Error("A non-development db is running. Check the Docker project before switching environments.");
+  }
+}
 
 async function compose(...args) {
   const command = spawn("docker", [...composeArgs, ...args], { stdio: "inherit" });
@@ -137,14 +148,15 @@ try {
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set PORT to an integer between 1 and 65535.");
     if (!existsSync("node_modules/next/dist/bin/next")) throw new Error("Install dependencies with npm ci.");
   }
+  checkDevelopmentTarget();
   await stopApp();
   if (shouldStart) {
     await requireFreePort(port);
     await runNpmTask("db:generate", "Could not generate Prisma Client.");
   }
-  await compose("stop", "db-dev");
+  await compose("stop", "db");
   if (shouldStart) {
-    await compose("up", "-d", "--wait", "--wait-timeout", "180", "db-dev");
+    await compose("up", "-d", "--wait", "--wait-timeout", "180", "db");
     await prepareLocalDatabase();
     await startApp(port);
     console.log(`The local app is running at http://localhost:${port}. Log file: ${logPath}`);

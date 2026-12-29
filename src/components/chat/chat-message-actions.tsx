@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { Ellipsis } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useUiMessages } from "@/components/layout/language-provider";
@@ -33,6 +34,9 @@ export function ChatMessageActions({ endpoint, messageId, own, shown, children }
 
   return (
     <>
+      {status === "error" ? (
+        <FormNotice className="mb-1">{ui("Raportarea nu a putut fi salvată. Încearcă din nou.")}</FormNotice>
+      ) : null}
       <div className="relative">
         {children}
         {shown ? (
@@ -54,7 +58,6 @@ export function ChatMessageActions({ endpoint, messageId, own, shown, children }
       </div>
       {status === "pending" ? <p className="mt-1 px-2 text-xs text-muted-foreground" role="status">{ui("Se raportează…")}</p> : null}
       {status === "reported" ? <p className="mt-1 px-2 text-xs text-muted-foreground" role="status">{ui("Raportare înregistrată")}</p> : null}
-      {status === "error" ? <p className="mt-1 px-2 text-xs text-destructive" role="alert">{ui("Raportarea nu a putut fi salvată. Încearcă din nou.")}</p> : null}
     </>
   );
 }

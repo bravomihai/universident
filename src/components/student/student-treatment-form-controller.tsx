@@ -37,5 +37,5 @@ export function StudentTreatmentFormController(props: Props) {
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Tratamentul nu a putut fi salvat."); }
     finally { setPending(false); }
   }
-  return <StudentTreatmentForm catalogTreatments={props.catalogTreatments} initialValues={props.mode === "edit" ? props.initialValues : undefined} isPending={pending} isDisabled={props.isDisabled} errorMessage={error} onCancel={() => router.push("/cont/tratamente")} onSubmit={(values) => void save(values)} />;
+  return <StudentTreatmentForm catalogTreatments={props.catalogTreatments} initialValues={props.mode === "edit" ? props.initialValues : undefined} isPending={pending} isDisabled={props.isDisabled} errorMessage={error} onClearError={() => setError(null)} onCancel={() => router.push("/cont/tratamente")} onSubmit={(values) => void save(values)} />;
 }

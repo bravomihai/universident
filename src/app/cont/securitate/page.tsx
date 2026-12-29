@@ -72,13 +72,7 @@ export default async function AccountSecurityPage({
                 </p>
               ) : null}
 
-              {emailChangeError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {ui("Linkul de verificare nu este valid sau a expirat.")}
-                </p>
-              ) : null}
-
-              <ChangeEmailForm currentEmail={session.user.email} />
+              <ChangeEmailForm currentEmail={session.user.email} invalidLink={Boolean(emailChangeError)} />
             </CardContent>
           </Card>
 

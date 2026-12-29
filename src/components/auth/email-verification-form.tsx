@@ -1,19 +1,21 @@
 "use client";
 
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import {
   type SubmitEvent,
-  useEffect,
-  useRef,
+  useCallback,
   useState,
 } from "react";
 
 import { AuthFormField } from "@/components/auth/auth-form-field";
+import { PasswordBreachWarning, signupBreachNoticeKey } from "@/components/auth/password-breach-warning";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
 import { Input } from "@/components/ui/input";
 
 type EmailVerificationFormProps = {
+  initialError?: string | null;
   emailWasSent?: boolean;
   signInHref?: string;
 };
@@ -22,35 +24,43 @@ const genericSuccessMessage =
   "Dacă adresa corespunde unui cont neverificat, vei primi un nou email de verificare.";
 
 export function EmailVerificationForm({
+  initialError = null,
   emailWasSent = false,
   signInHref = "/autentificare",
 }: EmailVerificationFormProps) {
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
-  const emailInputRef = useRef<HTMLInputElement>(null);
+  const [showBreachNotice, setShowBreachNotice] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(
     emailWasSent
       ? "Dacă adresa poate fi verificată, emailul a fost trimis. Verifică și folderul Spam."
       : null,
   );
-  const [errorMessage, setErrorMessage] = useState<string | null>(
-    null,
-  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
 
-  useEffect(() => {
+  const validation = useFormValidation(() => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setShowBreachNotice(false);
+  });
+
+  const restoreSignupDetails = useCallback((input: HTMLInputElement | null) => {
+    if (!input) return;
     try {
+      if (emailWasSent && window.sessionStorage.getItem(signupBreachNoticeKey) === "1") {
+        window.sessionStorage.removeItem(signupBreachNoticeKey);
+        setShowBreachNotice(true);
+      }
       const storedEmail = window.sessionStorage.getItem(
         "universident-verification-email",
       );
 
-      if (storedEmail && emailInputRef.current) {
-        emailInputRef.current.value = storedEmail;
-      }
+      if (storedEmail) input.value = storedEmail;
     } catch {
       // Adresa poate fi introdusă manual.
     }
-  }, []);
+  }, [emailWasSent]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +101,7 @@ export function EmailVerificationForm({
       setStatusMessage(genericSuccessMessage);
     } catch {
       setErrorMessage(
-        "Cererea nu a putut fi trimisă. Verifică conexiunea și încearcă din nou.",
+        ui("Cererea nu a putut fi trimisă. Verifică conexiunea și încearcă din nou."),
       );
     } finally {
       setIsPending(false);
@@ -100,21 +110,22 @@ export function EmailVerificationForm({
 
   return (
     <div className="space-y-4">
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="verification-email"
           label={ui("Adresă de email")}
         >
           <Input
             id="verification-email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
-            ref={emailInputRef}
+            ref={restoreSignupDetails}
             required
           />
         </AuthFormField>
 
+        {validation.feedback(errorMessage) ?? (showBreachNotice && <PasswordBreachWarning />)}
         <PendingSubmitButton
           isPending={isPending}
           pendingText={ui("Se trimite...")}
@@ -131,15 +142,6 @@ export function EmailVerificationForm({
             className="text-center text-sm text-muted-foreground"
           >
             {localizeFeedback(statusMessage)}
-          </p>
-        ) : null}
-
-        {errorMessage ? (
-          <p
-            role="alert"
-            className="text-center text-sm text-destructive"
-          >
-            {localizeFeedback(errorMessage)}
           </p>
         ) : null}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { languageLocale } from "@/lib/language/language";
 import { useUiMessages, useUiFeedback, useLanguage } from "@/components/layout/language-provider";
 import { Ban, CalendarX2, Star } from "lucide-react";
@@ -150,7 +151,7 @@ export function AppointmentActions({
                 aria-label={ui(value === 1 ? "{0} stea" : "{0} stele", value)}
                 aria-pressed={rating === value}
                 className="grid size-7 place-items-center rounded-md text-orange-500 min-[360px]:size-8 outline-none transition hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                onClick={() => setRating(value)}
+                onClick={() => { setRating(value); setError(null); }}
               >
                 <Star className={cn("size-[18px]", rating !== null && value <= rating && "fill-current")} />
               </button>
@@ -163,25 +164,15 @@ export function AppointmentActions({
           value={comment}
           minLength={10}
           maxLength={1000}
-          onChange={(event) => setComment(event.target.value)}
+          onChange={(event) => { setComment(event.target.value); setError(null); }}
           aria-label={ui("Comentariu opțional")}
           placeholder={ui("Comentariu opțional")}
         />
-        <span
-          className={cn(
-            "block text-xs",
-            commentLength > 0 && commentLength < 10
-              ? "text-destructive"
-              : "text-muted-foreground",
-          )}
-          aria-live="polite"
-        >
-          {commentLength === 0
-            ? null
-            : commentLength < 10
-              ? 10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)
-              : ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
-        </span>
+        {commentLength >= 10 ? (
+          <span className="block text-xs text-muted-foreground" aria-live="polite">
+            {ui("{0}/{1} caractere", commentLength, numberFormat.format(1000))}
+          </span>
+        ) : null}
       </div>
     </div>
   ) : null;
@@ -190,6 +181,13 @@ export function AppointmentActions({
   return (
     <div className="space-y-3">
       {reviewFields}
+      {error ? (
+        <FormNotice>{localizeFeedback(error)}</FormNotice>
+      ) : reviewFields && commentLength > 0 && commentLength < 10 ? (
+        <FormNotice tone="warning">
+          {10 - commentLength === 1 ? ui("Mai scrie un caracter.") : ui("Mai scrie {0} caractere.", 10 - commentLength)}
+        </FormNotice>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {studentPending ? <Button disabled={pending !== null} onClick={() => void act("CONFIRM")}>{ui("Confirmă")}</Button> : null}
         {studentPending ? <Button variant="destructive" disabled={pending !== null} onClick={() => openReasonDialog("REJECT")}>{ui("Respinge")}</Button> : null}
@@ -198,7 +196,6 @@ export function AppointmentActions({
         {studentCanFinish ? <Button variant="outline" disabled={pending !== null} onClick={() => void act("NO_SHOW")}>{ui("Nu s-a prezentat")}</Button> : null}
         {reviewNeeded ? <Button disabled={pending !== null} onClick={() => void act("REVIEW")}>{ui("Trimite recenzia")}</Button> : null}
       </div>
-      {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       <AppointmentReasonDialog
         open={reasonAction !== null}
         title={ui(isRejecting ? "Respinge cererea de programare" : status === "PENDING" ? "Retrage cererea de programare" : "Anulează programarea")}

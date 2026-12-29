@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useState } from "react";
@@ -20,6 +21,11 @@ export function PasswordResetRequestForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(
     null,
   );
+
+  const validation = useFormValidation(() => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+  });
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,19 +66,20 @@ export function PasswordResetRequestForm() {
 
   return (
     <div className="space-y-4">
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="password-reset-email"
           label={ui("Adresă de email")}
         >
           <Input
             id="password-reset-email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
             required
           />
         </AuthFormField>
+        {validation.feedback(errorMessage && localizeFeedback(errorMessage))}
         <PendingSubmitButton
           isPending={isPending}
           pendingText={ui("Se trimite...")}
@@ -89,15 +96,6 @@ export function PasswordResetRequestForm() {
             className="text-center text-sm text-muted-foreground"
           >
             {localizeFeedback(statusMessage)}
-          </p>
-        ) : null}
-
-        {errorMessage ? (
-          <p
-            role="alert"
-            className="text-center text-sm text-destructive"
-          >
-            {localizeFeedback(errorMessage)}
           </p>
         ) : null}
 

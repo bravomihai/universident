@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
-import { haveIBeenPwned } from "better-auth/plugins";
-import { checkNewPassword, compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { isPasswordCompromised } from "better-auth/plugins/haveibeenpwned";
+import { checkNewPassword, minimumPasswordLength, passwordBreachHeader } from "@/lib/auth/password-policy";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { after } from "next/server";
 
@@ -34,6 +34,12 @@ const authPrisma = prisma.$extends({
   },
 });
 
+function submittedPassword(path: string, body: { password?: unknown; newPassword?: unknown } | undefined) {
+  const value = path === "/sign-up/email" ? body?.password
+    : path === "/change-password" || path === "/reset-password" ? body?.newPassword : undefined;
+  return typeof value === "string" && value.length <= 128 ? value : undefined;
+}
+
 export const auth = betterAuth({
   // Better Auth logs duplicate email addresses at info level.
   logger: { level: "warn" },
@@ -41,14 +47,30 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
 
-  plugins: [haveIBeenPwned({ customPasswordCompromisedMessage: compromisedPasswordMessage })],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      const password = ctx.path === "/sign-up/email" ? ctx.body?.password
-        : ctx.path === "/change-password" || ctx.path === "/reset-password" ? ctx.body?.newPassword : undefined;
-      if (typeof password !== "string" || password.length > 128) return;
+      const password = submittedPassword(ctx.path, ctx.body);
+      if (password === undefined) return;
       const problem = checkNewPassword(password);
       if (problem) throw new APIError("BAD_REQUEST", problem);
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (isAPIError(ctx.context.returned)) return;
+      const password = submittedPassword(ctx.path, ctx.body);
+      if (!password) return;
+      // The write already succeeded. Limit how long we wait for optional advice.
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const found = await Promise.race([
+          isPasswordCompromised(password),
+          new Promise<false>((resolve) => { timeout = setTimeout(() => resolve(false), 2500); }),
+        ]);
+        if (found) ctx.setHeader(passwordBreachHeader, "1");
+      } catch {
+        // A provider outage must not turn a successful password write into an error.
+      } finally {
+        clearTimeout(timeout);
+      }
     }),
   },
 

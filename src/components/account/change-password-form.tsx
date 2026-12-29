@@ -1,6 +1,8 @@
 "use client";
 
-import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { passwordBreachHeader, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { PasswordBreachWarning } from "@/components/auth/password-breach-warning";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
@@ -13,10 +15,8 @@ const genericErrorMessage =
   "Parola nu a putut fi schimbată. Încearcă din nou.";
 
 const errorMessages: Record<string, string> = {
-  PASSWORD_COMPROMISED: compromisedPasswordMessage,
+  ...passwordErrorMessages,
   INVALID_PASSWORD: "Parola actuală este incorectă.",
-  PASSWORD_TOO_SHORT:
-    "Parola nouă trebuie să conțină cel puțin 15 caractere.",
   PASSWORD_TOO_LONG:
     "Parola nouă poate conține cel mult 128 de caractere.",
   CREDENTIAL_ACCOUNT_NOT_FOUND:
@@ -31,10 +31,17 @@ export function ChangePasswordForm() {
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
-  const [passwordMatch, setPasswordMatch] = useState(true);
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [showBreachNotice, setShowBreachNotice] = useState(false);
+
+  function clearFeedback() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+  }
+
+  const validation = useAuthValidation(clearFeedback);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,28 +56,22 @@ export function ChangePasswordForm() {
       formData.get("currentPassword") ?? "",
     );
     const newPassword = String(formData.get("newPassword") ?? "");
-    const confirmNewPassword = String(
-      formData.get("confirmNewPassword") ?? "",
-    );
 
-    if (newPassword !== confirmNewPassword) {
-      setPasswordMatch(false);
-      setErrorMessage(null);
-      setStatusMessage(null);
-      return;
-    }
+    clearFeedback();
+    if (!validation.validatePassword(form, "newPassword", "confirmNewPassword")) return;
 
-    setPasswordMatch(true);
     submissionInProgress.current = true;
     setIsPending(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
 
     try {
       const { error } = await authClient.changePassword({
         currentPassword,
         newPassword,
         revokeOtherSessions: true,
+      }, {
+        onSuccess: ({ response }) => {
+          setShowBreachNotice(response.headers.get(passwordBreachHeader) === "1");
+        },
       });
 
       if (error) {
@@ -96,13 +97,12 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <SecurityFormField
         id="current-password"
         label={ui("Parola actuală")}
-        name="currentPassword"
+        {...validation.field("currentPassword")}
         autoComplete="current-password"
-        minLength={8}
         maxLength={128}
         disabled={isPending}
         password
@@ -112,9 +112,8 @@ export function ChangePasswordForm() {
       <SecurityFormField
         id="new-password"
         label={ui("Parola nouă")}
-        name="newPassword"
+        {...validation.field("newPassword")}
         autoComplete="new-password"
-        minLength={minimumPasswordLength}
         maxLength={128}
         disabled={isPending}
         password
@@ -124,34 +123,13 @@ export function ChangePasswordForm() {
       <SecurityFormField
         id="confirm-new-password"
         label={ui("Confirmă parola nouă")}
-        name="confirmNewPassword"
+        {...validation.field("confirmNewPassword")}
         autoComplete="new-password"
-        minLength={minimumPasswordLength}
         maxLength={128}
-        aria-describedby={
-          passwordMatch ? undefined : "confirm-new-password-error"
-        }
-        aria-invalid={!passwordMatch}
         disabled={isPending}
         password
         required
       />
-
-      {!passwordMatch ? (
-        <p
-          id="confirm-new-password-error"
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {ui("Parolele noi nu coincid.")}
-        </p>
-      ) : null}
-
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
 
       {statusMessage ? (
         <p
@@ -163,6 +141,9 @@ export function ChangePasswordForm() {
         </p>
       ) : null}
 
+      {validation.feedback(errorMessage && localizeFeedback(errorMessage)) ?? (
+        statusMessage && showBreachNotice && <PasswordBreachWarning />
+      )}
       <PendingSubmitButton
         isPending={isPending}
         pendingText={ui("Se schimbă...")}

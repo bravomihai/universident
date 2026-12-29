@@ -1,5 +1,7 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
@@ -46,6 +48,10 @@ export function StudentProfileForm({
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const validation = useFormValidation(() => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+  });
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,13 +105,13 @@ export function StudentProfileForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-3 md:gap-x-6">
         <div className="flex min-w-0 flex-col gap-2 md:col-start-1 md:self-end">
           <Label htmlFor="student-name">{ui("Nume")}</Label>
           <Input
             id="student-name"
-            name="name"
+            {...validation.field("name")}
             autoComplete="name"
             defaultValue={initialName}
             minLength={2}
@@ -121,7 +127,7 @@ export function StudentProfileForm({
             defaultValue={initialProfile?.universitySlug ?? undefined}
             required
           >
-            <SelectTrigger id="university" className="w-full">
+            <SelectTrigger id="university" {...validation.attributes("universitySlug")} className="w-full">
               <SelectValue placeholder={ui("Alege universitatea")} />
             </SelectTrigger>
             <SelectContent>
@@ -148,7 +154,7 @@ export function StudentProfileForm({
             }
             required
           >
-            <SelectTrigger id="studyYear" className="w-full">
+            <SelectTrigger id="studyYear" {...validation.attributes("studyYear")} className="w-full">
               <SelectValue placeholder={ui("Alege anul de studiu")} />
             </SelectTrigger>
             <SelectContent>
@@ -180,17 +186,14 @@ export function StudentProfileForm({
         </label>
       </div>
 
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
-
       {successMessage ? (
         <p role="status" className="text-sm text-foreground">
           {successMessage}
         </p>
       ) : null}
+      {validation.feedback(errorMessage && localizeFeedback(errorMessage)) ?? (
+        !initialProfile && !successMessage && <FormNotice tone="warning">{ui("Alege universitatea și anul de studiu pentru a completa profilul profesional.")}</FormNotice>
+      )}
       <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? ui("Se salvează...") : ui("Salvează")}
       </Button>

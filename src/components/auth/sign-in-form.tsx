@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useTranslations } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -17,6 +18,8 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
 
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const validation = useFormValidation(() => setErrorMessage(null));
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,11 +69,11 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
         <Input
           id="email"
-          name="email"
+          {...validation.field("email")}
           type="email"
           autoComplete="email"
           required
@@ -80,18 +83,13 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
       <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
         <PasswordInput
           id="password"
-          name="password"
+          {...validation.field("password")}
           autoComplete="current-password"
           required
         />
       </AuthFormField>
 
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      ) : null}
-
+      {validation.feedback(errorMessage)}
       <PendingSubmitButton
         isPending={isPending}
         pendingText={t("Se autentifică...", "Signing in…", "Connexion en cours…")}

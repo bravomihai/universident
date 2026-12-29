@@ -23,7 +23,6 @@ import {
   MapPin,
   Pencil,
   RotateCcw,
-  ShieldAlert,
   Stethoscope,
   UserRound,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import {
 } from "@/components/student-calendar/student-availability-dialog";
 import { marketplaceCalendarTheme } from "@/components/student-calendar/calendar-theme";
 import { Button } from "@/components/ui/button";
+import { FormNotice } from "@/components/ui/form-notice";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -646,12 +646,11 @@ export function StudentCalendarPrototype() {
                 ) : null}
               </dl>
               {!isCalendarEventMovable(detailEvent) ? (
-                <p className="flex gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                  <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <FormNotice tone="warning">
                   {detailEvent.appointmentStatus === "cancelled"
                     ? "Apariția este anulată și nu mai poate fi mutată sau editată."
                     : "Slotul are o cerere sau o programare confirmată. Mutarea, editarea și anularea sunt blocate în acest prototip."}
-                </p>
+                </FormNotice>
               ) : null}
               <DialogFooter>
                 <DialogClose asChild><Button variant="outline">Închide</Button></DialogClose>

@@ -1,6 +1,8 @@
 "use client";
 
-import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { passwordBreachHeader, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { PasswordBreachWarning, signupBreachNoticeKey } from "@/components/auth/password-breach-warning";
 
 import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -9,6 +11,7 @@ import { type SubmitEvent, useState } from "react";
 import { AccountTypeSwitcher } from "@/components/auth/account-type-switcher";
 import { AuthFormCard } from "@/components/auth/auth-form-card";
 import { PendingSubmitButton } from "@/components/auth/pending-submit-button";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -28,7 +31,7 @@ export function SignUpForm({
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
-  const [passwordMatch, setPasswordMatch] = useState(true);
+  const [showNoticeBeforeRedirect, setShowNoticeBeforeRedirect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [selectedAccountType, setSelectedAccountType] = useState<
@@ -44,6 +47,8 @@ export function SignUpForm({
   const passwordLabel = t("Parolă", "Password", "Mot de passe");
   const confirmPasswordLabel = t("Confirmă parola", "Confirm password", "Confirmez le mot de passe");
 
+  const validation = useAuthValidation(() => setErrorMessage(null));
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -56,21 +61,17 @@ export function SignUpForm({
     const name = String(formData.get("name") ?? "");
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
-    const confirmPassword = String(
-      formData.get("confirmPassword") ?? "",
-    );
 
-    if (password !== confirmPassword) {
-      setPasswordMatch(false);
+    if (!validation.validatePassword(event.currentTarget, "password", "confirmPassword")) {
       setErrorMessage(null);
       return;
     }
 
-    setPasswordMatch(true);
     setIsPending(true);
     setErrorMessage(null);
 
     try {
+      let showBreachNotice = false;
       const { error } = await authClient.signUp.email(
         {
           name,
@@ -79,6 +80,9 @@ export function SignUpForm({
           callbackURL: "/verifica-email?verificat=1",
         },
         {
+          onSuccess: ({ response }) => {
+            showBreachNotice = response.headers.get(passwordBreachHeader) === "1";
+          },
           headers: {
             "x-universident-account-type": selectedAccountType,
             [signUpTermsHeader]: terms.version,
@@ -89,8 +93,11 @@ export function SignUpForm({
       );
 
       if (error) {
-        if (error.code === "PASSWORD_COMPROMISED" || error.code === "PASSWORD_TOO_SHORT") {
-          setErrorMessage(ui(error.code === "PASSWORD_COMPROMISED" ? compromisedPasswordMessage : "Parola trebuie să conțină cel puțin 15 caractere."));
+        if (error.code && Object.hasOwn(passwordErrorMessages, error.code)) {
+          validation.setWarning({
+            name: "password",
+            message: passwordErrorMessages[error.code as keyof typeof passwordErrorMessages],
+          });
           return;
         }
         setErrorMessage(
@@ -100,12 +107,18 @@ export function SignUpForm({
       }
 
       try {
+        window.sessionStorage.removeItem(signupBreachNoticeKey);
         window.sessionStorage.setItem(
           "universident-verification-email",
           email.trim(),
         );
+        if (showBreachNotice) window.sessionStorage.setItem(signupBreachNoticeKey, "1");
       } catch {
-        // Formularul de retrimitere rămâne utilizabil manual.
+        // Show the notice here when the browser can't carry it across navigation.
+        if (showBreachNotice) {
+          setShowNoticeBeforeRedirect(true);
+          return;
+        }
       }
 
       router.replace("/verifica-email?trimis=1");
@@ -117,6 +130,19 @@ export function SignUpForm({
     } finally {
       setIsPending(false);
     }
+  }
+
+  if (showNoticeBeforeRedirect) {
+    return (
+      <AuthFormCard title={ui("Verifică adresa de email")}>
+        <div className="space-y-4">
+          <PasswordBreachWarning />
+          <Button asChild className="w-full">
+            <Link href="/verifica-email?trimis=1">{ui("Verifică adresa de email")}</Link>
+          </Button>
+        </div>
+      </AuthFormCard>
+    );
   }
 
   return (
@@ -131,13 +157,16 @@ export function SignUpForm({
       <div className="space-y-4">
         <AccountTypeSwitcher
           value={selectedAccountType}
-          onChange={setSelectedAccountType}
+          onChange={(type) => {
+            validation.clear();
+            setSelectedAccountType(type);
+          }}
         />
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
           <Input
             id="name"
-            name="name"
+            {...validation.field("name")}
             autoComplete="name"
             placeholder={nameLabel}
             aria-label={nameLabel}
@@ -146,7 +175,7 @@ export function SignUpForm({
 
           <Input
             id="email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
             placeholder={emailLabel}
@@ -154,36 +183,33 @@ export function SignUpForm({
             required
           />
 
-          <p className="text-sm text-muted-foreground">{ui("Parola trebuie să conțină cel puțin 15 caractere.")}</p>
           <PasswordInput
             id="password"
-            name="password"
+            {...validation.field("password")}
             autoComplete="new-password"
             placeholder={passwordLabel}
             aria-label={passwordLabel}
-            minLength={minimumPasswordLength}
             maxLength={128}
             required
           />
 
           <PasswordInput
             id="confirm-password"
-            name="confirmPassword"
+            {...validation.field("confirmPassword")}
             autoComplete="new-password"
             placeholder={confirmPasswordLabel}
             aria-label={confirmPasswordLabel}
-            minLength={minimumPasswordLength}
             maxLength={128}
-            aria-describedby={passwordMatch ? undefined : "confirm-password-error"}
-            aria-invalid={!passwordMatch}
             required
           />
 
           {isStudent ? (
-            <label className="flex cursor-pointer items-start gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
-              <Checkbox name="confirmedDeclaration" value={declaration.version} required className="mt-0.5" />
-              <span>{ui(declaration.text)}</span>
-            </label>
+            <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+              <label className="flex cursor-pointer items-start gap-2">
+                <Checkbox {...validation.field("confirmedDeclaration")} value={declaration.version} required className="mt-0.5" />
+                <span>{ui(declaration.text)}</span>
+              </label>
+            </div>
           ) : null}
 
           <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -191,7 +217,7 @@ export function SignUpForm({
               {ui(terms.title)}
             </Link>
             <label className="flex cursor-pointer items-start gap-2">
-              <Checkbox name="confirmedTerms" value={terms.version} required className="mt-0.5" />
+              <Checkbox {...validation.field("confirmedTerms")} value={terms.version} required className="mt-0.5" />
               <span>{ui(terms.text)}</span>
             </label>
           </div>
@@ -201,27 +227,12 @@ export function SignUpForm({
               {ui("Citește informarea despre datele personale")}
             </Link>
             <label className="flex cursor-pointer items-start gap-2">
-              <Checkbox name="confirmedPrivacy" value={privacyPolicy.version} required className="mt-0.5" />
+              <Checkbox {...validation.field("confirmedPrivacy")} value={privacyPolicy.version} required className="mt-0.5" />
               <span>{t("Confirm că am citit informarea.", "I confirm that I have read the notice.", "Je confirme avoir lu la notice.")}</span>
             </label>
           </div>
 
-          {!passwordMatch ? (
-            <p
-              id="confirm-password-error"
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {t("Parolele nu coincid.", "The passwords do not match.", "Les mots de passe ne correspondent pas.")}
-            </p>
-          ) : null}
-
-          {errorMessage ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          ) : null}
-
+          {validation.feedback(errorMessage)}
           <PendingSubmitButton
             isPending={isPending}
             pendingText={t("Se creează contul...", "Creating account…", "Création du compte…")}

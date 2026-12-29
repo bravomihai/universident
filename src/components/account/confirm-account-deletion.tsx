@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useState } from "react";
 
@@ -55,7 +56,7 @@ export function ConfirmAccountDeletion() {
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">{ui("Ștergerea este definitivă. Programările viitoare vor fi anulate, iar în istoricul celorlalți vei apărea drept „Cont șters”.")}</p>
-      {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+      {error ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
       <Button type="button" variant="destructive" onClick={confirm} disabled={pending}>
         {pending ? ui("Se șterge...") : ui("Confirmă ștergerea contului")}
       </Button>
