@@ -36,7 +36,15 @@ Use `npm run dev:web` for Next.js alone, or `npm run ai:worker` to start the wor
 
 ## Compose environments
 
-Docker Compose automatically finds [`compose.yaml`](compose.yaml). Select the environment with `--profile dev` or `--profile prod`. Each environment uses its own PostgreSQL volume. If you have local data from the old development configuration, export it from the old database and import it into the new development database.
+Both environments use the `db` service on separate hosts. Start development with `make dev`. It loads [compose.dev.yaml](compose.dev.yaml) over [compose.yaml](compose.yaml), binds PostgreSQL to loopback and reuses the existing `postgres_dev_data` volume. Production uses the base file alone, with an internal database on `postgres_data`. The two configurations share a service identity, so use only one per Compose project.
+
+After `make dev`, connect to the running database with:
+
+```bash
+docker compose --profile dev exec db psql -d universident -U universident
+```
+
+The profile alone does not select the volume. Use `make dev` and `make dev-stop` for lifecycle operations. When upgrading an existing checkout, stop the old `db-dev` container before the first start. If already on the new checkout with the default project name, use `docker stop universident-db-dev-1` once if it is still running. Leave it stopped and keep the volume. No export or import is needed.
 
 On the production host, `make prod` builds the production images, starts PostgreSQL on the internal Docker network, applies migrations if the Prisma schema is empty, checks migration status, and starts Next.js and the chat email worker. The [deployment guide](docs/deployment.md#manual-production-start) covers configuration and migration ordering.
 
