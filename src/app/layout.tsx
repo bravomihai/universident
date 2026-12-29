@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 
@@ -66,6 +67,7 @@ export default async function RootLayout({
           {t("Mergi la conținut", "Skip to content", "Aller au contenu")}
         </a>
         <ThemeProvider
+          nonce={(await headers()).get("x-nonce") ?? undefined}
           attribute="class"
           defaultTheme="system"
           enableSystem

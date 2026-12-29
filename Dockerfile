@@ -24,8 +24,13 @@ ENV NODE_ENV=production \
 RUN npm run build
 
 FROM dependencies AS migrator
+COPY tsconfig.json ./
+COPY src/lib/prisma.ts ./src/lib/prisma.ts
+COPY src/lib/profile-images ./src/lib/profile-images
+COPY src/lib/student-profile/profile-image-validation.ts ./src/lib/student-profile/profile-image-validation.ts
+COPY scripts/backfill-profile-images.ts ./scripts/backfill-profile-images.ts
 
-COPY scripts/prod-db-empty.mjs ./scripts/prod-db-empty.mjs
+COPY scripts/prod-db-empty.mjs scripts/migration-plan.mjs ./scripts/
 ENV NODE_ENV=production
 USER node
 CMD ["npm", "run", "db:deploy"]

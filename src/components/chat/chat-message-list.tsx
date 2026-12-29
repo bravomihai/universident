@@ -8,7 +8,7 @@ import type { ChatMessageDto } from "@/lib/chat/types";
 import type { Language } from "@/lib/language/language";
 import { cn } from "@/lib/utils";
 
-type TranslationError = "in-progress" | "rate-limit" | "unavailable";
+type TranslationError = "in-progress" | "rate-limit" | "daily-limit" | "too-long" | "unavailable";
 type TranslationResult = { status: "ready"; text: string | null; showing: boolean }
   | { status: "loading" }
   | { status: "error"; reason: TranslationError };
@@ -24,7 +24,11 @@ async function translateMessage(endpoint: string, message: ChatMessageDto, langu
       signal,
     });
     if (response.status === 409) return { original, status: "error", reason: "in-progress" };
-    if (response.status === 429) return { original, status: "error", reason: "rate-limit" };
+    if (response.status === 413) return { original, status: "error", reason: "too-long" };
+    if (response.status === 429) {
+      const { code } = await response.json();
+      return { original, status: "error", reason: code === "TRANSLATION_DAILY_LIMIT" ? "daily-limit" : "rate-limit" };
+    }
     if (!response.ok) throw new Error();
     const result = await response.json();
     if (result.language !== language || (result.translation !== null && typeof result.translation !== "string")) {
@@ -82,29 +86,28 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
 
     const signal = lifetime.current?.signal;
     const results = new Map<string, MessageTranslation>();
-    let rateLimited = false;
+    let rateLimited: TranslationError | null = null;
     for (let offset = 0; offset < missing.length; offset += 4) {
       if (signal?.aborted) return;
       const batch = missing.slice(offset, offset + 4);
       const outcomes = await Promise.all(batch.map((message): Promise<MessageTranslation> =>
         rateLimited
-          ? Promise.resolve({ original: message.text, status: "error", reason: "rate-limit" })
+          ? Promise.resolve({ original: message.text, status: "error", reason: rateLimited })
           : translateMessage(endpoint, message, language, signal)));
       for (const [index, outcome] of outcomes.entries()) {
         results.set(batch[index].id, outcome);
-        if (outcome.status === "error" && outcome.reason === "rate-limit") rateLimited = true;
+        if (outcome.status === "error" && (outcome.reason === "rate-limit" || outcome.reason === "daily-limit")) rateLimited = outcome.reason;
       }
     }
 
     if (signal?.aborted) return;
-    const complete = [...results.values()].every((entry) => entry.status === "ready");
     setTranslations((previous) => {
       const next = new Map(previous);
       for (const message of group) {
         const existing = currentTranslation(previous, message);
         if (!existing) continue;
         const entry = results.get(message.id) ?? existing;
-        next.set(message.id, entry.status === "ready" ? { ...entry, showing: complete } : entry);
+        next.set(message.id, entry.status === "ready" ? { ...entry, showing: true } : entry);
       }
       return next;
     });
@@ -118,22 +121,24 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
         const loading = entries.some((entry) => entry?.status === "loading");
         const showing = entries.some((entry) => entry?.status === "ready" && entry.showing && entry.text !== null);
         const unchanged = entries.every((entry) => entry?.status === "ready" && entry.text === null);
-        const error = entries.find((entry) => entry?.status === "error" && entry.reason === "rate-limit")
+        const error = entries.find((entry) => entry?.status === "error" && entry.reason === "daily-limit")
           ?? entries.find((entry) => entry?.status === "error");
 
+        const bubbles = group.map((message, index) => {
+          const entry = entries[index];
+          return (
+            <div key={message.id} className={cn("mb-1 flex", message.own ? "justify-end" : "justify-start")}
+              data-chat-message="" data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
+              <ChatMessageBubble message={message} endpoint={endpoint}
+                translation={!message.own && entry?.status === "ready" && entry.showing ? entry.text : null}
+                showActions={selectedMessageId === message.id} onToggleActions={() => onToggleMessage(message.id)} />
+            </div>
+          );
+        });
+        if (group[0].own) return bubbles;
         return [
-          ...group.map((message, index) => {
-            const entry = entries[index];
-            return (
-              <div key={message.id} className={cn("mb-1 flex", message.own ? "justify-end" : "justify-start")}
-                data-chat-message="" data-unread-message={!message.own && !message.readAt ? message.id : undefined}>
-                <ChatMessageBubble message={message} endpoint={endpoint}
-                  translation={entry?.status === "ready" && entry.showing ? entry.text : null}
-                  showActions={selectedMessageId === message.id} onToggleActions={() => onToggleMessage(message.id)} />
-              </div>
-            );
-          }),
-          <div key={`translation:${group[0].id}`} className={cn("mb-3 last:mb-0", group[0].own ? "text-right" : "text-left")}>
+          ...bubbles,
+          <div key={`translation:${group[0].id}`} className="mb-3 text-left last:mb-0">
             {unchanged ? (
               <p className="px-2 text-xs text-muted-foreground" role="status">{single
                 ? t("Mesajul rămâne la fel în această limbă.", "The message reads the same in this language.", "Le message est identique dans cette langue.")
@@ -149,7 +154,11 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
             )}
             {error?.status === "error" ? (
               <p className="px-2 text-xs text-destructive" role="status">
-                {error.reason === "rate-limit"
+                {error.reason === "daily-limit"
+                  ? t("Ai atins limita zilnică de traduceri.", "You have reached the daily translation limit.", "Vous avez atteint la limite quotidienne de traductions.")
+                  : error.reason === "too-long"
+                  ? t("Poți traduce mesaje de cel mult 4.000 de caractere.", "Only messages up to 4,000 characters can be translated.", "Seuls les messages de 4 000 caractères maximum peuvent être traduits.")
+                  : error.reason === "rate-limit"
                   ? t("Încearcă traducerea din nou peste un minut.", "Try translating again in one minute.", "Réessayez la traduction dans une minute.")
                   : error.reason === "in-progress"
                     ? t("Traducerea este în curs. Încearcă din nou în câteva secunde.", "Translation is in progress. Try again in a few seconds.", "La traduction est en cours. Réessayez dans quelques secondes.")

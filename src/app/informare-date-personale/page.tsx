@@ -29,6 +29,11 @@ export default async function PrivacyUpdatePage() {
                 <span>{ui("Cont și autentificare")}</span>
               </h2>
               <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Universident folosește datele contului pentru autentificare și verificarea adresei de email. Data nașterii este cerută înainte de prima programare, pentru verificarea vârstei și calcularea vârstei la data programării.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{t(
+                "La înregistrare, resetare sau schimbarea parolei, verificăm dacă noua parolă apare în breșe de date. Serverul trimite serviciului Pwned Passwords doar primele cinci caractere ale amprentei criptografice a parolei. Comparația se face pe serverul nostru.",
+                "When you register, reset or change your password, we check for known breaches. Our server sends only the first five characters of the password hash to Pwned Passwords and compares the results locally.",
+                "À l’inscription, à la réinitialisation ou au changement du mot de passe, nous vérifions les fuites connues. Notre serveur envoie uniquement les cinq premiers caractères de l’empreinte du mot de passe à Pwned Passwords et compare les résultats localement."
+              )}</p>
             </section>
 
             <section className="space-y-2 py-5 pl-8">
@@ -49,7 +54,7 @@ export default async function PrivacyUpdatePage() {
                 <CalendarDays className="mt-1 size-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
                 <span>{ui("Programări și recenzii")}</span>
               </h2>
-              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Studentul cu care ai o programare sau o cerere poate vedea numele tău, vârsta calculată, nota pentru programarea respectivă, descrierea opțională, recenziile publicate despre tine și istoricul programărilor voastre. Profilul pacientului este privat. Dacă publici o recenzie pe profilul unui student, aceasta afișează numele tău și fotografia din profil, dacă ai adăugat una.")}</p>
+              <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Studentul cu care ai o programare sau o cerere poate vedea numele tău, fotografia de profil dacă ai adăugat una, vârsta calculată, nota pentru programarea respectivă, descrierea opțională, recenziile publicate despre tine și istoricul programărilor voastre. Profilul pacientului este privat. Dacă publici o recenzie pe profilul unui student, aceasta afișează numele și inițialele tale. Fotografia ta rămâne privată.")}</p>
               <p className="pl-8 text-muted-foreground leading-relaxed">{ui("Universident folosește OpenAI pentru a traduce automat descrierile scrise de utilizatori și comentariile recenziilor publicate. Serviciul primește textul de tradus și limbile de afișare.")}</p>
             </section>
 

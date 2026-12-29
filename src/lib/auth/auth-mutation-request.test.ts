@@ -4,7 +4,7 @@ import { MAX_JSON_REQUEST_BYTES } from "@/lib/api/request-body";
 import { prepareAuthMutationRequest } from "./auth-mutation-request";
 
 test("the generic profile mutation and wrapper-only auth paths cannot be called directly", async () => {
-  for (const path of ["update-user", "update-user/", "%75pdate-user", "request-password-reset", "reset-password", "change-email", "verify-password"]) {
+  for (const path of ["update-user", "update-user/", "%75pdate-user", "request-password-reset", "send-verification-email", "reset-password", "change-email", "verify-password"]) {
     const result = await prepareAuthMutationRequest(new Request(`http://localhost/api/auth/${path}`, {
       method: "POST", body: JSON.stringify({ name: "unvalidated" }),
     }));

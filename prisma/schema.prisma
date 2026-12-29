@@ -39,6 +39,7 @@ model User {
   chatMailboxes ChatMailbox[]
   chatSendAttempts ChatSendAttempt[]
 
+  // Migration 20261228120000 also enforces a unique index on lower(email).
   @@unique([email])
   @@map("user")
 }
@@ -83,6 +84,7 @@ model StudentProfile {
 }
 
 model StudentProfileImage {
+  sanitizationVersion Int @default(0)
   thumbnail        Bytes?
   id               String   @id @default(cuid())
   studentProfileId String   @unique
@@ -116,6 +118,8 @@ model PatientProfile {
 }
 
 model PatientProfileImage {
+  sanitizationVersion Int @default(0)
+  thumbnail        Bytes?
   id               String   @id @default(cuid())
   patientProfileId String   @unique
   data             Bytes
@@ -686,4 +690,13 @@ model DailyCount {
 
   @@id([day, metric])
   @@map("daily_count")
+}
+
+model RequestLimit {
+  key       String   @id @db.Char(64)
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("request_limit")
 }

@@ -1,3 +1,4 @@
+import { emailLimited } from "@/lib/security/request-limit";
 import { readJsonRequest } from "@/lib/api/request-body";
 import { authorizeAccountRequest } from "@/lib/api/account-request";
 import { auth } from "@/lib/auth";
@@ -163,12 +164,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const accepted = () => jsonResponse({
+      status: true,
+      message:
+        "Dacă adresa poate fi folosită, am trimis un link de verificare.",
+    });
+    if (await emailLimited("verification", newEmail, request.headers)) return accepted();
+
     const changeEmailResponse = await callAuthEndpoint(
       request,
       "/change-email",
       {
         newEmail,
-        callbackURL: "/cont/securitate?emailSchimbat=1",
+        callbackURL: "/autentificare?emailSchimbat=1",
       },
     );
 
@@ -190,11 +198,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return jsonResponse({
-      status: true,
-      message:
-        "Dacă adresa poate fi folosită, am trimis un link de verificare.",
-    });
+    return accepted();
   } catch {
     return jsonResponse(
       {

@@ -20,11 +20,11 @@ export const policyConfirmations = {
   },
   patientPrivacy: {
     ...privacyNotice,
-    version: "informare-date-pacient-v2",
+    version: "informare-date-pacient-v3",
   },
   studentPrivacy: {
     ...privacyNotice,
-    version: "informare-date-student-v2",
+    version: "informare-date-student-v3",
   },
   patientChat: {
     version: "reguli-chat-pacient-v1",

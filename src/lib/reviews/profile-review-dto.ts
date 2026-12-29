@@ -20,7 +20,6 @@ type ProfileReviewSource = {
   publishedAt: Date | null;
   author: {
     name: string;
-    patientProfile: { profileImage: ReviewImageReference | null } | null;
     studentProfile: { profileImage: ReviewImageReference | null } | null;
   };
   appointment: {
@@ -35,9 +34,7 @@ export function createPublishedProfileReview(
 ): PublishedProfileReview | null {
   if (!review.publishedAt) return null;
 
-  const image = targetRole === "STUDENT"
-    ? review.author.patientProfile?.profileImage
-    : review.author.studentProfile?.profileImage;
+  const image = targetRole === "PATIENT" ? review.author.studentProfile?.profileImage : null;
 
   return {
     id: review.id,

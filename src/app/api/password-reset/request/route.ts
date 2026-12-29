@@ -1,3 +1,4 @@
+import { emailLimited } from "@/lib/security/request-limit";
 import { readJsonRequest } from "@/lib/api/request-body";
 import { auth } from "@/lib/auth";
 
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
   }
 
   const authRequestHeaders = new Headers(request.headers);
+  authRequestHeaders.delete("content-length");
   authRequestHeaders.set("content-type", "application/json");
 
   const authRequest = new Request(
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
   );
 
   try {
-    await auth.handler(authRequest);
+    if (!await emailLimited("reset", email, request.headers)) await auth.handler(authRequest);
   } catch {
     // Răspunsul public rămâne identic indiferent de existența contului
     // sau de rezultatul livrării, pentru a evita email enumeration.

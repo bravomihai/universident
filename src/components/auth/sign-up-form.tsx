@@ -1,5 +1,7 @@
 "use client";
 
+import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+
 import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { type SubmitEvent, useState } from "react";
@@ -87,6 +89,10 @@ export function SignUpForm({
       );
 
       if (error) {
+        if (error.code === "PASSWORD_COMPROMISED" || error.code === "PASSWORD_TOO_SHORT") {
+          setErrorMessage(ui(error.code === "PASSWORD_COMPROMISED" ? compromisedPasswordMessage : "Parola trebuie să conțină cel puțin 15 caractere."));
+          return;
+        }
         setErrorMessage(
           t("Contul nu a putut fi creat. Verifică datele și încearcă din nou.", "Your account could not be created. Check your details and try again.", "Impossible de créer votre compte. Vérifiez vos informations et réessayez."),
         );
@@ -148,13 +154,14 @@ export function SignUpForm({
             required
           />
 
+          <p className="text-sm text-muted-foreground">{ui("Parola trebuie să conțină cel puțin 15 caractere.")}</p>
           <PasswordInput
             id="password"
             name="password"
             autoComplete="new-password"
             placeholder={passwordLabel}
             aria-label={passwordLabel}
-            minLength={8}
+            minLength={minimumPasswordLength}
             maxLength={128}
             required
           />
@@ -165,7 +172,7 @@ export function SignUpForm({
             autoComplete="new-password"
             placeholder={confirmPasswordLabel}
             aria-label={confirmPasswordLabel}
-            minLength={8}
+            minLength={minimumPasswordLength}
             maxLength={128}
             aria-describedby={passwordMatch ? undefined : "confirm-password-error"}
             aria-invalid={!passwordMatch}

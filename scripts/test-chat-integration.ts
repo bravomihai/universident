@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { mock } from "node:test";
 import { Client } from "pg";
+import { assertCleanPhoto, taggedPhoto } from "./fixtures/profile-image";
 import { hashPassword } from "better-auth/crypto";
 import type { AccountPolicyConfirmation } from "../src/generated/prisma/client";
 import { policyConfirmations, signUpPolicyHeader, signUpPrivacyHeader, signUpTermsHeader } from "../src/lib/account/policy-confirmations";
@@ -46,10 +47,25 @@ try {
 
   // Exercise the application auth handlers against the migrated account schema.
   // These verified fixtures never trigger verification or password-reset emails.
+  const { mockBreachService, checkPasswordPolicy } = await import("./fixtures/security-checks");
+  const breachService = mockBreachService();
   const { GET: authGet, POST: authPost } = await import("../src/app/api/auth/[...all]/route");
   const { POST: confirm } = await import("../src/app/api/confirmari-cont/route");
   const { GET: chatUnread } = await import("../src/app/api/mesaje/necitite/route");
   const authOrigin = process.env.BETTER_AUTH_URL;
+  for (const path of ["sign-up/email", "sign-in/email"]) {
+    const attempt = (ip: string, suffix: number) => authPost(new Request(authOrigin + "/api/auth/" + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json", origin: authOrigin,
+        "x-real-ip": ip, "x-forwarded-for": `192.0.2.${suffix}`,
+      },
+      body: "{}",
+    }));
+    for (let i = 1; i <= 3; i++) assert.equal((await attempt("198.51.100.11", i)).status, 400);
+    assert.equal((await attempt("198.51.100.11", 4)).status, 429, "only the proxy-set IP identifies the client");
+    assert.equal((await attempt("198.51.100.12", 4)).status, 400);
+  }
   const unsignedSignup = await authPost(new Request(authOrigin + "/api/auth/sign-up/email", {
     method: "POST",
     headers: { "content-type": "application/json", origin: authOrigin, "x-universident-account-type": "student", [signUpPolicyHeader]: "old-version" },
@@ -64,7 +80,7 @@ try {
     headers: {
       "content-type": "application/json",
       origin: authOrigin,
-      "x-forwarded-for": "192.0.2.3",
+      "x-real-ip": "192.0.2.3",
       "x-universident-account-type": "student",
       [signUpTermsHeader]: policyConfirmations.terms.version,
       [signUpPolicyHeader]: policyConfirmations.studentDeclaration.version,
@@ -101,6 +117,8 @@ try {
   } finally {
     emailVerification.sendVerificationEmail = sendVerificationEmail;
   }
+  const { checkEmailLimits } = await import("./fixtures/security-checks");
+  await checkEmailLimits(patient.email, studentSignupEmail);
   const signedUpStudent = await db.user.findUniqueOrThrow({
     where: { email: studentSignupEmail },
     include: { policyConfirmations: { orderBy: { policy: "asc" } } },
@@ -123,7 +141,7 @@ try {
     headers: {
       "content-type": "application/json",
       origin: authOrigin,
-      "x-forwarded-for": email === patient.email ? "192.0.2.1" : "192.0.2.2",
+      "x-real-ip": email === patient.email ? "192.0.2.1" : "192.0.2.2",
     },
     body: JSON.stringify({ email, password }),
   }));
@@ -206,26 +224,85 @@ try {
   }
   console.log("PASS: credential sign-in, participant roles, origin checks and session invalidation.");
 
+  await checkPasswordPolicy(patient.id, accountCookies.get(patient.id)!, testPassword);
+  const legacyPassword = randomBytes(4).toString("hex");
+  await db.account.updateMany({ where: { userId: outsider.id }, data: { password: await hashPassword(legacyPassword) } });
+  const breachLookups = breachService.mock.callCount();
+  assert.equal((await signIn(outsider.email, legacyPassword)).status, 200);
+  assert.equal(breachService.mock.callCount(), breachLookups, "existing passwords are never submitted for breach screening");
+  await db.account.updateMany({ where: { userId: outsider.id }, data: { password: passwordHash } });
+  const { checkDuplicateSignup } = await import("./fixtures/security-checks");
+  await checkDuplicateSignup(patient, testPassword);
+  breachService.mock.restore();
+
   const pp = await db.patientProfile.create({ data: { userId: patient.id, profileSlug: "pacient-chat-test", dateOfBirth: new Date("1990-01-01") } });
   const sp = await db.studentProfile.create({ data: { userId: student.id, publicSlug: "student-chat-test", university: "UMFCD", studyYear: 4 } });
   const { GET: readImage } = await import("../src/app/api/student-profile-images/[imageId]/route");
-  const { default: sharp } = await import("sharp");
-  const data = await sharp({ create: { width: 800, height: 600, channels: 3, background: "blue" } }).png().toBuffer();
+  const { GET: readPatientImage } = await import("../src/app/api/patient-profile-images/[imageId]/route");
+  const { PUT: savePatientImage } = await import("../src/app/api/profil-pacient/image/route");
+  const { PUT: saveStudentImage } = await import("../src/app/api/student-profile/image/route");
+  const data = await taggedPhoto();
   const photo = await db.studentProfileImage.create({
-    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/png" },
+    data: { studentProfileId: sp.id, data, byteSize: data.length, contentType: "image/jpeg" },
   });
-  const imageRequest = (headers: HeadersInit = {}) => readImage(
-    new Request(authOrigin + "/api/student-profile-images/" + photo.id + "?thumbnail=1", { headers }),
+  const imageRequest = (headers: HeadersInit = {}, query = "?thumbnail=1") => readImage(
+    new Request(authOrigin + "/api/student-profile-images/" + photo.id + query, { headers }),
     { params: Promise.resolve({ imageId: photo.id }) },
   );
+  const photoStudentHeaders = { cookie: accountCookies.get(student.id)! };
+  const photoPatientHeaders = { cookie: accountCookies.get(patient.id)! };
   assert.equal((await imageRequest()).status, 404);
-  const ownImage = await imageRequest({ cookie: accountCookies.get(student.id)! });
-  assert.equal(ownImage.headers.get("content-type"), "image/webp");
-  assert.equal(ownImage.headers.get("cache-control"), "private, no-store");
-  assert.ok((await ownImage.arrayBuffer()).byteLength < data.length);
-  const cached = await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } });
-  assert.ok(cached.thumbnail);
-  assert.deepEqual(cached.updatedAt, photo.updatedAt);
+  assert.equal((await imageRequest(photoStudentHeaders, "")).status, 404, "hide unprocessed originals even from owners");
+  const { backfillProfileImages } = await import("../src/lib/profile-images/backfill");
+  const legacyPatient = await db.patientProfileImage.create({
+    data: { patientProfileId: pp.id, data, byteSize: data.length, contentType: "image/jpeg" },
+  });
+  assert.equal((await readPatientImage(new Request(authOrigin, { headers: photoPatientHeaders }), {
+    params: Promise.resolve({ imageId: legacyPatient.id }),
+  })).status, 404);
+  assert.deepEqual(await backfillProfileImages(db, false), { scanned: 2, updated: 0, invalid: 0, changed: 0 });
+  assert.equal((await imageRequest(photoStudentHeaders)).status, 404);
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 2, updated: 2, invalid: 0, changed: 0 });
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 0, updated: 0, invalid: 0, changed: 0 });
+  for (const row of [
+    await db.studentProfileImage.findUniqueOrThrow({ where: { id: photo.id } }),
+    await db.patientProfileImage.findUniqueOrThrow({ where: { id: legacyPatient.id } }),
+  ]) {
+    await assertCleanPhoto(row.data);
+    assert.ok(row.thumbnail);
+    await assertCleanPhoto(row.thumbnail, true);
+    assert.equal(row.byteSize, row.data.byteLength);
+    assert.equal(row.contentType, "image/webp");
+  }
+  await db.patientProfileImage.update({
+    where: { id: legacyPatient.id }, data: { data: data.subarray(0, 100), sanitizationVersion: 0 },
+  });
+  assert.deepEqual(await backfillProfileImages(db, true), { scanned: 1, updated: 0, invalid: 1, changed: 0 });
+  for (const [save, headers] of [[savePatientImage, photoPatientHeaders], [saveStudentImage, photoStudentHeaders]] as const) {
+    const form = new FormData();
+    form.set("image", new Blob([data]), "profile.jpg");
+    const saved = await save(new Request(authOrigin, {
+      method: "PUT", headers: { ...headers, origin: authOrigin }, body: form,
+    }));
+    assert.equal(saved.status, 200);
+  }
+  const patientPhoto = await db.patientProfileImage.findUniqueOrThrow({ where: { patientProfileId: pp.id } });
+  const patientImageRequest = (headers: HeadersInit = {}, query = "") => readPatientImage(
+    new Request(authOrigin + "/api/patient-profile-images/" + patientPhoto.id + query, { headers }),
+    { params: Promise.resolve({ imageId: patientPhoto.id }) },
+  );
+  for (const query of ["", "?thumbnail=1"]) {
+    assert.equal((await patientImageRequest({}, query)).status, 404);
+    assert.equal((await patientImageRequest(photoStudentHeaders, query)).status, 404, "unrelated student");
+    assert.equal((await imageRequest(photoPatientHeaders, query)).status, 404, "unpublished profile");
+    for (const response of [await patientImageRequest(photoPatientHeaders, query), await imageRequest(photoStudentHeaders, query)]) {
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-type"), "image/webp");
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      await assertCleanPhoto(new Uint8Array(await response.arrayBuffer()), !!query);
+    }
+  }
+  const ownImage = await imageRequest(photoStudentHeaders);
   assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 404);
   const city = await db.city.create({ data: { name: "Oraș test", slug: "oras-test" } });
   const treatment = await db.treatment.create({ data: { name: "Consultație de test", slug: "consultatie-test", description: "Test local" } });
@@ -242,6 +319,9 @@ try {
   };
   const appointment = await db.appointment.create({ data: { ...appointmentData, routeSlug: "consultatie-chat-test", scheduledStartsAt: start, scheduledEndsAt: new Date(start.getTime() + 1_800_000), status: "CONFIRMED", confirmedAt: new Date() } });
   const pending = await db.appointment.create({ data: { ...appointmentData, routeSlug: "cerere-chat-test", scheduledStartsAt: new Date(start.getTime() + 3_600_000), scheduledEndsAt: new Date(start.getTime() + 5_400_000), pendingExpiresAt: new Date(Date.now() + 3_600_000), status: "PENDING" } });
+  const sharedImage = await patientImageRequest(photoStudentHeaders, "?thumbnail=1");
+  assert.equal(sharedImage.status, 200, "student with a shared appointment");
+  await assertCleanPhoto(new Uint8Array(await sharedImage.arrayBuffer()), true);
   const slug = appointment.chatSlug;
   assert.match(slug, /^[0-9a-f]{12}$/);
   assert.match(pending.chatSlug, /^[0-9a-f]{12}$/);
@@ -312,11 +392,11 @@ try {
   process.env.OPENAI_API_KEY = "test-only-mocked-translation";
   const provider = mock.method(globalThis, "fetch", async (_input: RequestInfo | URL, options?: RequestInit) => {
     const body = JSON.parse(String(options?.body));
-    const input = JSON.parse(body.input);
+    const input = JSON.parse(body.input[0].content);
     const isChat = input.text === firstInput.text;
-    assert.deepEqual(input.targets, isChat ? ["French"] : ["Romanian", "English", "French"]);
+    assert.deepEqual(body.text.format.schema.properties.translations.required, isChat ? ["fr"] : ["ro", "en", "fr"]);
     const translations = isChat
-      ? { fr: "Bonjour ! Je confirme le rendez-vous." }
+      ? { fr: "Bonjour ! Je confirme le rendez-vous. ".repeat(100).trim() }
       : { ro: "Descriere nouă", en: "New description", fr: "Nouvelle description" };
     return Response.json({
       status: "completed",
@@ -332,16 +412,40 @@ try {
     assert.equal((await translate(translateRequest(studentCookie, first.id, "de"), conversationParams)).status, 400);
     assert.equal((await translate(translateRequest(studentCookie, randomUUID()), conversationParams)).status, 404);
     assert.equal(provider.mock.callCount(), 0);
-    for (const cookie of [studentCookie, patientCookie]) {
-      const response = await translate(translateRequest(cookie, first.id), conversationParams);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404);
+    for (let read = 0; read < 2; read++) {
+      const response = await translate(translateRequest(studentCookie, first.id), conversationParams);
       assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous.", language: "fr" });
+      assert.deepEqual(await response.json(), { translation: "Bonjour ! Je confirme le rendez-vous. ".repeat(100).trim(), language: "fr" });
     }
-    assert.equal(provider.mock.callCount(), 1, "both participants reuse a translation of the same version");
+    assert.equal(provider.mock.callCount(), 1, "the recipient reuses a translation of the same version");
     assert.equal((await db.chatMessage.findUniqueOrThrow({ where: { id: first.id } })).text, firstInput.text);
     await db.chatMessage.update({ where: { id: first.id }, data: { text: "Mesaj redactat" } });
     assert.equal(await db.contentTranslation.count({ where: { chatMessageId: first.id } }), 0);
     await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
+
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: "x".repeat(4001) } });
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 413);
+    assert.equal(provider.mock.callCount(), 1);
+    await db.chatMessage.update({ where: { id: first.id }, data: { text: firstInput.text } });
+    const { translationLimit } = await import("../src/lib/security/request-limit");
+    // The second read was cached and consumed no quota.
+    const attempts = await Promise.all(Array.from({ length: 10 }, () => translationLimit(student.id)));
+    assert.equal(attempts.filter(Boolean).length, 1);
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 429);
+    assert.equal(provider.mock.callCount(), 1);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404);
+    assert.equal(await translationLimit(patient.id), null, "limits are per user");
+    await db.requestLimit.updateMany({
+      where: { expiresAt: { lt: new Date(Date.now() + 65_000) } }, data: { expiresAt: new Date(0) },
+    });
+    assert.equal((await translate(translateRequest(studentCookie, first.id), conversationParams)).status, 200);
+    assert.equal(provider.mock.callCount(), 2);
+    assert.equal((await translate(translateRequest(patientCookie, first.id), conversationParams)).status, 404, "senders cannot read cached translations");
+    await db.requestLimit.updateMany({
+      where: { expiresAt: { gt: new Date(Date.now() + 3600000) } }, data: { count: 100 },
+    });
+    assert.equal(await translationLimit(patient.id), "translation-day");
 
     const { POST: translateContent } = await import("../src/app/api/internal/content-translations/route");
     const { loadContentTranslations } = await import("../src/lib/translations/content");
@@ -357,6 +461,26 @@ try {
     assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 0, "blind reviews stay off the queue");
     await db.appointmentReview.update({ where: { id: review.id }, data: { publishedAt: new Date() } });
     assert.equal(await db.contentTranslation.count({ where: { reviewId: review.id } }), 1);
+    const { GET: readAvatar } = await import("../src/app/api/review-avatars/[reviewId]/route");
+    await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
+    for (const headers of [{}, photoPatientHeaders, photoStudentHeaders]) {
+      const response = await readAvatar(new Request(authOrigin, { headers }), { params: Promise.resolve({ reviewId: review.id }) });
+      assert.equal(response.status, 404, "a public review never exposes a patient photo");
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+    }
+    const studentReview = await db.appointmentReview.create({ data: {
+      appointmentId: appointment.id, authorUserId: student.id, targetUserId: patient.id, authorRole: "STUDENT",
+      rating: 5, publishedAt: new Date(),
+    } });
+    const readStudentAvatar = (headers: HeadersInit) => readAvatar(new Request(authOrigin, { headers }), {
+      params: Promise.resolve({ reviewId: studentReview.id }),
+    });
+    assert.equal((await readStudentAvatar({})).status, 404);
+    const privateAvatar = await readStudentAvatar(photoPatientHeaders);
+    assert.equal(privateAvatar.headers.get("cache-control"), "private, no-store");
+    await assertCleanPhoto(new Uint8Array(await privateAvatar.arrayBuffer()), true);
+    await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: false, publishedAt: null } });
+    assert.equal((await readStudentAvatar(photoPatientHeaders)).status, 404, "withdrawn student photo");
     const source = { field: "patientProfileId" as const, id: pp.id, original: bio };
     assert.deepEqual((await loadContentTranslations([source], "fr")).map(({ text, pending }) => ({ text, pending })),
       [{ text: bio, pending: true }]);
@@ -545,6 +669,8 @@ try {
   const { POST: bookAppointment } = await import("../src/app/api/studenti/[studentSlug]/programari/route");
   await db.studentProfile.update({ where: { id: sp.id }, data: { isPublished: true, publishedAt: new Date() } });
   assert.equal((await imageRequest()).status, 200);
+  await assertCleanPhoto(new Uint8Array(await (await imageRequest({}, "")).arrayBuffer()));
+  await assertCleanPhoto(new Uint8Array(await (await imageRequest()).arrayBuffer()), true);
   assert.equal((await imageRequest({ "if-none-match": ownImage.headers.get("etag")! })).status, 304);
   const studentSlug = sp.publicSlug!;
   const requestInput = {
@@ -628,12 +754,37 @@ try {
     fetchResend.mock.restore();
   }
 
+  for (const [index, offset] of [0, 1].entries()) {
+    const startsAt = start.getTime() + (6 + index) * 1_800_000;
+    const target = await db.appointment.create({ data: {
+      ...appointmentData, routeSlug: `prag-anulare-${index}`, status: "CONFIRMED", confirmedAt: new Date(),
+      scheduledStartsAt: new Date(startsAt), scheduledEndsAt: new Date(startsAt + 1_800_000),
+    } });
+    const cancel = (actor: typeof patient) => actOnAppointment(target.routeSlug, actor, {
+      action: "CANCEL", expectedVersion: target.version, reason: null, rating: null, comment: null,
+    });
+    await assert.rejects(cancel(outsider), { code: "APPOINTMENT_NOT_FOUND" });
+    mock.timers.enable({ apis: ["Date"], now: startsAt });
+    try {
+      await assert.rejects(cancel(patient), { code: "ALREADY_STARTED" });
+      mock.timers.setTime(startsAt - 7_200_000 + offset);
+      await cancel(patient);
+      const saved: { isLateCancellation: boolean } = await db.appointment.findUniqueOrThrow({
+        where: { id: target.id }, select: { isLateCancellation: true },
+      });
+      assert.equal(saved.isLateCancellation, offset === 1);
+    } finally {
+      mock.timers.reset();
+    }
+  }
+  const { checkEmailChange } = await import("./fixtures/security-checks");
+  await checkEmailChange(outsider, testPassword);
   console.log("PASS: isolated database tests — access, moderation, translations, idempotency, read receipts, privacy, chat email delivery, appointment request and cancellation emails, closure and pagination.");
   if (process.env.CHAT_KEEP_TEST_DB === "1") {
     const config = Object.fromEntries(["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "CHAT_WORKER_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY"].map((key) => [key, process.env[key] ?? ""]));
     config.CHAT_TEST_PASSWORD = testPassword;
     await writeFile(".env.chat-test", Object.entries(config).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join("\n") + "\n", { mode: 0o600 });
-    console.log(JSON.stringify({ testDatabase: databaseName, patientEmail: patient.email, studentEmail: student.email, testPassword, conversation: slug }));
+    console.log("Test database retained. Local credentials saved to .env.chat-test.");
     preserve = true;
   }
 } finally {

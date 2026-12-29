@@ -6,7 +6,7 @@ The workflow updates the existing VPS checkout, builds with `compose.yaml` and t
 
 The application uses Next.js standalone output, npm lockfiles, Node 24, and Prisma/PostgreSQL. The existing Dockerfile provides `runner` and `migrator` targets. Production Compose defines `db`, `app`, `ai-worker`, and the tools-profile `migrate` service, with a persistent PostgreSQL volume and loopback application port 3000.
 
-CI tests fresh migrations in disposable databases. The production workflow checks migration status on an established installation. Operators apply reviewed migrations separately. Use the manual production start to bootstrap an empty Prisma schema. See [dependency security](dependency-security.md) for audit policy and known tooling limitations.
+CI tests fresh migrations in disposable databases. The production workflow backs up the database and applies pending migrations on an established installation, except those marked for manual release. Use the manual production start to bootstrap an empty Prisma schema. See [dependency security](dependency-security.md) for audit policy and known tooling limitations.
 
 ## Triggers and checks
 
@@ -16,7 +16,7 @@ The `CI` job uses an Ubuntu 24.04 runner, Node from `.nvmrc`, npm download cachi
 
 A fresh checkout needs generated Prisma and Next.js route types before typecheck; CI runs the existing postinstall generation and `next typegen`. Tests use Node's runner through tsx. The separately gated `src/lib/scheduling/phase2a.integration.ts` diagnostic is not included: it is outside `npm test` and combines fixed August/September 2026 dates with real-clock queries. Normal scheduling, recurrence, DST, overlap, and privacy unit tests remain enabled.
 
-Deployment regression tests run with `node --test scripts/deploy-vps.test.mjs`. They use temporary Git repositories and simulated Docker/SSH commands to check streamed-script completion, failure gates, image verification, and verification mode without production access.
+Deployment regression tests run with `node --test scripts/deploy-vps.test.mjs scripts/migration-plan.test.mjs`. They use temporary Git repositories and simulated Docker/SSH commands to check streamed-script completion, failure gates, image verification, and verification mode without production access.
 
 The workflow token has only `contents: read`; checkout does not persist credentials. Official checkout/setup-node actions use full commit pins. Dependabot checks Action updates monthly and npm updates weekly; review its PRs before merging. Updates are not merged automatically.
 
@@ -86,7 +86,7 @@ The VPS also needs its **own existing read access to this GitHub repository** fo
 
 Use the existing Linux checkout on branch `main`, with a clean working tree and an `origin` pointing to this repository. Local tracked edits and untracked files must be resolved manually; the script never resets, cleans, stashes, or force-updates the checkout. Ignored `.env` remains in place. Confirm the server uses this repository's production Compose configuration without additional overrides. Installations with overrides, a different environment file, project name, or directory require a reviewed script adaptation before activation.
 
-The noninteractive SSH session needs Bash, Git, GNU timeout, flock (util-linux), Docker Engine, and Docker Compose v2.24 or newer on PATH. Allow sufficient disk and memory for the existing Node 24 Docker builds and HTTPS outbound access for npm/fonts/image pulls. The existing database, app, and email worker must all be running and healthy. This pipeline updates an established installation; it refuses to bootstrap a missing database or fix an unhealthy installation automatically.
+The noninteractive SSH session needs Bash, Git, GNU coreutils, flock (util-linux), an OpenSSH client, Docker Engine, and Docker Compose v2.24 or newer on PATH. Allow sufficient disk and memory for the existing Node 24 Docker builds and HTTPS outbound access for npm/fonts/image pulls. The existing database, app, and email worker must all be running and healthy. This pipeline updates an established installation; it refuses to bootstrap a missing database or fix an unhealthy installation automatically.
 
 Keep production application configuration **only in the VPS's existing, untracked `.env`**. Compose requires `POSTGRES_PASSWORD`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `OPENAI_API_KEY`, and `CHAT_WORKER_SECRET`; retain existing database names/users and optional model settings. Compose constructs the internal `DATABASE_URL`. `BETTER_AUTH_URL` must be the final HTTPS origin, and `DEPLOYMENT_ENV=production` explicitly enables public indexing. Do not copy production values to GitHub CI. Protect the file with restrictive permissions readable by the deployment account.
 
@@ -101,17 +101,22 @@ After successful CI on main, a push deploys only when `VPS_DEPLOY_ENABLED=true`.
 The runner sends `scripts/deploy-vps.sh` over authenticated SSH; the script receives the configured checkout path, the exact tested commit SHA, and mode. Bash parses the complete deployment function before running it with stdin redirected to `/dev/null`, so child commands cannot consume the script source. The runner requires an explicit completion marker for that mode and SHA before checking public health. It does not install a persistent server script or copy `.env`.
 
 1. Validate the existing checkout, untracked `.env`, Compose configuration, and healthy database/app/worker.
-2. In `verify` mode, stop here. The runner also checks public HTTPS health. No fetch, checkout update, build, migration command, or service update runs. This checks connectivity/prerequisites, not the VPS's ability to fetch/build the next release.
+2. In `verify` mode, check that the backup server answers, then stop here. The runner also checks public HTTPS health. No fetch, checkout update, build, migration command, or service update runs. This checks connectivity/prerequisites, not the VPS's ability to fetch/build the next release.
 3. In `deploy` mode, hold `.git/universident-deploy.lock` with flock for the entire operation. Manual releases/migrations must use the same lock. Fetch main with strict SSH host checking and require its tip to equal this run's tested SHA. Refuse stale or non-fast-forward deployments.
 4. Refuse any target commit that tracks `.env`, then fast-forward the existing `main` checkout, recording the previous SHA in the Actions log. Build `app`, `migrate`, and `ai-worker` using the existing Dockerfile/Compose configuration.
-5. Run **only** `npx --no-install prisma migrate status` in a disposable migrator container, using `--no-deps`. Pending, failed, or divergent migrations and connection errors stop the release before service replacement. Output that could reveal database configuration is suppressed; inspect status directly on the VPS if it fails.
-6. Run `docker compose ... up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ai-worker`. The database is never targeted for recreation. Confirm container health and that the app/worker image IDs match their built images, then require HTTP 200 from public HTTPS `/api/health`.
+5. Compare the migrations in the new image with the production history, using `scripts/migration-plan.mjs` in a disposable migrator container. The log lists pending names. A failed migration, an unknown one, or one marked `-- deploy: manual` stops the release before anything changes.
+6. If migrations are pending, write a `pg_dump` archive to memory (`/dev/shm`), read it back completely and send it to the [backup server](#backups-taken-before-migrations). Once that server confirms the checksum, run `npm run db:deploy` once, while the previous version keeps serving. Without this confirmation nothing is migrated. With nothing pending, both steps are skipped and the backup server isn't contacted.
+7. Require a clean `prisma migrate status`. Database output is never printed, because Actions logs are public and errors can contain personal data. It is saved in `~/universident-deploy-logs` on the VPS.
+8. Run `docker compose ... up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ai-worker`. The database is never targeted for recreation. Confirm container health and that the app/worker image IDs match their built images, then require HTTP 200 from public HTTPS `/api/health`.
 
-There is no `down`, volume deletion, database reset, automatic seed, migration application, image/volume pruning, or automatic rollback. `run --rm migrate` removes only its disposable status-check container. CI's migration application is isolated to the GitHub runner. Health endpoints alone do not validate email delivery; retain an authorized email smoke test as a release gate for email changes.
+9. Convert profile photos that predate metadata removal. This follows the service update because the previous version could overwrite a converted photo with an original. Unconverted photos return 404 until this finishes. Converted rows are skipped, so later deployments have nothing to do. Unreadable photos stay hidden and produce a warning.
+10. Delete logs created by this script that are older than 30 days.
+
+There is no `down`, volume deletion, database reset, automatic seed, image/volume pruning, or automatic rollback. `run --rm migrate` removes only its disposable containers. CI's migration application is isolated to the GitHub runner. Health endpoints alone do not validate email delivery; retain an authorized email smoke test as a release gate for email changes.
 
 CI has a 35-minute timeout. Deployment has a 40-minute job limit, a 35-minute remote timeout, a 37-minute SSH client timeout, bounded lock/connection/health waits, and an explicit failure annotation. Remote timeout and flock help protect against overlapping work after a lost connection. Do not assume canceling the Actions UI immediately stops a remote Docker build; inspect the server/lock before manual intervention.
 
-This retains the current single-VPS Compose service replacement and its possible brief interruption; it does not introduce zero-downtime traffic switching. On build/status failure, running services remain as they were but the checkout/new image tags may have advanced. On service-update or health failure, services may already be replaced or partially updated. Logs report the stage; investigate on the VPS rather than rerunning blindly.
+This retains the current single-VPS Compose service replacement and its possible brief interruption; it does not introduce zero-downtime traffic switching. On build, backup or migration failure, running services remain as they were but the checkout/new image tags may have advanced, and earlier migrations of the same release may already be applied. On service-update or health failure, services may already be replaced or partially updated. Logs report the stage; investigate on the VPS rather than rerunning blindly.
 
 ## Safe activation and verification
 
@@ -132,9 +137,55 @@ For an application-independent HTTP 503 page, reversible nginx flag, app/worker 
 
 From the production checkout with Make installed and the server `.env` configured, run `make prod`. It takes the same lock as the VPS release script, validates Compose, builds the images, starts PostgreSQL while retaining its existing container, and applies migrations when the Prisma schema is empty. It checks migration status before starting the app and worker. For an existing schema with pending or failed migrations, follow the procedure below before rerunning `make prod`.
 
+## Writing migrations for automatic release
+
+The previous version serves traffic while migrations run, and keeps serving if a later step fails. Every automatic migration must therefore work with both versions. Adding tables, nullable columns, or columns with defaults is safe. Split a removal or rename over two releases: stop using the column first, drop it later.
+
+When that is impossible, or when an operator must act between steps, add this line to the top of `migration.sql`. It holds back the whole release until someone applies it manually:
+
+```sql
+-- deploy: manual
+```
+
+The pipeline does not detect destructive SQL. Whoever reviews the migration decides whether it needs the marker.
+
+## Backups taken before migrations
+
+The deployment sends each archive to a separate backup server, so no dump stays on the VPS. The archives contain all patient data, including chats and photos. They complement the nightly off-server backup and don't replace it. The server must:
+
+- answer `check` with `READY`;
+- answer `store SHA256 BYTES LABEL`, followed by the file, with `STORED SHA256 NAME` only after it has checked and saved the file;
+- refuse everything else, so that a compromised VPS can neither read nor delete backups;
+- delete archives when their retention period ends.
+
+To connect the VPS, create a key without a passphrase for the deployment account. Authorize its public half on the backup server for these two requests only. Then define the server in that account's `~/.ssh/config`:
+
+```
+Host universident-backup
+  HostName <ADDRESS>
+  Port <PORT>
+  User <USER>
+  IdentityFile ~/.ssh/<KEY>
+  IdentitiesOnly yes
+  UserKnownHostsFile ~/.ssh/<PINNED_HOST_KEY>
+```
+
+Copy the host key from the server itself instead of accepting it on first use. Test the connection as the deployment account with `ssh universident-backup check`, or run the workflow in `verify` mode.
+
+If the server is unreachable, only releases with pending migrations stop. To restore, copy the archive named in the Actions log from the backup server and use `pg_restore`. Follow the restore rules under [account deletion](#account-deletion-and-backup-restores).
+
 ## Manual migrations, failure recovery, and rollback
 
-If status blocks a deployment, inspect pending SQL, verify the database identity and backup, and review compatibility with the currently running app. Stop automatic releases while preparing changes. Apply approved migrations manually in the same checkout under the shared lock, **before** the next service update. For example, after reviewing the exact checked-out commit:
+After a failed migration every deployment stops until it is resolved. The Actions log names the migration, and the `.log` file on the VPS holds the database error. Correct the cause, confirm that the migration left no partial changes, then mark it as rolled back from the checkout and rerun the workflow:
+
+```bash
+docker compose --profile prod --profile tools run --rm --no-deps migrate npx --no-install prisma migrate resolve --rolled-back MIGRATION_NAME
+```
+
+For a migration marked manual, use the following procedure.
+
+
+Inspect pending SQL, verify the database identity and backup, and review compatibility with the currently running app. Stop automatic releases while preparing changes. Apply approved migrations manually in the same checkout under the shared lock, **before** the next service update. For example, after reviewing the exact checked-out commit:
 
 ```bash
 cd /absolute/existing/checkout

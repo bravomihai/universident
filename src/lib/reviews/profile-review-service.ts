@@ -49,7 +49,6 @@ export const getPublishedProfileReviews = cache(async (
         author: {
           select: {
             name: true,
-            patientProfile: { select: { profileImage: { select: { updatedAt: true } } } },
             studentProfile: { select: { profileImage: { select: { updatedAt: true } } } },
           },
         },

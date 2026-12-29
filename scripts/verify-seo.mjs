@@ -191,6 +191,19 @@ await withServer('production', async (get) => {
   const hiddenCount = await get("/studenti/student-verificare-0");
   assert.doesNotMatch(hiddenCount.body, /30 de programări finalizate/);
   const home = await get("/");
+  const reportOnly = "content-security-policy-report-only";
+  const policy = home.response.headers.get(reportOnly);
+  assert.ok(policy, "missing Report-Only CSP");
+  assert.equal(home.response.headers.get("content-security-policy"), null);
+  assert.match(policy, /frame-ancestors 'none'/);
+  assert.match(policy, /report-uri \/api\/csp-report/);
+  const nonce = policy.match(/script-src [^;]*'nonce-([^']+)'/)?.[1];
+  assert.ok(nonce);
+  for (const tag of home.body.matchAll(/<script\b[^>]*>/g)) {
+    if (!tag[0].includes("application/ld+json")) assert.ok(tag[0].includes(`nonce="${nonce}"`), "SSR scripts must have the response nonce");
+  }
+  assert.notEqual((await get("/")).response.headers.get(reportOnly), policy);
+
   assert.match(home.body, /<form[^>]*action="\/studenti"/);
   for (const result of [
     home,

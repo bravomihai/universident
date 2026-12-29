@@ -1,8 +1,6 @@
 import { readRequestBytes, RequestBodyTooLargeError } from "@/lib/api/request-body";
-import {
-  MAX_PROFILE_IMAGE_BYTES,
-  validateProfileImage,
-} from "@/lib/student-profile/profile-image-validation";
+import { sanitizeProfileImage } from "./sanitize";
+import { MAX_PROFILE_IMAGE_BYTES } from "@/lib/student-profile/profile-image-validation";
 
 const maximumRequestBytes = MAX_PROFILE_IMAGE_BYTES + 256 * 1024;
 
@@ -44,7 +42,7 @@ export async function readProfileImageRequest(request: Request) {
     return invalidRequest("Imaginea poate avea cel mult 2 MB.", "IMAGE_TOO_LARGE", 413);
   }
 
-  const validation = validateProfileImage(new Uint8Array(await imageValue.arrayBuffer()));
+  const validation = await sanitizeProfileImage(new Uint8Array(await imageValue.arrayBuffer()));
   if (!validation.ok) {
     return invalidRequest(validation.error, validation.code, validation.code === "IMAGE_TOO_LARGE" ? 413 : 400);
   }

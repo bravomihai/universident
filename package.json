@@ -6,6 +6,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "next dev",
     "build": "next build --webpack",
+    "photos:backfill": "node --import tsx scripts/backfill-profile-images.ts",
     "brand:icons": "node scripts/generate-brand-icons.mjs",
     "start": "next start",
     "lint": "eslint",

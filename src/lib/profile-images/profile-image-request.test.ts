@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { assertCleanPhoto, taggedPhoto } from "../../../scripts/fixtures/profile-image";
 import { readProfileImageRequest } from "./profile-image-request";
 import { MAX_PROFILE_IMAGE_BYTES } from "@/lib/student-profile/profile-image-validation";
 
@@ -12,15 +13,15 @@ function upload(data: Uint8Array, contentType = "image/png", extraField = false)
   return new Request("http://localhost/profile/image", { method: "PUT", body: form });
 }
 
-test("a valid photo keeps its original bytes and is detected independently of the supplied MIME", async () => {
+test("a valid photo is re-encoded and is detected independently of the supplied MIME", async () => {
   for (const type of ["image/png", "application/octet-stream"]) {
     const result = await readProfileImageRequest(upload(png, type));
     assert.equal(result.ok, true);
     if (result.ok) {
-      assert.equal(result.contentType, "image/png");
+      assert.equal(result.image.contentType, "image/webp");
       assert.equal(result.width, 64);
       assert.equal(result.height, 64);
-      assert.deepEqual(Buffer.from(result.data), png);
+      assert.ok(!Buffer.from(result.image.data).equals(png));
     }
   }
 });
@@ -30,7 +31,7 @@ test("the supported 2 MB photo boundary is retained with multipart overhead", as
   bytes.set(png);
   const result = await readProfileImageRequest(upload(bytes));
   assert.equal(result.ok, true);
-  if (result.ok) assert.equal(result.data.byteLength, MAX_PROFILE_IMAGE_BYTES);
+  if (result.ok) assert.ok(result.image.data.byteLength < MAX_PROFILE_IMAGE_BYTES);
 });
 
 test("a chunked oversized upload is cancelled before the whole file is read", async () => {
@@ -78,4 +79,17 @@ test("invalid, duplicate and oversized photo inputs retain their validation erro
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.response.status, status);
   }
+});
+
+test("uploads orient the pixels and remove GPS and ancillary metadata from both sizes", async () => {
+  const result = await readProfileImageRequest(upload(await taggedPhoto()));
+  assert.ok(result.ok);
+  await assertCleanPhoto(result.image.data);
+  await assertCleanPhoto(result.image.thumbnail, true);
+});
+
+test("valid headers without decodable pixels are rejected", async () => {
+  const result = await readProfileImageRequest(upload(png.subarray(0, 33)));
+  assert.ok(!result.ok);
+  assert.equal(result.response.status, 400);
 });

@@ -28,11 +28,11 @@ const patientReview = {
   },
 };
 
-test("public reviews show the patient's name and a review-scoped avatar, never a private profile link", () => {
+test("public reviews show the patient's name and initials, never a private profile link", () => {
   const review = createPublishedProfileReview(patientReview, "STUDENT");
   assert.ok(review);
   assert.equal(review.reviewerLabel, "Ana Pop");
-  assert.equal(review.reviewerImageUrl, `/api/review-avatars/published-review-id?v=${date.getTime()}`);
+  assert.equal(review.reviewerImageUrl, null);
   assert.deepEqual(Object.keys(review).sort(), [
     "id", "rating", "comment", "publishedAt", "treatmentName", "appointmentDate",
     "reviewerLabel", "reviewerImageUrl",
@@ -46,16 +46,6 @@ test("unpublished reviews expose neither author identity nor an avatar", () => {
   }
 });
 
-test("a missing patient photo keeps the name and uses the initials fallback", () => {
-  for (const patientProfile of [null, { profileImage: null }]) {
-    const review = createPublishedProfileReview({
-      ...patientReview, author: { ...patientReview.author, patientProfile },
-    }, "STUDENT");
-    assert.equal(review?.reviewerLabel, "Ana Pop");
-    assert.equal(review?.reviewerImageUrl, null);
-  }
-});
-
 test("reviews received by patients show the student's name and review-scoped avatar without a profile link", () => {
   const studentProfile = {
     publicSlug: "mihai-ionescu",
@@ -66,7 +56,6 @@ test("reviews received by patients show the student's name and review-scoped ava
     ...patientReview,
     author: {
       name: "Mihai Ionescu",
-      patientProfile: null,
       studentProfile,
     },
   }, "PATIENT");
@@ -79,7 +68,7 @@ test("a missing student photo keeps the name and uses the initials fallback", ()
   const review = createPublishedProfileReview({
     ...patientReview,
     author: {
-      name: "Mihai Ionescu", patientProfile: null,
+      name: "Mihai Ionescu",
       studentProfile: { profileImage: null },
     },
   }, "PATIENT");
@@ -87,12 +76,12 @@ test("a missing student photo keeps the name and uses the initials fallback", ()
   assert.equal(review?.reviewerImageUrl, null);
 });
 
-test("review avatar URL changes when the author replaces the photo", () => {
-  const changed = createPublishedProfileReview({
+test("replacing a patient photo cannot expose a review avatar", () => {
+  const replaced = {
     ...patientReview,
     author: { ...patientReview.author, patientProfile: {
       profileImage: { updatedAt: new Date(date.getTime() + 1000) },
     } },
-  }, "STUDENT");
-  assert.notEqual(changed?.reviewerImageUrl, createPublishedProfileReview(patientReview, "STUDENT")?.reviewerImageUrl);
+  };
+  assert.equal(createPublishedProfileReview(replaced, "STUDENT")?.reviewerImageUrl, null);
 });
