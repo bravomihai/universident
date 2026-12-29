@@ -46,3 +46,6 @@ next-env.d.ts
 
 /src/generated/prisma
 *.txt
+
+# Other branches checked out as Git worktrees
+/.claude/worktrees/
