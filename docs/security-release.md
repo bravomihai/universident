@@ -26,6 +26,8 @@ Require healthy HTTPS and no numeric server version on either response. Verify [
 
 ## Serialized release
 
+The [deployment pipeline](deployment.md#what-a-deployment-does) performs the backup, migrations, service update and photo conversion after a merge to `main`. Complete the nginx preparation above and the conflict count below before merging, and leave automatic deployment enabled. Follow the rest of this section only for a manual release in maintenance mode.
+
 Run each block in order in the same Bash shell. Check the target privately first. The preflight emits only a count. An unexpected pending migration, conflict, failed migration or nonzero check stops the release. Investigate collisions privately without merging accounts. If the shell exits, check maintenance state and reacquire the lock before resuming.
 
 ```bash

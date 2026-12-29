@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -17,6 +17,8 @@ function fixture(t, { legacyCompose } = {}) {
   const log = join(root, "docker.log");
   const env = {
     ...process.env,
+    // Logs are written and expired below HOME. Never touch the real one.
+    HOME: root,
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_AUTHOR_NAME: "Deployment test",
@@ -25,6 +27,7 @@ function fixture(t, { legacyCompose } = {}) {
     GIT_COMMITTER_EMAIL: "deployment@example.invalid",
     PATH: `${bin}:${process.env.PATH}`,
     FAKE_DOCKER_LOG: log,
+    FAKE_BACKUPS: join(root, "backup-server"),
     FAKE_DOCKER_STATE: join(root, "updated"),
   };
   function git(...args) {
@@ -50,6 +53,7 @@ function fixture(t, { legacyCompose } = {}) {
   const target = git("-C", source, "rev-parse", "HEAD");
   writeFileSync(join(repo, ".env"), "TEST_CONFIGURATION=preserve-me\n");
   mkdirSync(bin);
+  mkdirSync(env.FAKE_BACKUPS);
   writeFileSync(join(bin, "docker"), `#!/usr/bin/env bash
 set -eu
 printf '%s\\n' "$*" >> "$FAKE_DOCKER_LOG"
@@ -87,7 +91,34 @@ if [[ $1 == compose ]]; then
       exit "\${FAKE_BUILD_EXIT:-0}" ;;
     run)
       cat > /dev/null
-      exit "\${FAKE_MIGRATION_EXIT:-0}" ;;
+      case "$*" in
+        *migration-plan.mjs)
+          if [[ -n \${FAKE_PLAN_ERROR:-} ]]; then printf '%s\\n' "$FAKE_PLAN_ERROR" >&2; exit 1; fi
+          if [[ -n \${FAKE_PLAN:-} && ! -e $FAKE_DOCKER_STATE.migrated ]]; then printf '%s\\n' "$FAKE_PLAN"; fi
+          exit 0 ;;
+        *"npm run db:deploy")
+          if [[ \${FAKE_MIGRATION_EXIT:-0} != 0 ]]; then
+            printf 'Key (email)=(private@example.invalid) is duplicated\\n' >&2
+            exit "$FAKE_MIGRATION_EXIT"
+          fi
+          touch "$FAKE_DOCKER_STATE.migrated"
+          exit 0 ;;
+        *"prisma migrate status") exit "\${FAKE_STATUS_EXIT:-0}" ;;
+        *"photos:backfill -- --apply")
+          printf '%s\\n' "\${FAKE_PHOTOS-Apply { scanned: 0, updated: 0, invalid: 0, changed: 0 }}"
+          exit "\${FAKE_PHOTOS_EXIT:-0}" ;;
+      esac
+      exit 97 ;;
+    exec)
+      case "$*" in
+        *pg_dump*)
+          printf 'fake dump'
+          exit "\${FAKE_DUMP_EXIT:-0}" ;;
+        *pg_restore*)
+          [[ $(cat) == 'fake dump' ]] || exit 96
+          exit "\${FAKE_RESTORE_EXIT:-0}" ;;
+      esac
+      exit 97 ;;
     up)
       [[ \${FAKE_NO_RECREATE:-0} == 1 ]] || touch "$FAKE_DOCKER_STATE"
       exit 0 ;;
@@ -112,6 +143,22 @@ fi
 printf 'Unexpected fake Docker command: %s\\n' "$*" >&2
 exit 99
 `, { mode: 0o755 });
+  writeFileSync(join(bin, "ssh"), `#!/usr/bin/env bash
+set -eu
+request=\${@: -1}
+printf 'ssh %s\\n' "$request" >> "$FAKE_DOCKER_LOG"
+[[ "$*" == *BatchMode=yes*StrictHostKeyChecking=yes*" universident-backup "* ]] || exit 95
+if [[ \${FAKE_BACKUP_SERVER:-up} == down ]]; then printf 'private-host.invalid timed out\\n' >&2; exit 255; fi
+if [[ $request == check ]]; then printf 'READY\\n'; exit 0; fi
+read -r verb sha bytes label <<< "$request"
+[[ $verb == store ]]
+ls -ld /dev/shm/universident-backup.* > "$FAKE_BACKUPS/listing"
+cat > "$FAKE_BACKUPS/received"
+[[ $(sha256sum < "$FAKE_BACKUPS/received") == "$sha  -" && $(stat -c %s "$FAKE_BACKUPS/received") == "$bytes" ]]
+if [[ \${FAKE_BACKUP_SERVER:-up} == liar ]]; then printf 'STORED %064d other.dump\\n' 0; exit 0; fi
+mv "$FAKE_BACKUPS/received" "$FAKE_BACKUPS/$label.dump"
+printf 'STORED %s %s.dump\\n' "$sha" "$label"
+`, { mode: 0o755 });
   return {
     target, previous,
     run(mode = "deploy", overrides = {}) {
@@ -121,6 +168,14 @@ exit 99
     },
     head: () => git("-C", repo, "rev-parse", "HEAD"),
     commands: () => readFileSync(log, "utf8"),
+    backups: () => readdirSync(env.FAKE_BACKUPS).filter((name) => name.endsWith(".dump")),
+    logDirectory: join(root, "universident-deploy-logs"),
+    logs: () => existsSync(join(root, "universident-deploy-logs")) ? readdirSync(join(root, "universident-deploy-logs")) : [],
+    // Every dump left on this machine, in memory or on disk.
+    leftovers: () => [
+      ...readdirSync("/dev/shm").filter((name) => name.startsWith("universident-backup.")),
+      ...readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".dump") && !name.startsWith("backup-server")),
+    ],
     configuration: () => readFileSync(join(repo, ".env"), "utf8"),
   };
 }
@@ -150,19 +205,130 @@ test("the legacy worker is retired after the renamed worker becomes healthy", (t
 test("a migration-gated retry accepts the still-running legacy worker", (t) => {
   const f = fixture(t);
   const flags = { FAKE_LEGACY_WORKER: "1" };
-  assert.notEqual(f.run("deploy", { ...flags, FAKE_MIGRATION_EXIT: "1" }).status, 0);
+  assert.notEqual(f.run("deploy", { ...flags, FAKE_STATUS_EXIT: "1" }).status, 0);
   assert.doesNotMatch(f.commands(), /stop legacy-container/);
   const retry = f.run("deploy", flags);
   assert.equal(retry.status, 0, retry.stderr);
   assert.match(f.commands(), /stop legacy-container/);
 });
 
-test("pending migrations stop deployment before updating services", (t) => {
+test("an unclean migration status stops deployment before updating services", (t) => {
   const f = fixture(t);
-  const result = f.run("deploy", { FAKE_MIGRATION_EXIT: "1" });
+  const result = f.run("deploy", { FAKE_STATUS_EXIT: "1" });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Migration status is not clean/);
   assert.doesNotMatch(f.commands(), /up -d/);
+  assert.doesNotMatch(result.stdout, /UNIVERSIDENT_VPS_COMPLETE/);
+});
+
+const pending = { FAKE_PLAN: "pending 20260101000000_first\npending 20260102000000_second" };
+
+test("pending migrations run after a verified backup and before the service update", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", pending);
+  assert.equal(result.status, 0, result.stderr);
+  const commands = f.commands();
+  const order = ["migration-plan.mjs", "pg_dump", "pg_restore", "ssh store", "npm run db:deploy", "prisma migrate status", "up -d", "photos:backfill"]
+    .map((command) => commands.indexOf(command));
+  assert.ok(order.every((position, index) => position > (order[index - 1] ?? -1)), order.join());
+  assert.match(result.stdout, /pending 20260102000000_second/);
+  assert.deepEqual(f.backups(), [`${f.target.slice(0, 12)}.dump`]);
+  assert.match(readFileSync(join(f.logDirectory, "../backup-server/listing"), "utf8"), /^drwx------/);
+  assert.deepEqual(f.leftovers(), []);
+  assert.equal(statSync(f.logDirectory).mode & 0o777, 0o700);
+});
+
+test("a release without pending migrations takes no backup", (t) => {
+  const f = fixture(t);
+  assert.equal(f.run().status, 0);
+  assert.doesNotMatch(f.commands(), /pg_dump|db:deploy|ssh/);
+  assert.deepEqual(f.backups(), []);
+});
+
+test("an unreachable backup server does not hold back a release without migrations", (t) => {
+  const f = fixture(t);
+  assert.equal(f.run("deploy", { FAKE_BACKUP_SERVER: "down" }).status, 0);
+});
+
+test("one manual migration blocks the whole batch", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", { FAKE_PLAN: "pending 20260101000000_first\nmanual 20260102000000_second" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /deploy: manual/);
+  assert.doesNotMatch(f.commands(), /pg_dump|db:deploy|up -d/);
+});
+
+test("the reason a plan is refused reaches the log and nothing runs", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", { FAKE_PLAN_ERROR: "Unfinished or failed in production: broken." });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /failed in production: broken/);
+  assert.doesNotMatch(f.commands(), /pg_dump|db:deploy|up -d/);
+});
+
+for (const failure of [
+  { FAKE_DUMP_EXIT: "1" }, { FAKE_RESTORE_EXIT: "1" }, { FAKE_BACKUP_SERVER: "down" }, { FAKE_BACKUP_SERVER: "liar" },
+]) {
+  test(`no migration runs without a confirmed backup (${JSON.stringify(failure)})`, (t) => {
+    const f = fixture(t);
+    const result = f.run("deploy", { ...pending, ...failure });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /nothing was migrated/);
+    assert.doesNotMatch(f.commands(), /db:deploy|up -d/);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-host/);
+    assert.deepEqual(f.backups(), []);
+    assert.deepEqual(f.leftovers(), []);
+  });
+}
+
+test("a failed migration keeps the old services, names the backup and hides database output", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", { ...pending, FAKE_MIGRATION_EXIT: "1" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /backup taken before the migrations is on the backup server: .*\.dump/);
+  assert.doesNotMatch(result.stdout + result.stderr, /private@example/);
+  assert.doesNotMatch(f.commands(), /up -d/);
+  assert.match(readFileSync(join(f.logDirectory, f.logs()[0]), "utf8"), /private@example/);
+  assert.deepEqual(f.leftovers(), []);
+});
+
+test("unreadable old photos warn without failing a live release", (t) => {
+  const f = fixture(t);
+  const result = f.run("deploy", {
+    FAKE_PHOTOS: "Apply { scanned: 2, updated: 1, invalid: 1, changed: 0 }", FAKE_PHOTOS_EXIT: "1",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /::warning::1 old profile photos/);
+});
+
+test("a photo conversion error or endless concurrent changes fail the deployment", (t) => {
+  for (const FAKE_PHOTOS of ["", "Apply { scanned: 1, updated: 0, invalid: 0, changed: 1 }"]) {
+    const f = fixture(t);
+    const result = f.run("deploy", { FAKE_PHOTOS, FAKE_PHOTOS_EXIT: "1" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /new version is live/);
+    assert.doesNotMatch(result.stdout, /UNIVERSIDENT_VPS_COMPLETE/);
+  }
+});
+
+test("only expired deployment logs are deleted", (t) => {
+  const f = fixture(t);
+  mkdirSync(f.logDirectory);
+  const old = new Date(Date.now() - 32 * 86_400_000);
+  for (const name of ["20260101T000000Z-aaaaaaaaaaaa.log", "keep-me.log"]) {
+    writeFileSync(join(f.logDirectory, name), "x");
+    utimesSync(join(f.logDirectory, name), old, old);
+  }
+  writeFileSync(join(f.logDirectory, "20260102T000000Z-bbbbbbbbbbbb.log"), "x");
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(f.logs().sort(), ["20260102T000000Z-bbbbbbbbbbbb.log", "keep-me.log"]);
+});
+
+test("verify fails when the backup server is unreachable", (t) => {
+  const f = fixture(t);
+  const result = f.run("verify", { FAKE_BACKUP_SERVER: "down" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /backup server is unreachable/);
   assert.doesNotMatch(result.stdout, /UNIVERSIDENT_VPS_COMPLETE/);
 });
 

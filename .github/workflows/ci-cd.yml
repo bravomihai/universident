@@ -92,7 +92,7 @@ jobs:
           bash -n scripts/deploy-vps.sh scripts/ci-deploy-ssh.sh
           shellcheck scripts/deploy-vps.sh scripts/ci-deploy-ssh.sh
       - name: Deployment regression tests (isolated Git and simulated Docker)
-        run: node --test scripts/deploy-vps.test.mjs
+        run: node --test scripts/deploy-vps.test.mjs scripts/migration-plan.test.mjs
       - name: Maintenance page routing (isolated nginx, no app or database)
         run: npm run test:maintenance
       - name: Build existing production Docker targets
@@ -134,4 +134,4 @@ jobs:
       - name: Failure guidance
         if: failure()
         run: |
-          echo '::error::VPS verification/deployment failed. Check the failed stage above and docs/deployment.md. No automatic database migration or rollback is performed.'
+          echo '::error::VPS verification/deployment failed. Check the failed stage above and docs/deployment.md. The database is never rolled back automatically; a failure after the backup prints its name on the backup server.'
