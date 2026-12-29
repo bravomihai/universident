@@ -236,12 +236,19 @@ try {
   assert.equal(outsiderLogin.status, 200);
   const outsiderCookie = outsiderLogin.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
   await checkBreachAdvice(outsider.id, outsiderCookie, testPassword);
-  const legacyPassword = randomBytes(4).toString("hex");
+  const legacyPassword = randomBytes(2).toString("hex");
   await db.account.updateMany({ where: { userId: outsider.id }, data: { password: await hashPassword(legacyPassword) } });
   const breachLookups = breachService.mock.callCount();
-  assert.equal((await signIn(outsider.email, legacyPassword)).status, 200);
+  const legacyLogin = await signIn(outsider.email, legacyPassword);
+  assert.equal(legacyLogin.status, 200);
   assert.equal(breachService.mock.callCount(), breachLookups, "existing passwords are never submitted for breach screening");
-  await db.account.updateMany({ where: { userId: outsider.id }, data: { password: passwordHash } });
+  const legacyCookie = legacyLogin.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+  const upgraded = await authPost(new Request(authOrigin + "/api/auth/change-password", {
+    method: "POST",
+    headers: { origin: authOrigin, cookie: legacyCookie, "content-type": "application/json", "x-real-ip": "198.51.100.92" },
+    body: JSON.stringify({ currentPassword: legacyPassword, newPassword: testPassword }),
+  }));
+  assert.equal(upgraded.status, 200, "a short current password must be accepted when setting a valid new one");
   const { checkDuplicateSignup } = await import("./fixtures/security-checks");
   await checkDuplicateSignup(patient, testPassword);
   breachService.mock.restore();

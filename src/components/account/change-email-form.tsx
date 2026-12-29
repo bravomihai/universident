@@ -51,6 +51,11 @@ export function ChangeEmailForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  function clearFeedback() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -65,16 +70,14 @@ export function ChangeEmailForm({
       formData.get("currentPassword") ?? "",
     );
 
+    clearFeedback();
     if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
       setErrorMessage(errorMessages.EMAIL_UNCHANGED);
-      setStatusMessage(null);
       return;
     }
 
     submissionInProgress.current = true;
     setIsPending(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
 
     try {
       const response = await fetch("/api/account/email", {
@@ -112,7 +115,7 @@ export function ChangeEmailForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleSubmit} onChange={clearFeedback} onInvalid={clearFeedback}>
       <SecurityFormField
         id="new-email"
         label={ui("Noua adresă de email")}
@@ -130,7 +133,6 @@ export function ChangeEmailForm({
         label={ui("Parola actuală")}
         {...validation.field("currentPassword")}
         autoComplete="current-password"
-        minLength={8}
         maxLength={128}
         disabled={isPending}
         password

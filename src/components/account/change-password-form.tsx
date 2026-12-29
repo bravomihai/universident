@@ -37,6 +37,11 @@ export function ChangePasswordForm() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [showBreachNotice, setShowBreachNotice] = useState(false);
 
+  function clearFeedback() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -51,16 +56,11 @@ export function ChangePasswordForm() {
     );
     const newPassword = String(formData.get("newPassword") ?? "");
 
-    if (!validation.validatePassword(event.currentTarget, "newPassword", "confirmNewPassword")) {
-      setErrorMessage(null);
-      setStatusMessage(null);
-      return;
-    }
+    clearFeedback();
+    if (!validation.validatePassword(form, "newPassword", "confirmNewPassword")) return;
 
     submissionInProgress.current = true;
     setIsPending(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
 
     try {
       const { error } = await authClient.changePassword({
@@ -96,13 +96,12 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleSubmit} onChange={clearFeedback} onInvalid={clearFeedback}>
       <SecurityFormField
         id="current-password"
         label={ui("Parola actuală")}
         {...validation.field("currentPassword")}
         autoComplete="current-password"
-        minLength={8}
         maxLength={128}
         disabled={isPending}
         password
