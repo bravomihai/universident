@@ -1,7 +1,7 @@
 "use client";
 
 import type { UiMessages } from "@/lib/language/ui-messages";
-import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
+import { useUiMessages } from "@/components/layout/language-provider";
 import { Clock3, Info, RefreshCw } from "lucide-react";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useEffect, useState } from "react";
@@ -25,9 +25,7 @@ type StudentProfileRefreshControlProps = {
 };
 
 type RefreshResponse = {
-  error?: string;
   lastRefreshedAt?: string;
-  nextRefreshAt?: string;
 };
 
 function remainingTimeLabel(milliseconds: number, ui: UiMessages) {
@@ -52,7 +50,6 @@ export function StudentProfileRefreshControl({
   initialLastRefreshedAt,
   initialNow,
 }: StudentProfileRefreshControlProps) {
-  const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const router = useRouter();
   const [now, setNow] = useState(() => Date.parse(initialNow));
@@ -60,7 +57,6 @@ export function StudentProfileRefreshControl({
     initialLastRefreshedAt,
   );
   const [isPending, setIsPending] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -79,7 +75,6 @@ export function StudentProfileRefreshControl({
     if (!canRefresh) return;
 
     setIsPending(true);
-    setErrorMessage(null);
 
     try {
       const response = await fetch("/api/student-profile/refresh", {
@@ -92,29 +87,14 @@ export function StudentProfileRefreshControl({
         setNow(Date.now());
       }
 
-      if (!response.ok) {
-        setErrorMessage(
-          result.error ??
-            "Profilul nu a putut fi actualizat în rezultate.",
-        );
-        return;
-      }
-
-      router.refresh();
+      if (response.ok) router.refresh();
     } catch {
-      setErrorMessage(
-        "A apărut o eroare de conexiune. Încearcă din nou.",
-      );
+      // Keep the last known refresh state and allow another attempt.
     } finally {
       setIsPending(false);
     }
   }
 
-  const availabilityMessage = !hasProfile
-    ? ui("Salvează mai întâi informațiile profesionale.")
-    : !isPublished
-      ? ui("Publică profilul pentru a-l putea actualiza în rezultate.")
-      : cooldownActive ? null : ui("Actualizarea este disponibilă acum.");
   const countdown = hasProfile && isPublished && cooldownActive
     ? remainingTimeLabel(remainingMilliseconds, ui)
     : null;
@@ -137,9 +117,6 @@ export function StudentProfileRefreshControl({
             ) : null}
           </div>
         </div>
-        {availabilityMessage ? (
-          <p className="col-span-full text-sm font-medium @2xl:pl-12" aria-live="polite">{availabilityMessage}</p>
-        ) : null}
 
         <Button
           type="button"
@@ -153,12 +130,6 @@ export function StudentProfileRefreshControl({
           />
           {isPending ? ui("Se actualizează...") : ui("Actualizează profilul")}
         </Button>
-
-        {errorMessage ? (
-          <p role="alert" className="col-span-full text-sm text-destructive">
-            {localizeFeedback(errorMessage)}
-          </p>
-        ) : null}
 
         <Dialog>
           <DialogTrigger asChild>
