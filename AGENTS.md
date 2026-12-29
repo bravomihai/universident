@@ -136,6 +136,7 @@ npm run db:seed
 ## Change quality
 
 - Preserve unrelated user changes and never use destructive Git commands.
+- Make every change on a branch in this local repository, never only in a separate clone or temporary folder. If another agent or uncommitted work is using the checkout, create a Git worktree at `.claude/worktrees/<branch>`. Always report the branch name and folder.
 - Validate proportionally to the change. For application changes, run typecheck, lint, relevant tests, and the production build before handoff.
 - Add focused tests for recurrence, DST, appointment state transitions, overlap behavior, and privacy-sensitive response shaping when those areas change.
 
