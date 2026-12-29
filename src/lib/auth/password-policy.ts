@@ -1,5 +1,5 @@
 export const minimumPasswordLength = 10;
-const passwordRequirementsMessage = "Parola trebuie să conțină cel puțin 10 caractere, dintre care cel puțin un caracter special.";
+const passwordRequirementsMessage = "Folosește cel puțin 10 caractere, inclusiv un caracter special precum !, @ sau #.";
 export const compromisedPasswordMessage = "Această parolă este prea comună sau a apărut într-o breșă de date. Alege alta.";
 
 export const passwordErrorMessages = {

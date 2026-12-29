@@ -264,7 +264,7 @@ export const interfaceCopy = {
   "Retrimite emailul de verificare": ["Resend verification email", "Renvoyer l’e-mail de vérification"],
   "Ai verificat deja adresa?": ["Already verified your address?", "Adresse déjà vérifiée ?"],
   "Parola nu a putut fi resetată. Încearcă din nou.": ["The password could not be reset. Try again.", "Impossible de réinitialiser le mot de passe. Réessayez."],
-  "Parola trebuie să conțină cel puțin 10 caractere, dintre care cel puțin un caracter special.": ["Your password must be at least 10 characters long and include at least one special character.", "Le mot de passe doit comporter au moins 10 caractères, dont au moins un caractère spécial."],
+  "Folosește cel puțin 10 caractere, inclusiv un caracter special precum !, @ sau #.": ["Use at least 10 characters, including a special character such as !, @ or #.", "Utilisez au moins 10 caractères, dont un caractère spécial comme !, @ ou #."],
   "Parola poate conține cel mult 128 de caractere.": ["Your password can contain up to 128 characters.", "Le mot de passe peut comporter jusqu’à 128 caractères."],
   "Parolele nu coincid.": ["The passwords do not match.", "Les mots de passe ne correspondent pas."],
   "Parola a fost resetată. Autentifică-te folosind noua parolă.": ["Your password has been reset. Sign in with your new password.", "Votre mot de passe a été réinitialisé. Connectez-vous avec votre nouveau mot de passe."],
