@@ -1,6 +1,6 @@
 "use client";
 
-import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
@@ -18,9 +18,7 @@ const genericErrorMessage =
   "Parola nu a putut fi resetată. Încearcă din nou.";
 
 const errorMessages: Record<string, string> = {
-  PASSWORD_COMPROMISED: compromisedPasswordMessage,
-  PASSWORD_TOO_SHORT:
-    "Parola trebuie să conțină cel puțin 15 caractere.",
+  ...passwordErrorMessages,
   PASSWORD_TOO_LONG:
     "Parola poate conține cel mult 128 de caractere.",
 };
@@ -75,6 +73,12 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
     const confirmPassword = String(
       formData.get("confirmPassword") ?? "",
     );
+
+    const problem = checkNewPassword(newPassword);
+    if (problem) {
+      setErrorMessage(problem.message);
+      return;
+    }
 
     if (newPassword !== confirmPassword) {
       setErrorMessage("Parolele nu coincid.");
@@ -187,7 +191,6 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
             id="new-password"
             name="newPassword"
             autoComplete="new-password"
-            minLength={minimumPasswordLength}
             maxLength={128}
             required
           />
@@ -201,7 +204,6 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
             id="confirm-new-password"
             name="confirmPassword"
             autoComplete="new-password"
-            minLength={minimumPasswordLength}
             maxLength={128}
             required
           />

@@ -38,7 +38,7 @@ try {
   const { withChatSlugRetry } = await import("../src/lib/chat/slug");
   const allow = async () => ({ decision: "ALLOW" as const, reason: "NONE" as const });
   const block = async () => ({ decision: "BLOCK" as const, reason: "HARASSMENT" as const });
-  const testPassword = randomBytes(20).toString("hex");
+  const testPassword = randomBytes(20).toString("hex") + "!";
   const passwordHash = await hashPassword(testPassword);
   const patient = await db.user.create({ data: { id: randomUUID(), email: "patient@example.invalid", name: "Pacient Test Chat", role: "PATIENT", emailVerified: true } });
   const student = await db.user.create({ data: { id: randomUUID(), email: "student@example.invalid", name: "Student Test Chat", role: "STUDENT", emailVerified: true } });

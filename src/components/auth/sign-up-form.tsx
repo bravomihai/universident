@@ -1,6 +1,6 @@
 "use client";
 
-import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -29,6 +29,7 @@ export function SignUpForm({
 
   const [isPending, setIsPending] = useState(false);
   const [passwordMatch, setPasswordMatch] = useState(true);
+  const [passwordWarning, setPasswordWarning] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [selectedAccountType, setSelectedAccountType] = useState<
@@ -60,6 +61,15 @@ export function SignUpForm({
       formData.get("confirmPassword") ?? "",
     );
 
+    const problem = checkNewPassword(password);
+    if (problem) {
+      setPasswordMatch(true);
+      setErrorMessage(null);
+      setPasswordWarning(ui(problem.message));
+      return;
+    }
+
+    setPasswordWarning(null);
     if (password !== confirmPassword) {
       setPasswordMatch(false);
       setErrorMessage(null);
@@ -89,8 +99,8 @@ export function SignUpForm({
       );
 
       if (error) {
-        if (error.code === "PASSWORD_COMPROMISED" || error.code === "PASSWORD_TOO_SHORT") {
-          setErrorMessage(ui(error.code === "PASSWORD_COMPROMISED" ? compromisedPasswordMessage : "Parola trebuie să conțină cel puțin 15 caractere."));
+        if (error.code && Object.hasOwn(passwordErrorMessages, error.code)) {
+          setPasswordWarning(ui(passwordErrorMessages[error.code as keyof typeof passwordErrorMessages]));
           return;
         }
         setErrorMessage(
@@ -154,14 +164,15 @@ export function SignUpForm({
             required
           />
 
-          <p className="text-sm text-muted-foreground">{ui("Parola trebuie să conțină cel puțin 15 caractere.")}</p>
           <PasswordInput
             id="password"
             name="password"
             autoComplete="new-password"
             placeholder={passwordLabel}
             aria-label={passwordLabel}
-            minLength={minimumPasswordLength}
+            aria-invalid={!!passwordWarning}
+            aria-describedby={passwordWarning ? "password-warning" : undefined}
+            onChange={() => setPasswordWarning(null)}
             maxLength={128}
             required
           />
@@ -172,7 +183,6 @@ export function SignUpForm({
             autoComplete="new-password"
             placeholder={confirmPasswordLabel}
             aria-label={confirmPasswordLabel}
-            minLength={minimumPasswordLength}
             maxLength={128}
             aria-describedby={passwordMatch ? undefined : "confirm-password-error"}
             aria-invalid={!passwordMatch}
@@ -205,6 +215,12 @@ export function SignUpForm({
               <span>{t("Confirm că am citit informarea.", "I confirm that I have read the notice.", "Je confirme avoir lu la notice.")}</span>
             </label>
           </div>
+
+          {passwordWarning ? (
+            <p id="password-warning" role="alert" className="text-sm text-destructive">
+              {passwordWarning}
+            </p>
+          ) : null}
 
           {!passwordMatch ? (
             <p

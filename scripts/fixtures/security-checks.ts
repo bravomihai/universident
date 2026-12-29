@@ -49,7 +49,7 @@ export function mockBreachService() {
   });
 }
 
-const breachedFixture = "synthetic breach fixture for checking";
+const breachedFixture = "synthetic breach fixture for checking!";
 
 export async function checkPasswordPolicy(userId: string, cookie: string, currentPassword: string) {
   const { auth } = await import("../../src/lib/auth");
@@ -68,8 +68,8 @@ export async function checkPasswordPolicy(userId: string, cookie: string, curren
     return path === "/api/password-reset/confirm" ? reset(request) : post(request);
   };
   for (const [password, code] of [
-    ["a".repeat(8), "PASSWORD_TOO_SHORT"],
-    ["a".repeat(16), "PASSWORD_COMPROMISED"],
+    ["abcdefgh!", "PASSWORD_TOO_SHORT"],
+    ["abcdefghij", "PASSWORD_SPECIAL_REQUIRED"],
     [breachedFixture, "PASSWORD_COMPROMISED"],
   ]) {
     for (const response of [

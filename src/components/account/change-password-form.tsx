@@ -1,6 +1,6 @@
 "use client";
 
-import { compromisedPasswordMessage, minimumPasswordLength } from "@/lib/auth/password-policy";
+import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
@@ -13,10 +13,8 @@ const genericErrorMessage =
   "Parola nu a putut fi schimbată. Încearcă din nou.";
 
 const errorMessages: Record<string, string> = {
-  PASSWORD_COMPROMISED: compromisedPasswordMessage,
+  ...passwordErrorMessages,
   INVALID_PASSWORD: "Parola actuală este incorectă.",
-  PASSWORD_TOO_SHORT:
-    "Parola nouă trebuie să conțină cel puțin 15 caractere.",
   PASSWORD_TOO_LONG:
     "Parola nouă poate conține cel mult 128 de caractere.",
   CREDENTIAL_ACCOUNT_NOT_FOUND:
@@ -52,6 +50,14 @@ export function ChangePasswordForm() {
     const confirmNewPassword = String(
       formData.get("confirmNewPassword") ?? "",
     );
+
+    const problem = checkNewPassword(newPassword);
+    if (problem) {
+      setPasswordMatch(true);
+      setErrorMessage(problem.message);
+      setStatusMessage(null);
+      return;
+    }
 
     if (newPassword !== confirmNewPassword) {
       setPasswordMatch(false);
@@ -114,7 +120,6 @@ export function ChangePasswordForm() {
         label={ui("Parola nouă")}
         name="newPassword"
         autoComplete="new-password"
-        minLength={minimumPasswordLength}
         maxLength={128}
         disabled={isPending}
         password
@@ -126,7 +131,6 @@ export function ChangePasswordForm() {
         label={ui("Confirmă parola nouă")}
         name="confirmNewPassword"
         autoComplete="new-password"
-        minLength={minimumPasswordLength}
         maxLength={128}
         aria-describedby={
           passwordMatch ? undefined : "confirm-new-password-error"
