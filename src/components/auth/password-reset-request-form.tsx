@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useState } from "react";
@@ -12,6 +13,7 @@ const genericSuccessMessage =
   "Dacă adresa corespunde unui cont, vei primi un link valabil timp de o oră.";
 
 export function PasswordResetRequestForm() {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const [isPending, setIsPending] = useState(false);
@@ -67,11 +69,12 @@ export function PasswordResetRequestForm() {
         >
           <Input
             id="password-reset-email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
             required
           />
+          {validation.feedback("email")}
         </AuthFormField>
         <PendingSubmitButton
           isPending={isPending}

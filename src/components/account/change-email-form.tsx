@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
@@ -42,6 +43,7 @@ function getResponseCode(payload: unknown) {
 export function ChangeEmailForm({
   currentEmail,
 }: ChangeEmailFormProps) {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
@@ -114,18 +116,19 @@ export function ChangeEmailForm({
       <SecurityFormField
         id="new-email"
         label={ui("Noua adresă de email")}
-        name="newEmail"
+        {...validation.field("newEmail")}
         type="email"
         autoComplete="email"
         maxLength={320}
         disabled={isPending}
         required
       />
+      {validation.feedback("newEmail")}
 
       <SecurityFormField
         id="email-current-password"
         label={ui("Parola actuală")}
-        name="currentPassword"
+        {...validation.field("currentPassword")}
         autoComplete="current-password"
         minLength={8}
         maxLength={128}
@@ -133,6 +136,7 @@ export function ChangeEmailForm({
         password
         required
       />
+      {validation.feedback("currentPassword")}
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">

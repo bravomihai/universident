@@ -1,6 +1,7 @@
 "use client";
 
-import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useTranslations, useUiMessages } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -23,13 +24,12 @@ type SignUpFormProps = {
 export function SignUpForm({
   accountType = "patient",
 }: SignUpFormProps) {
+  const validation = useAuthValidation();
   const t = useTranslations();
   const ui = useUiMessages();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
-  const [passwordMatch, setPasswordMatch] = useState(true);
-  const [passwordWarning, setPasswordWarning] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [selectedAccountType, setSelectedAccountType] = useState<
@@ -57,26 +57,12 @@ export function SignUpForm({
     const name = String(formData.get("name") ?? "");
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
-    const confirmPassword = String(
-      formData.get("confirmPassword") ?? "",
-    );
 
-    const problem = checkNewPassword(password);
-    if (problem) {
-      setPasswordMatch(true);
-      setErrorMessage(null);
-      setPasswordWarning(ui(problem.message));
-      return;
-    }
-
-    setPasswordWarning(null);
-    if (password !== confirmPassword) {
-      setPasswordMatch(false);
+    if (!validation.validatePassword(event.currentTarget, "password", "confirmPassword")) {
       setErrorMessage(null);
       return;
     }
 
-    setPasswordMatch(true);
     setIsPending(true);
     setErrorMessage(null);
 
@@ -100,7 +86,10 @@ export function SignUpForm({
 
       if (error) {
         if (error.code && Object.hasOwn(passwordErrorMessages, error.code)) {
-          setPasswordWarning(ui(passwordErrorMessages[error.code as keyof typeof passwordErrorMessages]));
+          validation.setWarning({
+            name: "password",
+            message: passwordErrorMessages[error.code as keyof typeof passwordErrorMessages],
+          });
           return;
         }
         setErrorMessage(
@@ -141,59 +130,64 @@ export function SignUpForm({
       <div className="space-y-4">
         <AccountTypeSwitcher
           value={selectedAccountType}
-          onChange={setSelectedAccountType}
+          onChange={(type) => {
+            validation.setWarning(null);
+            setSelectedAccountType(type);
+          }}
         />
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <Input
             id="name"
-            name="name"
+            {...validation.field("name")}
             autoComplete="name"
             placeholder={nameLabel}
             aria-label={nameLabel}
             required
           />
+          {validation.feedback("name")}
 
           <Input
             id="email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
             placeholder={emailLabel}
             aria-label={emailLabel}
             required
           />
+          {validation.feedback("email")}
 
           <PasswordInput
             id="password"
-            name="password"
+            {...validation.field("password")}
             autoComplete="new-password"
             placeholder={passwordLabel}
             aria-label={passwordLabel}
-            aria-invalid={!!passwordWarning}
-            aria-describedby={passwordWarning ? "password-warning" : undefined}
-            onChange={() => setPasswordWarning(null)}
             maxLength={128}
             required
           />
+          {validation.feedback("password")}
 
           <PasswordInput
             id="confirm-password"
-            name="confirmPassword"
+            {...validation.field("confirmPassword")}
             autoComplete="new-password"
             placeholder={confirmPasswordLabel}
             aria-label={confirmPasswordLabel}
             maxLength={128}
-            aria-describedby={passwordMatch ? undefined : "confirm-password-error"}
-            aria-invalid={!passwordMatch}
             required
           />
+          {validation.feedback("confirmPassword")}
 
           {isStudent ? (
-            <label className="flex cursor-pointer items-start gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
-              <Checkbox name="confirmedDeclaration" value={declaration.version} required className="mt-0.5" />
-              <span>{ui(declaration.text)}</span>
-            </label>
+            <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+              <label className="flex cursor-pointer items-start gap-2">
+                <Checkbox {...validation.field("confirmedDeclaration")} value={declaration.version} required className="mt-0.5" />
+                <span>{ui(declaration.text)}</span>
+              </label>
+              {validation.feedback("confirmedDeclaration")}
+            </div>
           ) : null}
 
           <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -201,9 +195,10 @@ export function SignUpForm({
               {ui(terms.title)}
             </Link>
             <label className="flex cursor-pointer items-start gap-2">
-              <Checkbox name="confirmedTerms" value={terms.version} required className="mt-0.5" />
+              <Checkbox {...validation.field("confirmedTerms")} value={terms.version} required className="mt-0.5" />
               <span>{ui(terms.text)}</span>
             </label>
+            {validation.feedback("confirmedTerms")}
           </div>
 
           <div key={privacyPolicy.version} className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -211,26 +206,11 @@ export function SignUpForm({
               {ui("Citește informarea despre datele personale")}
             </Link>
             <label className="flex cursor-pointer items-start gap-2">
-              <Checkbox name="confirmedPrivacy" value={privacyPolicy.version} required className="mt-0.5" />
+              <Checkbox {...validation.field("confirmedPrivacy")} value={privacyPolicy.version} required className="mt-0.5" />
               <span>{t("Confirm că am citit informarea.", "I confirm that I have read the notice.", "Je confirme avoir lu la notice.")}</span>
             </label>
+            {validation.feedback("confirmedPrivacy")}
           </div>
-
-          {passwordWarning ? (
-            <p id="password-warning" role="alert" className="text-sm text-destructive">
-              {passwordWarning}
-            </p>
-          ) : null}
-
-          {!passwordMatch ? (
-            <p
-              id="confirm-password-error"
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {t("Parolele nu coincid.", "The passwords do not match.", "Les mots de passe ne correspondent pas.")}
-            </p>
-          ) : null}
 
           {errorMessage ? (
             <p role="alert" className="text-sm text-destructive">

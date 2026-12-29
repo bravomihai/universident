@@ -1,6 +1,7 @@
 "use client";
 
-import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
@@ -26,10 +27,10 @@ const errorMessages: Record<string, string> = {
 };
 
 export function ChangePasswordForm() {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
-  const [passwordMatch, setPasswordMatch] = useState(true);
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -47,26 +48,13 @@ export function ChangePasswordForm() {
       formData.get("currentPassword") ?? "",
     );
     const newPassword = String(formData.get("newPassword") ?? "");
-    const confirmNewPassword = String(
-      formData.get("confirmNewPassword") ?? "",
-    );
 
-    const problem = checkNewPassword(newPassword);
-    if (problem) {
-      setPasswordMatch(true);
-      setErrorMessage(problem.message);
-      setStatusMessage(null);
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setPasswordMatch(false);
+    if (!validation.validatePassword(event.currentTarget, "newPassword", "confirmNewPassword")) {
       setErrorMessage(null);
       setStatusMessage(null);
       return;
     }
 
-    setPasswordMatch(true);
     submissionInProgress.current = true;
     setIsPending(true);
     setErrorMessage(null);
@@ -106,7 +94,7 @@ export function ChangePasswordForm() {
       <SecurityFormField
         id="current-password"
         label={ui("Parola actuală")}
-        name="currentPassword"
+        {...validation.field("currentPassword")}
         autoComplete="current-password"
         minLength={8}
         maxLength={128}
@@ -114,42 +102,31 @@ export function ChangePasswordForm() {
         password
         required
       />
+      {validation.feedback("currentPassword")}
 
       <SecurityFormField
         id="new-password"
         label={ui("Parola nouă")}
-        name="newPassword"
+        {...validation.field("newPassword")}
         autoComplete="new-password"
         maxLength={128}
         disabled={isPending}
         password
         required
       />
+      {validation.feedback("newPassword")}
 
       <SecurityFormField
         id="confirm-new-password"
         label={ui("Confirmă parola nouă")}
-        name="confirmNewPassword"
+        {...validation.field("confirmNewPassword")}
         autoComplete="new-password"
         maxLength={128}
-        aria-describedby={
-          passwordMatch ? undefined : "confirm-new-password-error"
-        }
-        aria-invalid={!passwordMatch}
         disabled={isPending}
         password
         required
       />
-
-      {!passwordMatch ? (
-        <p
-          id="confirm-new-password-error"
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {ui("Parolele noi nu coincid.")}
-        </p>
-      ) : null}
+      {validation.feedback("confirmNewPassword")}
 
       {errorMessage ? (
         <p role="alert" className="text-sm text-destructive">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
 import { useTranslations } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -12,6 +13,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 
 export function SignInForm({ returnTo }: { returnTo?: string | null }) {
+  const validation = useAuthValidation();
   const t = useTranslations();
   const router = useRouter();
 
@@ -70,20 +72,22 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
       <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
         <Input
           id="email"
-          name="email"
+          {...validation.field("email")}
           type="email"
           autoComplete="email"
           required
         />
+        {validation.feedback("email")}
       </AuthFormField>
 
       <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
         <PasswordInput
           id="password"
-          name="password"
+          {...validation.field("password")}
           autoComplete="current-password"
           required
         />
+        {validation.feedback("password")}
       </AuthFormField>
 
       {errorMessage ? (

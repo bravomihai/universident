@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import {
@@ -25,6 +26,7 @@ export function EmailVerificationForm({
   emailWasSent = false,
   signInHref = "/autentificare",
 }: EmailVerificationFormProps) {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -107,12 +109,13 @@ export function EmailVerificationForm({
         >
           <Input
             id="verification-email"
-            name="email"
+            {...validation.field("email")}
             type="email"
             autoComplete="email"
             ref={emailInputRef}
             required
           />
+          {validation.feedback("email")}
         </AuthFormField>
 
         <PendingSubmitButton

@@ -1,6 +1,7 @@
 "use client";
 
-import { checkNewPassword, passwordErrorMessages } from "@/lib/auth/password-policy";
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { passwordErrorMessages } from "@/lib/auth/password-policy";
 
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
@@ -43,6 +44,7 @@ function getResponseCode(payload: unknown) {
 }
 
 export function PasswordResetForm({ token }: PasswordResetFormProps) {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
@@ -70,18 +72,9 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
 
     const formData = new FormData(event.currentTarget);
     const newPassword = String(formData.get("newPassword") ?? "");
-    const confirmPassword = String(
-      formData.get("confirmPassword") ?? "",
-    );
 
-    const problem = checkNewPassword(newPassword);
-    if (problem) {
-      setErrorMessage(problem.message);
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setErrorMessage("Parolele nu coincid.");
+    if (!validation.validatePassword(event.currentTarget, "newPassword", "confirmPassword")) {
+      setErrorMessage(null);
       return;
     }
 
@@ -189,11 +182,12 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
         >
           <PasswordInput
             id="new-password"
-            name="newPassword"
+            {...validation.field("newPassword")}
             autoComplete="new-password"
             maxLength={128}
             required
           />
+          {validation.feedback("newPassword")}
         </AuthFormField>
 
         <AuthFormField
@@ -202,11 +196,12 @@ export function PasswordResetForm({ token }: PasswordResetFormProps) {
         >
           <PasswordInput
             id="confirm-new-password"
-            name="confirmPassword"
+            {...validation.field("confirmPassword")}
             autoComplete="new-password"
             maxLength={128}
             required
           />
+          {validation.feedback("confirmPassword")}
         </AuthFormField>
 
         <PendingSubmitButton

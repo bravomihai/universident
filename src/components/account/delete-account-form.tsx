@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthValidation } from "@/components/auth/use-auth-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useState } from "react";
 
@@ -7,6 +8,7 @@ import { SecurityFormField } from "@/components/account/security-form-field";
 import { Button } from "@/components/ui/button";
 
 export function DeleteAccountForm() {
+  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const [pending, setPending] = useState(false);
@@ -47,7 +49,7 @@ export function DeleteAccountForm() {
         <SecurityFormField
           id="deletion-password"
           label={ui("Parola actuală")}
-          name="currentPassword"
+          {...validation.field("currentPassword")}
           autoComplete="current-password"
           maxLength={128}
           disabled={pending}
@@ -64,6 +66,7 @@ export function DeleteAccountForm() {
           {pending ? ui("Se trimite...") : ui("Trimite linkul de ștergere")}
         </Button>
       </div>
+      {validation.feedback("currentPassword")}
       {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
       {sent ? <p role="status" className="text-sm text-muted-foreground">{ui("Am trimis un link la adresa ta de email. Contul rămâne activ până confirmi ștergerea.")}</p> : null}
     </form>
