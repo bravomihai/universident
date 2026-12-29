@@ -1,10 +1,10 @@
-.PHONY: dev dev-stop prod demo_data pacient student
+.PHONY: dev dev-stop prod demo_data patient student
 
 prod_compose = docker compose -f compose.yaml --profile prod --profile tools
-demo_pacient_email := patient@dev.dev
+demo_patient_email := patient@dev.dev
 demo_student_email := student@dev.dev
 # Explicit email selectors in ARGS take precedence over these defaults.
-demo_args = --patient-email=$(demo_pacient_email) --student-email=$(demo_student_email) $(ARGS)
+demo_args = --patient-email=$(demo_patient_email) --student-email=$(demo_student_email) $(ARGS)
 
 dev dev-stop:
 	@mkdir -p -m 700 .local-dev
@@ -35,6 +35,6 @@ demo_data:
 	npm run demo:seed -- $(demo_args)
 
 # Pass credentials as data so Make and the shell leave password characters untouched.
-pacient student: private override export ARGS := $(value ARGS)
-pacient student:
+patient student: private override export ARGS := $(value ARGS)
+patient student:
 	@./node_modules/.bin/tsx scripts/create-local-account.ts $@ "$(demo_$@_email)"

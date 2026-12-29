@@ -67,7 +67,7 @@ Pentru conturile locale implicite `patient@dev.dev` și `student@dev.dev`, alege
 parolele și creează conturile înainte de a rula scenariile:
 
 ```bash
-make pacient ARGS='--password=<parola-pacient>'
+make patient ARGS='--password=<parola-pacient>'
 make student ARGS='--password=<parola-student>'
 make demo_data
 make demo_data ARGS='--scenario=booking --dry-run'

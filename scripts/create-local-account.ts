@@ -6,14 +6,14 @@ import { UserRole } from "../src/generated/prisma/enums";
 import { assertLocalDemoDatabase } from "./lib/local-demo-options";
 
 const accountTypes = {
-  pacient: { role: UserRole.PATIENT, name: "Pacient Test" },
+  patient: { role: UserRole.PATIENT, name: "Pacient Test" },
   student: { role: UserRole.STUDENT, name: "Student Test" },
 } as const;
 
 async function main() {
   const [, , target, defaultEmail] = process.argv;
-  if (target !== "pacient" && target !== "student") {
-    throw new Error("Choose the pacient or student Make target.");
+  if (target !== "patient" && target !== "student") {
+    throw new Error("Choose the patient or student Make target.");
   }
 
   const args = process.env.ARGS ?? "";
