@@ -26,7 +26,6 @@ type SignUpFormProps = {
 export function SignUpForm({
   accountType = "patient",
 }: SignUpFormProps) {
-  const validation = useAuthValidation();
   const t = useTranslations();
   const ui = useUiMessages();
   const router = useRouter();
@@ -47,6 +46,8 @@ export function SignUpForm({
   const emailLabel = t("Adresă de email", "Email address", "Adresse e-mail");
   const passwordLabel = t("Parolă", "Password", "Mot de passe");
   const confirmPasswordLabel = t("Confirmă parola", "Confirm password", "Confirmez le mot de passe");
+
+  const validation = useAuthValidation(() => setErrorMessage(null));
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -157,12 +158,12 @@ export function SignUpForm({
         <AccountTypeSwitcher
           value={selectedAccountType}
           onChange={(type) => {
-            validation.setWarning(null);
+            validation.clear();
             setSelectedAccountType(type);
           }}
         />
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
           <Input
             id="name"
             {...validation.field("name")}
@@ -171,7 +172,6 @@ export function SignUpForm({
             aria-label={nameLabel}
             required
           />
-          {validation.feedback("name")}
 
           <Input
             id="email"
@@ -182,7 +182,6 @@ export function SignUpForm({
             aria-label={emailLabel}
             required
           />
-          {validation.feedback("email")}
 
           <PasswordInput
             id="password"
@@ -193,7 +192,6 @@ export function SignUpForm({
             maxLength={128}
             required
           />
-          {validation.feedback("password")}
 
           <PasswordInput
             id="confirm-password"
@@ -204,7 +202,6 @@ export function SignUpForm({
             maxLength={128}
             required
           />
-          {validation.feedback("confirmPassword")}
 
           {isStudent ? (
             <div className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -212,7 +209,6 @@ export function SignUpForm({
                 <Checkbox {...validation.field("confirmedDeclaration")} value={declaration.version} required className="mt-0.5" />
                 <span>{ui(declaration.text)}</span>
               </label>
-              {validation.feedback("confirmedDeclaration")}
             </div>
           ) : null}
 
@@ -224,7 +220,6 @@ export function SignUpForm({
               <Checkbox {...validation.field("confirmedTerms")} value={terms.version} required className="mt-0.5" />
               <span>{ui(terms.text)}</span>
             </label>
-            {validation.feedback("confirmedTerms")}
           </div>
 
           <div key={privacyPolicy.version} className="grid gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
@@ -235,15 +230,9 @@ export function SignUpForm({
               <Checkbox {...validation.field("confirmedPrivacy")} value={privacyPolicy.version} required className="mt-0.5" />
               <span>{t("Confirm că am citit informarea.", "I confirm that I have read the notice.", "Je confirme avoir lu la notice.")}</span>
             </label>
-            {validation.feedback("confirmedPrivacy")}
           </div>
 
-          {errorMessage ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          ) : null}
-
+          {validation.feedback(errorMessage)}
           <PendingSubmitButton
             isPending={isPending}
             pendingText={t("Se creează contul...", "Creating account…", "Création du compte…")}

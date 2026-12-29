@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useTranslations } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { useRouter } from "@/components/navigation/use-app-router";
@@ -13,12 +13,13 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 
 export function SignInForm({ returnTo }: { returnTo?: string | null }) {
-  const validation = useAuthValidation();
   const t = useTranslations();
   const router = useRouter();
 
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const validation = useFormValidation(() => setErrorMessage(null));
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,7 +69,7 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <AuthFormField htmlFor="email" label={t("Adresă de email", "Email address", "Adresse e-mail")}>
         <Input
           id="email"
@@ -77,7 +78,6 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
           autoComplete="email"
           required
         />
-        {validation.feedback("email")}
       </AuthFormField>
 
       <AuthFormField htmlFor="password" label={t("Parolă", "Password", "Mot de passe")}>
@@ -87,15 +87,9 @@ export function SignInForm({ returnTo }: { returnTo?: string | null }) {
           autoComplete="current-password"
           required
         />
-        {validation.feedback("password")}
       </AuthFormField>
 
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      ) : null}
-
+      {validation.feedback(errorMessage)}
       <PendingSubmitButton
         isPending={isPending}
         pendingText={t("Se autentifică...", "Signing in…", "Connexion en cours…")}

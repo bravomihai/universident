@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
@@ -75,7 +76,7 @@ export function ChatInbox({ initialData, initialPast = false, selectedSlug, clas
       {[false, true].map((value) => <Button key={String(value)} size="sm" variant={past === value ? "secondary" : "ghost"} aria-pressed={past === value} className="h-auto min-h-9 whitespace-normal px-2" onClick={() => { if (value !== past) { loadedPages.current = 1; setData({ conversations: [], nextCursor: null }); setPast(value); } }}>{value ? ui("Conversații trecute") : ui("Conversații active")}</Button>)}
     </div>
     <div>
-      {error ? <p role="status" className="p-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+      {error ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
       <div className="p-2">
         {data.conversations.length ? <ul>{data.conversations.map((c) => <li key={c.slug} className="pt-1 first:pt-0 after:mx-3 after:mt-1 after:block after:border-b after:border-border last:after:hidden">
           <Link href={`/cont/mesaje/${encodeURIComponent(c.slug)}`} navigation={selectedSlug ? "replace" : "forward"} prefetch={false} aria-current={selectedSlug === c.slug ? "page" : undefined} className={cn("block rounded-xl border border-transparent p-3 transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selectedSlug === c.slug && "border-border bg-muted/60")}>

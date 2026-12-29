@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { calendarLocale, calendarNavigationLabel, type VisibleCalendarRange } from "@/components/student-calendar/calendar-locale";
 import { treatmentName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
@@ -169,8 +170,8 @@ export function StudentCalendar() {
   const ready = catalog.locations.length > 0 && catalog.treatments.length > 0;
 
   return <div className="space-y-5">
-    {!ready && !loading ? <Card><CardContent className="space-y-3"><p className="font-medium">{ui("Completează resursele înainte de a adăuga disponibilitate.")}</p><div className="flex flex-wrap gap-2">{!catalog.treatments.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/tratamente">{ui("Gestionează tratamentele")}</Link></Button> : null}{!catalog.locations.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/locatii">{ui("Gestionează locațiile")}</Link></Button> : null}</div></CardContent></Card> : null}
-    {feedback ? <p role="status" className="rounded-xl border bg-card p-3 text-sm">{localizeFeedback(feedback)}</p> : null}{error ? <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+    {!ready && !loading ? <Card><CardContent className="space-y-3"><FormNotice tone="warning">{ui("Completează resursele înainte de a adăuga disponibilitate.")}</FormNotice><div className="flex flex-wrap gap-2">{!catalog.treatments.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/tratamente">{ui("Gestionează tratamentele")}</Link></Button> : null}{!catalog.locations.length ? <Button asChild variant="outline" size="sm"><Link href="/cont/locatii">{ui("Gestionează locațiile")}</Link></Button> : null}</div></CardContent></Card> : null}
+    {feedback ? <p role="status" className="rounded-xl border bg-card p-3 text-sm">{localizeFeedback(feedback)}</p> : null}{error ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
     <Card className="overflow-hidden"><CardContent className="space-y-4">
       <CalendarToolbar
         calendarRef={calendarRef}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { treatmentName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
 import { CalendarClock, MapPin, Repeat2, Stethoscope, Trash2 } from "lucide-react";
@@ -150,6 +151,9 @@ export function StudentAvailabilityEditorDialog({
   const [endsOn, setEndsOn] = useState(initialEndsOn);
   const [reason, setReason] = useState("");
   const [error, setError] = useTransientMessage();
+  const validation = useFormValidation(() => setError(null), {
+    "availability-occurrence-count": "Introdu un număr de apariții între 1 și 1.000.",
+  });
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -306,7 +310,7 @@ export function StudentAvailabilityEditorDialog({
             </DialogTitle>
           </DialogHeader>
 
-          <form className="space-y-5" onSubmit={submit}>
+          <form {...validation.formProps} className="space-y-5" onSubmit={submit}>
             {slot?.series ? (
               <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
                 <Label className="flex items-center gap-2" htmlFor="availability-edit-scope">
@@ -512,7 +516,7 @@ export function StudentAvailabilityEditorDialog({
                           {ui("Număr de apariții")}
                         </Label>
                         <Input
-                          id="availability-occurrence-count"
+                          id="availability-occurrence-count" {...validation.attributes("availability-occurrence-count")}
                           type="number"
                           min={1}
                           max={1000}
@@ -529,7 +533,7 @@ export function StudentAvailabilityEditorDialog({
                           {ui("Ultima dată posibilă")}
                         </Label>
                         <Input
-                          id="availability-ends-on"
+                          id="availability-ends-on" {...validation.attributes("availability-ends-on")}
                           type="date"
                           min={date}
                           value={endsOn}
@@ -538,11 +542,6 @@ export function StudentAvailabilityEditorDialog({
                         />
                       </div>
                     )}
-                    {recurrenceEndMode === "COUNT" && !hasValidOccurrenceCount ? (
-                      <p className="text-xs text-destructive sm:col-span-2">
-                        {ui("Introdu un număr de apariții între 1 și 1.000.")}
-                      </p>
-                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -554,7 +553,7 @@ export function StudentAvailabilityEditorDialog({
                   {ui("Motivul modificării")}
                 </Label>
                 <AutosizeTextarea
-                  id="availability-reason"
+                  id="availability-reason" {...validation.attributes("availability-reason")}
                   minLength={20}
                   maxLength={500}
                   value={reason}
@@ -623,11 +622,7 @@ export function StudentAvailabilityEditorDialog({
               );
             })}
 
-            {error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {localizeFeedback(error)}
-              </p>
-            ) : null}
+            {validation.feedback(error && localizeFeedback(error))}
 
             <DialogFooter className="flex-wrap sm:justify-between">
               <div>

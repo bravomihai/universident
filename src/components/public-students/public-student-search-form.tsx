@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useLanguage, useTranslations } from "@/components/layout/language-provider";
 import { treatmentName } from "@/lib/language/treatments";
 import Link from "@/components/navigation/app-link";
@@ -72,6 +73,7 @@ export function PublicStudentSearchForm({
           <SelectTrigger
             id="student-search-treatment"
             aria-invalid={invalidFilter === "tratament" || undefined}
+            aria-describedby={invalidFilter === "tratament" ? "student-search-error" : undefined}
             className="w-full"
           >
             <SelectValue placeholder={t("Alege tratamentul", "Choose a treatment", "Choisissez un soin")} />
@@ -99,6 +101,7 @@ export function PublicStudentSearchForm({
           <SelectTrigger
             id="student-search-city"
             aria-invalid={invalidFilter === "oras" || undefined}
+            aria-describedby={invalidFilter === "oras" ? "student-search-error" : undefined}
             className="w-full"
           >
             <SelectValue placeholder={t("Alege orașul", "Choose a city", "Choisissez une ville")} />
@@ -113,6 +116,11 @@ export function PublicStudentSearchForm({
         </Select>
       </div>
 
+      {invalidFilter ? (
+        <FormNotice id="student-search-error" className="md:col-span-full md:row-start-1">
+          {invalidFilter === "tratament" ? t("Alege tratamentul.", "Choose a treatment.", "Choisissez un soin.") : t("Alege orașul.", "Choose a city.", "Choisissez une ville.")}
+        </FormNotice>
+      ) : null}
       <div className={cn("flex flex-wrap gap-2", trailingAction && "heading-actions justify-between md:justify-start")}>
         <Button
           type="submit"
@@ -130,11 +138,6 @@ export function PublicStudentSearchForm({
         ) : null}
         {trailingAction}
       </div>
-      {invalidFilter ? (
-        <p role="alert" className="text-sm text-destructive md:col-span-full">
-          {invalidFilter === "tratament" ? t("Alege tratamentul.", "Choose a treatment.", "Choisissez un soin.") : t("Alege orașul.", "Choose a city.", "Choisissez une ville.")}
-        </p>
-      ) : null}
     </form>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useEffect, useRef, useState } from "react";
 import { ChatMessageBubble } from "@/components/chat/chat-message-bubble";
 import { useLanguage, useTranslations } from "@/components/layout/language-provider";
@@ -139,6 +140,19 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
         return [
           ...bubbles,
           <div key={`translation:${group[0].id}`} className="mb-3 text-left last:mb-0">
+            {error?.status === "error" ? (
+              <FormNotice className="mb-1" tone={error.reason === "unavailable" ? "error" : "warning"}>
+                {error.reason === "daily-limit"
+                  ? t("Ai atins limita zilnică de traduceri.", "You have reached the daily translation limit.", "Vous avez atteint la limite quotidienne de traductions.")
+                  : error.reason === "too-long"
+                  ? t("Poți traduce mesaje de cel mult 4.000 de caractere.", "Only messages up to 4,000 characters can be translated.", "Seuls les messages de 4 000 caractères maximum peuvent être traduits.")
+                  : error.reason === "rate-limit"
+                  ? t("Încearcă traducerea din nou peste un minut.", "Try translating again in one minute.", "Réessayez la traduction dans une minute.")
+                  : error.reason === "in-progress"
+                    ? t("Traducerea este în curs. Încearcă din nou în câteva secunde.", "Translation is in progress. Try again in a few seconds.", "La traduction est en cours. Réessayez dans quelques secondes.")
+                    : t("Traducerea a eșuat. Încearcă din nou.", "Translation failed. Try again.", "La traduction a échoué. Réessayez.")}
+              </FormNotice>
+            ) : null}
             {unchanged ? (
               <p className="px-2 text-xs text-muted-foreground" role="status">{single
                 ? t("Mesajul rămâne la fel în această limbă.", "The message reads the same in this language.", "Le message est identique dans cette langue.")
@@ -152,19 +166,6 @@ export function ChatMessageList({ messages, endpoint, selectedMessageId, onToggl
                     : t("Tradu mesajele", "Translate messages", "Traduire les messages")}
               </button>
             )}
-            {error?.status === "error" ? (
-              <p className="px-2 text-xs text-destructive" role="status">
-                {error.reason === "daily-limit"
-                  ? t("Ai atins limita zilnică de traduceri.", "You have reached the daily translation limit.", "Vous avez atteint la limite quotidienne de traductions.")
-                  : error.reason === "too-long"
-                  ? t("Poți traduce mesaje de cel mult 4.000 de caractere.", "Only messages up to 4,000 characters can be translated.", "Seuls les messages de 4 000 caractères maximum peuvent être traduits.")
-                  : error.reason === "rate-limit"
-                  ? t("Încearcă traducerea din nou peste un minut.", "Try translating again in one minute.", "Réessayez la traduction dans une minute.")
-                  : error.reason === "in-progress"
-                    ? t("Traducerea este în curs. Încearcă din nou în câteva secunde.", "Translation is in progress. Try again in a few seconds.", "La traduction est en cours. Réessayez dans quelques secondes.")
-                    : t("Traducerea a eșuat. Încearcă din nou.", "Translation failed. Try again.", "La traduction a échoué. Réessayez.")}
-              </p>
-            ) : null}
           </div>,
         ];
       })}

@@ -1,5 +1,7 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { useRouter } from "@/components/navigation/use-app-router";
 import { useState, type FormEvent } from "react";
@@ -27,6 +29,10 @@ export function PatientProfileForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const validation = useFormValidation(() => {
+    setError(null);
+    setSaved(false);
+  });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,14 +56,14 @@ export function PatientProfileForm({
     }
   }
 
-  return <form className="space-y-4" onSubmit={submit}>
+  return <form {...validation.formProps} className="space-y-4" onSubmit={submit}>
     <div className="grid gap-4 md:grid-cols-2 md:gap-6">
       <div className="min-w-0 space-y-4">
         <div className="min-w-0 space-y-2">
           <Label htmlFor="patient-name">{ui("Nume")}</Label>
           <Input
             id="patient-name"
-            name="name"
+            {...validation.field("name")}
             autoComplete="name"
             minLength={2}
             maxLength={100}
@@ -69,7 +75,7 @@ export function PatientProfileForm({
         <div className="min-w-0 space-y-2">
           <Label htmlFor="patient-date-of-birth">{ui("Data nașterii")}</Label>
           <Input
-            id="patient-date-of-birth"
+            id="patient-date-of-birth" {...validation.attributes("patient-date-of-birth")}
             type="date"
             required
             value={dateOfBirth}
@@ -89,7 +95,9 @@ export function PatientProfileForm({
       </div>
     </div>
     {saved ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{ui("Profilul a fost salvat.")}</p> : null}
-    {error ? <p role="alert" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+    {validation.feedback(error && localizeFeedback(error)) ?? (
+      !dateOfBirth && <FormNotice tone="warning">{ui("Adaugă data nașterii ca să poți solicita o programare.")}</FormNotice>
+    )}
     <Button type="submit" className="w-full" disabled={pending}>
       {pending ? ui("Se salvează…") : ui("Salvează")}
     </Button>

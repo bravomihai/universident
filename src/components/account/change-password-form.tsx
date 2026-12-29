@@ -28,7 +28,6 @@ const errorMessages: Record<string, string> = {
 };
 
 export function ChangePasswordForm() {
-  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
@@ -41,6 +40,8 @@ export function ChangePasswordForm() {
     setErrorMessage(null);
     setStatusMessage(null);
   }
+
+  const validation = useAuthValidation(clearFeedback);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +97,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit} onChange={clearFeedback} onInvalid={clearFeedback}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <SecurityFormField
         id="current-password"
         label={ui("Parola actuală")}
@@ -107,7 +108,6 @@ export function ChangePasswordForm() {
         password
         required
       />
-      {validation.feedback("currentPassword")}
 
       <SecurityFormField
         id="new-password"
@@ -119,7 +119,6 @@ export function ChangePasswordForm() {
         password
         required
       />
-      {validation.feedback("newPassword")}
 
       <SecurityFormField
         id="confirm-new-password"
@@ -131,13 +130,6 @@ export function ChangePasswordForm() {
         password
         required
       />
-      {validation.feedback("confirmNewPassword")}
-
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
 
       {statusMessage ? (
         <p
@@ -149,8 +141,9 @@ export function ChangePasswordForm() {
         </p>
       ) : null}
 
-      {statusMessage && showBreachNotice && <PasswordBreachWarning />}
-
+      {validation.feedback(errorMessage && localizeFeedback(errorMessage)) ?? (
+        statusMessage && showBreachNotice && <PasswordBreachWarning />
+      )}
       <PendingSubmitButton
         isPending={isPending}
         pendingText={ui("Se schimbă...")}

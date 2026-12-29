@@ -168,6 +168,7 @@ export const interfaceCopy = {
   "Parola actuală este incorectă.": ["The current password is incorrect.", "Le mot de passe actuel est incorrect."],
   "Noua adresă trebuie să fie diferită de adresa actuală.": ["Enter a different email address.", "Saisissez une adresse e-mail différente."],
   "Bifează această căsuță pentru a continua.": ["Check this box to continue.", "Cochez cette case pour continuer."],
+  "Completează câmpul „{0}”.": ["Fill in the “{0}” field.", "Remplissez le champ « {0} »."],
   "Completează acest câmp.": ["Fill in this field.", "Remplissez ce champ."],
   "Valoarea introdusă este prea scurtă.": ["The value is too short.", "La valeur saisie est trop courte."],
   "Verifică valoarea introdusă.": ["Check the value you entered.", "Vérifiez la valeur saisie."],

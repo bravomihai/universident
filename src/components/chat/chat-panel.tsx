@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { languageLocale } from "@/lib/language/language";
 import { treatmentSnapshotName } from "@/lib/language/treatments";
 import { useUiMessages, useLanguage, useUiFeedback } from "@/components/layout/language-provider";
@@ -234,7 +235,7 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
       </div>
     </header>
     <div className="flex min-w-0 flex-1 flex-col">
-      {connectionError ? <p className="border-b px-4 py-2 text-sm text-destructive" role="status">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</p> : null}
+      {connectionError ? <FormNotice tone="warning" className="mx-4 mt-3">{ui("Actualizarea mesajelor este întreruptă. Verifică conexiunea.")}</FormNotice> : null}
       {unseenCount > 0 ? <div className="border-b px-4 py-2 text-center" role="status"><Button size="sm" variant="secondary" onClick={() => {
         composer.current?.scrollIntoView({ block: "end" });
         setUnseenCount(0);
@@ -246,14 +247,14 @@ export function ChatPanel({ initialData }: { initialData: ChatPageDto }) {
           onToggleMessage={(id) => setSelectedMessageId((selected) => selected === id ? null : id)} />
       </div>
       <div ref={composer} className="rounded-b-2xl border-t bg-card px-3 py-2.5 sm:px-4">
-        {error ? <p role="alert" className="mb-2 text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+        {error ? <FormNotice className="mb-2">{localizeFeedback(error)}</FormNotice> : null}
         {conversation.canSend ? <form className="flex items-end gap-2" onSubmit={send}>
           <label htmlFor="chat-message" className="sr-only">{ui("Mesajul tău")}</label>
           <AutosizeTextarea
             ref={input}
             id="chat-message"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => { setText(event.target.value); setError(""); }}
             disabled={sending}
             placeholder={ui("Scrie un mesaj…")}
             className="min-h-(--control-height) flex-1 rounded-xl border-border focus-within:ring-2"

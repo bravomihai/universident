@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import { type SubmitEvent, useRef, useState } from "react";
 
@@ -25,6 +25,7 @@ const errorMessages: Record<string, string> = {
 
 type ChangeEmailFormProps = {
   currentEmail: string;
+  invalidLink?: boolean;
 };
 
 function getResponseCode(payload: unknown) {
@@ -42,19 +43,23 @@ function getResponseCode(payload: unknown) {
 
 export function ChangeEmailForm({
   currentEmail,
+  invalidLink = false,
 }: ChangeEmailFormProps) {
-  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const submissionInProgress = useRef(false);
   const [isPending, setIsPending] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    invalidLink ? "Linkul de verificare nu este valid sau a expirat." : null,
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   function clearFeedback() {
     setErrorMessage(null);
     setStatusMessage(null);
   }
+
+  const validation = useFormValidation(clearFeedback);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,7 +120,7 @@ export function ChangeEmailForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit} onChange={clearFeedback} onInvalid={clearFeedback}>
+    <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
       <SecurityFormField
         id="new-email"
         label={ui("Noua adresă de email")}
@@ -126,7 +131,6 @@ export function ChangeEmailForm({
         disabled={isPending}
         required
       />
-      {validation.feedback("newEmail")}
 
       <SecurityFormField
         id="email-current-password"
@@ -138,13 +142,6 @@ export function ChangeEmailForm({
         password
         required
       />
-      {validation.feedback("currentPassword")}
-
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-destructive">
-          {localizeFeedback(errorMessage)}
-        </p>
-      ) : null}
 
       {statusMessage ? (
         <p
@@ -156,6 +153,7 @@ export function ChangeEmailForm({
         </p>
       ) : null}
 
+      {validation.feedback(errorMessage && localizeFeedback(errorMessage))}
       <PendingSubmitButton
         isPending={isPending}
         pendingText={ui("Se trimite...")}

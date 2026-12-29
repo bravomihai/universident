@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { CalendarClock, Repeat2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -133,6 +134,7 @@ export function StudentAvailabilityDialog({
     initialFormState(initialEvent, initialStartsAt),
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const validation = useFormValidation(() => setErrorMessage(null));
   const treatment = STUDENT_CALENDAR_PROTOTYPE_CATALOG.treatments.find(
     (option) => option.id === form.treatmentId,
   );
@@ -229,7 +231,7 @@ export function StudentAvailabilityDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form className="space-y-5" onSubmit={submitAvailability}>
+        <form {...validation.formProps} className="space-y-5" onSubmit={submitAvailability}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="calendar-treatment">Tratament</Label>
@@ -459,11 +461,7 @@ export function StudentAvailabilityDialog({
             </p>
           </div>
 
-          {errorMessage ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          ) : null}
+          {validation.feedback(errorMessage)}
 
           <DialogFooter>
             <DialogClose asChild>

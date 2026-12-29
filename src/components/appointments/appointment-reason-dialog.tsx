@@ -1,5 +1,6 @@
 "use client";
 
+import { FormNotice } from "@/components/ui/form-notice";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import type { LucideIcon } from "lucide-react";
 
@@ -59,7 +60,7 @@ export function AppointmentReasonDialog({
               onChange={(event) => onValueChange(event.target.value)}
             />
           ) : null}
-          {error ? <p role="status" className="text-sm text-destructive">{localizeFeedback(error)}</p> : null}
+          {error ? <FormNotice>{localizeFeedback(error)}</FormNotice> : null}
         </>
       ) : null}
     </ConfirmationDialog>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthValidation } from "@/components/auth/use-auth-validation";
+import { useFormValidation } from "@/components/ui/use-form-validation";
 import { useUiMessages, useUiFeedback } from "@/components/layout/language-provider";
 import Link from "@/components/navigation/app-link";
 import { type SubmitEvent, useState } from "react";
@@ -13,7 +13,6 @@ const genericSuccessMessage =
   "Dacă adresa corespunde unui cont, vei primi un link valabil timp de o oră.";
 
 export function PasswordResetRequestForm() {
-  const validation = useAuthValidation();
   const localizeFeedback = useUiFeedback();
   const ui = useUiMessages();
   const [isPending, setIsPending] = useState(false);
@@ -22,6 +21,11 @@ export function PasswordResetRequestForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(
     null,
   );
+
+  const validation = useFormValidation(() => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+  });
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +66,7 @@ export function PasswordResetRequestForm() {
 
   return (
     <div className="space-y-4">
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form {...validation.formProps} className="space-y-4" onSubmit={handleSubmit}>
         <AuthFormField
           htmlFor="password-reset-email"
           label={ui("Adresă de email")}
@@ -74,8 +78,8 @@ export function PasswordResetRequestForm() {
             autoComplete="email"
             required
           />
-          {validation.feedback("email")}
         </AuthFormField>
+        {validation.feedback(errorMessage && localizeFeedback(errorMessage))}
         <PendingSubmitButton
           isPending={isPending}
           pendingText={ui("Se trimite...")}
@@ -92,15 +96,6 @@ export function PasswordResetRequestForm() {
             className="text-center text-sm text-muted-foreground"
           >
             {localizeFeedback(statusMessage)}
-          </p>
-        ) : null}
-
-        {errorMessage ? (
-          <p
-            role="alert"
-            className="text-center text-sm text-destructive"
-          >
-            {localizeFeedback(errorMessage)}
           </p>
         ) : null}
 
